@@ -1,0 +1,9 @@
+# Test Configuration Template
+# Copy this file to test.properties and fill in your actual API keys
+# DO NOT commit test.properties - it contains sensitive data
+
+# OpenAI Configuration
+openai.api.key=your-openai-api-key-here
+
+# Claude Configuration  
+claude.api.key=your-claude-api-key-here

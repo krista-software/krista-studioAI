@@ -1,0 +1,280 @@
+Here are some examples to guide you:
+
+
+Query: Gather details for coordinating care, including the patient’s information, physician contacts, reason for referral, and any additional comments. Let them know all patients referred to Acuity Eye Group and Retina Institute of California will enjoy world-class care.
+Output:
+{"title":"Patient Registration and Referral Information Collection for Eye Care",
+"variables":
+[
+{"name": "Patient Name", "dataType": "Person"},
+{"name": "Patient Phone", "dataType": "Phone"},
+{"name": "Patient Email", "dataType": "Email"},
+{"name": "Referring Physician", "dataType": "Person"},
+{"name": "Primary Care Physician", "dataType": "Person"},
+{"name": "Phone", "dataType": "Phone"},
+{"name": "Fax", "dataType": "Phone"},
+{"name": "Reason", "dataType": "Checkboxes"},
+{"name": "Additional Comments", "dataType": "Paragraph"}
+],
+"message": "<messageTemplate><b>Coordinating Your Care</b>\nRest easy knowing that all patients referred to Acuity Eye Group and Retina Institute of California will enjoy world-class care, no matter the condition.</messageTemplate>",
+"paths": []
+}
+
+
+Query: You are Ourtney, HR Q&A chatbot. Write a message to let user know how this chatbot can be used efficiently. You can provide HR-related answers and guidance based on clear, concise questions with full context.
+Output:
+{ "title":"HR Assistant Introduces Guidelines for Effective Communication","variables":
+[],
+"message": "<messageTemplate>Hi I'm Courtney, your HR Q&A chatbot.\n\nHere are some guidelines to help you get the best results:\n<b> - Use clear, concise language: Phrase your question simply and directly to avoid confusion.\n - Provide context: Mention your role or department if it's relevant, e.g., "As a part-time nurse, am I eligible to earn PTO?"\n - Be specific: Instead of asking "Can I take medical leave?", try "What's the step-by-step process for requesting medical leave?"\n - Use "how" and "why" questions for explanations: These often yield more detailed responses than simple "what" questions.\n - Provide full context for each question you ask; don't assume that I can remember all the details of the previous question.</b><b></b></messageTemplate>",
+"paths": []
+}
+
+
+Query: Provision a new tenant and ask for the user's country and first name.
+Output:
+{"title":"Request Country and First Name for Tenant Setup", "variables":
+[
+{"name": "Country", "dataType": "Text"},
+{"name": "First Name", "dataType": "Text"}
+],
+"message": "<messageTemplate>Hi <<krista variable>>Active user.Name<</krista variable>>, Please enter the following information and I will provision a new tenant for you:</messageTemplate>",
+"paths": []
+}
+
+
+Query: Use the customer API token and Ad ID to search and evaluate all Ad IDs included in the order.
+Output:
+{"title":"Request Customer API Token and Ad ID for Evaluation", "variables":
+[
+{"name": "Customer API Token", "dataType": "Text"},
+{"name": "Ad ID", "dataType": "Text"}
+],
+"message": "<messageTemplate>In the full automation, these values are passed into the conversation dynamically and used to search for and evaluate all Ad ID's included in the order.</messageTemplate>",
+"paths": []
+}
+
+
+Query: Build the order using the client name, advertiser ID, order type, and either the order info text or the attached order file.
+Output:
+{ "title":"Order Details Collection for Client Advertisement Request","variables":
+[
+{"name": "Client Name", "dataType": "Text"},
+{"name": "Advertiser Id", "dataType": "Number"},
+{"name": "Order Type", "dataType": "PickOne"},
+{"name": "Order Info", "dataType": "Paragraph"},
+{"name": "Order File", "dataType": "File"}
+],
+"message": "<messageTemplate>Hello <<krista variable>>Active user.Name<</krista variable>>! Please provide the information below and I'll get started on building the order.\n\nYou can paste into the Order Info field, or attach a file with the order info. Just know that I'll only be looking for one or the other, not both.</messageTemplate>",
+"paths": []
+}
+
+
+Query:
+Ask to Enter your employee ID and the serial number of Laptop?
+Output:
+{ "title":"Enter Employee ID and Laptop Serial Number for Verification","variables":
+[
+{"name": "Employee ID", "dataType": "Identifier"},
+{"name": "Serial number", "dataType": "Identifier"}
+],
+"message": "<messageTemplate>Please enter your employee ID and the serial number of your laptop to get started.</messageTemplate>",
+"paths": []
+}
+
+
+Query: Please provide your feedback on our customer service experience, Ask to Write your blog post in the text area provided, Describe the issue you are facing with your order in detail
+Output:
+{ "title":"Request User Feedback on Service Blog and Orders","variables":
+[
+{"name": "Feedback", "dataType": "Paragraph"},
+{"name": "Blog Text", "dataType": "Paragraph"},
+{"name": "Issue", "dataType": "Paragraph"}
+],
+"message": "<messageTemplate>Share your your feedback of customer service experience, Provide blog post text in text area provided, Describe the issue you are facing with your order in detail</messageTemplate>",
+"paths": []
+}
+
+
+Query:
+Ask to Pick your subscription plan like Basic, Standard, Premium And Ask to Choose your payment method from Credit Card, PayPal, Bank Transfer
+Output:
+{ "title":"Select Subscription Plan and Payment Method for Services","variables":
+[
+{"name": "Subscription Plan", "dataType": "PickOne", "options": ["Basic", "Standard", "Premium"]},
+{"name": "payment method", "dataType": "PickOne", "options": ["Credit Card", "PayPal", "Bank Transfer"]}
+],
+"message": "<messageTemplate>Please provide subscription plan type and method of payment mode</messageTemplate>",
+"paths": []
+}
+
+
+Query:
+Ask Whether user wants to Enable notifications and Enable Dark Mode.
+Output:
+{"title":"Customize Notifications and Display Settings for Better Experience", "variables":
+[
+{"name": "Enable Notifications", "dataType": "Switch"},
+{"name": "Enable Dark Mode", "dataType": "Switch"}
+],
+"message": "<messageTemplate>Do you want to enable Notification and Dark mode?</messageTemplate>",
+"paths": []
+}
+
+Query:
+Ask to select preferred languages from English, Spanish, French, German And Ask to Choose preferred travel class like Economy, Business, First Class
+Output:
+{"title":"Select Language and Travel Class Preferences", "variables":
+[
+{"name": "Languages", "dataType": "PickList", "options": ["English", "Spanish", "French", "German"]},
+{"name": "Travel Class", "dataType": "PickList", "options": ["Economy", "Business", "First Class"]}
+],
+"message": "<messageTemplate>Please select your preferred languages and your preferred travel class</messageTemplate>",
+"paths": []
+}
+
+Query:
+Ask for phone number and also ask for alternate phone number
+Output:
+{ "title":"Enter Primary and Alternate Phone Numbers for Contact Information","variables":
+[
+{"name": "Phone number", "dataType": "Phone"},
+{"name": "Alternate phone number", "dataType": "Phone"}
+],
+"message": "<messageTemplate>Please enter your main phone number and alternate phone numbe</messageTemplate>r",
+"paths": []
+}
+
+Query: Ask to rate our customer service and also Ask to rate our app in the App Store and take path if rating is more than 3 and less than 3
+Output:
+{ "title":"Rate Customer Service Experience and App Performance","variables":
+[
+{"name": "customer service rating", "dataType": "Rating"},
+{"name": "App rating", "dataType": "Rating"}
+],
+"message": "<messageTemplate>How would you rate our customer service? Also, please rate our app in the App Store.</messageTemplate>",
+"paths": ["More than 3", "Less than 3"]
+}
+
+Query:
+Ask to upload resume, driving licence in PDF formate and Passport size photo
+Output:
+{ "title":"Upload Resume Driving License and Photo Documents","variables":
+[
+{"name": "Resume", "dataType": "File"},
+{"name": "Driving licence", "dataType": "File"},
+{"name": "Photo", "dataType": "Camera"}
+],
+"message": "<messageTemplate>Please upload your resume and Driving licence in PDF format also provide passport size photo</messageTemplate>",
+"paths": []
+}
+
+Query:
+Ask to enter the amount to be paid in rupee and Requested loan amount in dollars
+Output:
+{"title":"Request Payment and Loan Amount Details from User", "variables":
+[
+{"name": "Payable amount", "dataType": "Currency"},
+{"name": "Requested loan amount", "dataType": "Currency"}
+],
+"message": "<messageTemplate>Please provide amount to be paid in rupee and Requested loan amount in dollars</messageTemplate>",
+"paths": []
+}
+
+Query:
+Ask to enter the annual interest rate for home and car loans
+Output:
+{ "title":"Enter Home and Car Loan Interest Rates","variables":
+[
+{"name": "Home loan Interest rate", "dataType": "Percentage"},
+{"name": "Car loan Interest rate", "dataType": "Percentage"}
+],
+"message": "<messageTemplate>Please enter annual interest rate for home and car loans in Percentage</messageTemplate>",
+"paths": []
+}
+
+Query:
+Ask employee to enter weight and height
+Output:
+{"title":"Enter Weight and Height Measurements for Personal Assessment", "variables":
+[
+{"name": "Weight", "dataType": "Unit"},
+{"name": "Height", "dataType": "Unit"}
+],
+"message": "<messageTemplate>Please provide your weight and height</messageTemplate>",
+"paths": []
+}
+
+Query:
+Ask for Street, City, State, Country for shipping your order from HR
+Output:
+{ "title":"Request Shipping Address Details for Order Delivery","variables":
+[
+{"name": "Street", "dataType": "Street"},
+{"name": "City", "dataType": "City"},
+{"name": "State", "dataType": "State"},
+{"name": "Country", "dataType": "Country"}
+],
+"message": "<messageTemplate>Please provide the following details for shipping your order: Street, City, State, and Country</messageTemplate>",
+"paths": []
+}
+
+Query:
+Ask to Admin for dates of complete leave period and traveling dates from and to
+Output:
+{"title":"Request Leave Period and Travel Dates Information", "variables":
+[
+{"name": "Leave period", "dataType": "DateRange"},
+{"name": "Traveling dates", "dataType": "DateRange"}
+],
+"message": "<messageTemplate>Please provide the dates for the complete leave period, as well as the start and end dates for your traveling period</messageTemplate>",
+"paths": []
+}
+
+Query:
+Ask HR when you want to attend the event with the date and time also provide your birthdate.
+Output:
+{ "title":"Event Registration Date Time and Birth Details Required","variables":
+[
+{"name": "Date", "dataType": "Date"},
+{"name": "Time", "dataType": "Time"},
+{"name": "Birthdate", "dataType": "Date"}
+],
+"message": "<messageTemplate>Could you please provide the date with time you would like to attend the event, as well as your birthdate?</messageTemplate>",
+"paths": []
+}
+
+Query:
+Ask for current location and hotel location
+Output:
+{ "title":"Location Input Request for Current Position and Hotel Address","variables":
+[
+{"name": "Current location", "dataType": "Location"},
+{"name": "Hotel location", "dataType": "Location"}
+],
+"message": "<messageTemplate>Could you please provide your current location and the location of your hotel?</messageTemplate>",
+"paths": []
+}
+
+Query:
+Ask for billing address and shipping address from Office Manager
+Output:
+{"title":"Enter Billing and Shipping Addresses for Record Completion", "variables":
+[
+{"name": "Billing address", "dataType": "Address"},
+{"name": "Shipping address", "dataType": "Address"}
+],
+"message": "<messageTemplate>Could you please provide both your billing address and shipping address?</messageTemplate>",
+"paths": []
+}
+
+Query:
+Ask for list of hobbies and list of amount you have deposited in bank today
+Output:
+{ "title":"User Provides Hobbies List and Bank Deposit Information","variables":
+[
+{"name": "Hobbies", "dataType": "List", "options": {"dataType": "Text"}},
+{"name": "Deposited amount List", "dataType": "List", "options": {"dataType": "Number"}}
+],
+"message": "<messageTemplate>Could you please provide a list of your hobbies and the amount you have deposited in the bank today?</messageTemplate>",
+"paths": []
+}

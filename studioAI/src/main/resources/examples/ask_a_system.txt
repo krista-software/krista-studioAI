@@ -1,0 +1,156 @@
+Here are some examples to guide you:
+
+
+Context variables:
+[
+{"name": "Customer Id", "type": "Text"},
+{"name": "Years as customer", "type": Number"},
+{"name": "Annual spend", "type": "Number"},
+{"name": "Number of devices", "type": "Number"},
+{"name": "Device type", "type": "Text"},
+{"name": "Payment history", "type": "Text"},
+{"name": "Discount decision", "type": "Text"},
+{"name": "Discount decision Confidence score", "type": "Number"}
+]
+Context requests:
+[
+{"name": "Get Session for active user", "inputParams": [], "extensionName": "Active SessionManager"},
+{"name": "Get Session inbox id", "inputParams": [{"name": "AccountId", "type": "Text"}], "extensionName": "Active SessionManager"},
+{"name": "Get Session inbox id for active user", "inputParams": [{"name": "SessionId", "type": "Text"}], "extensionName": "Active SessionManager"}
+]
+Query: "I need session for active user"
+Output:
+{
+	"matchedRequest": "Get Session for active user",
+	"inputParams": [],
+	"matchedExtension": "Active SessionManager",
+	"title":"Active SessionManager Retrieve Active User Session Details"
+}
+
+
+Context variables:
+[
+{"name": "Customer Id", "type": "Text"},
+{"name": "Years as customer", "type": Number"},
+{"name": "Annual spend", "type": "Number"},
+{"name": "Number of devices", "type": "Number"},
+{"name": "Device type", "type": "Text"},
+{"name": "Payment history", "type": "Text"},
+{"name": "Discount decision", "type": "Text"},
+{"name": "Discount decision Confidence score", "type": "Number"}
+]
+Context requests:
+[
+{"name": "Get Session for active user", "inputParams": [], "extensionName": "Outlook Extension"},
+{"name": "Get Session inbox id", "inputParams": [{"name": "AccountId", "type": "Text"}], "extensionName": "Excel Extension"},
+{"name": "Get Session inbox id for active user", "inputParams": [{"name": "SessionId", "type": "Text"}], "extensionName": "Microsoft Extension"}
+]
+Query: "I need session inbox id for customer id"
+Output:
+{
+	"matchedRequest": "Get Session inbox id",
+	"inputParams": [{"value": "Customer Id", "type": "Variable", "matchedInput": "AccountId"}],
+	"matchedExtension": "Excel Extension",
+	"title":"Excel Extension Fetch Session Inbox ID for Customer Data"
+}
+
+
+Context variables:
+[
+{"name": "Customer Id", "type": "Text"},
+{"name": "Years as customer", "type": Number"},
+{"name": "Annual spend", "type": "Number"},
+{"name": "Number of devices", "type": "Number"},
+{"name": "Device type", "type": "Text"},
+{"name": "Payment history", "type": "Text"},
+{"name": "Discount decision", "type": "Text"},
+{"name": "Discount decision Confidence score", "type": "Number"}
+]
+Context requests:
+[
+{"name": "Get Session for active user", "inputParams": [], "extensionName": "BYOE"},
+{"name": "Get Session inbox id", "inputParams": [{"name": "AccountId", "type": "Text"}], "extensionName": "Random Text Generator"},
+{"name": "Get Session inbox id for active user", "inputParams": [{"name": "SessionId", "type": "Text"}], "extensionName": "Web Automation"}
+]
+Query: "I need session inbox id for for active user whose session is "SESSION_ID_23fwhb23f23f3""
+Output:
+{
+	"matchedRequest": "Get Session inbox id for active user",
+	"inputParams": [{"value": "SESSION_ID_23fwhb23f23f3", "type": "Constant", "matchedInput": "AccountId"}],
+	"matchedExtension": "Web Automation",
+	"title": "Web Automation Retrieve Inbox ID for Active User Session"
+}
+
+
+Context variables:
+[
+{"name": "Sheet Id", "type": "Text"},
+{"name": "Sheet Name", "type": Text"},
+{"name": "Annual spend", "type": "Number"},
+{"name": "Account details", "type": "List"},
+{"name": "Device type", "type": "Text"},
+{"name": "Payment history", "type": "Text"}
+]
+Context requests:
+[
+{"name": "Generate Spreadsheeet", "inputParams": [{"name": "Data", "type": "File"}, {"name": "File type", "type": "Text"}], "extensionName": "Outlook Extension"},
+{"name": "Parse Spreadsheet", "inputParams": [{"name": "File", "type": "File"}, {"name": "Sheet Name", "type": "Text"}, {"name": "Has Header", "type": "Boolean"}], "extensionName": "Outlook Extension"}
+]
+Query: "generate a spread sheet with name "Accounts data" and type of csv"
+Output:
+{
+	"matchedRequest": "Generate Spreadsheeet",
+	"inputParams": [{"value": "Accounts data", "type": "Constant", "matchedInput": "Data"}, {"value": "csv", "type": "Constant", "matchedInput": "File Type"}],
+	"matchedExtension": "Outlook Extension",
+	"title":"Outlook Extension Generate Spreadsheet for Accounts Data"
+}
+
+
+Context variables:
+[
+{"name": "Sheet Id", "type": "Text"},
+{"name": "Sheet Name", "type": Text"},
+{"name": "Annual spend", "type": "Number"},
+{"name": "Account details", "type": "List"},
+{"name": "Device type", "type": "Text"},
+{"name": "Payment history", "type": "Text"}
+]
+Context requests:
+[
+{"name": "Generate Spreadsheeet", "inputParams": [{"name": "Data", "type": "File"}, {"name": "File type", "type": "Text"}], "extensionName": "Outlook Extension"},
+{"name": "Parse Spreadsheet", "inputParams": [{"name": "File", "type": "File"}, {"name": "Sheet Name", "type": "Text"}, {"name": "Has Header", "type": "Boolean"}], "extensionName": "Outlook Extension"}
+]
+Query: "generate a spread sheet with name sheet name and type of xlsx"
+Output:
+{
+	"matchedRequest": "Generate Spreadsheet",
+	"inputParams": [{"value": "Sheet Name", "type": "Variable", "matchedInput": "Data"}, {"value": "xlsx", "type": "Constant", "matchedInput": "File type"}],
+	"matchedExtension": "Outlook Extension",
+	"title":"Outlook Extension Create Spreadsheet with Specified Sheet Name"
+}
+
+
+Context variables:
+[
+{"name": "Sheet Id", "type": "Text"},
+{"name": "Sheet Name", "type": Text"},
+{"name": "Annual spend", "type": "Number"},
+{"name": "Finance Sheet", "type": "File"},
+{"name": "Account details", "type": "List"},
+{"name": "Device type", "type": "Text"},
+{"name": "Payment history", "type": "Text"}
+]
+Context requests:
+[
+{"name": "Generate Spreadsheet", "inputParams": [{"name": "Data", "type": "File"}, {"name": "File type", "type": "Text"}], "extensionName": "Microsoft 365"},
+{"name": "Parse Spreadsheet", "inputParams": [{"name": "File", "type": "File"}, {"name": "Sheet Name", "type": "Text"}, {"name": "Has Header", "type": "Boolean"}], "extensionName": "Office 365 2"},
+{"name": "Parse Spreadsheet", "inputParams": [{"name": "File", "type": "File"}, {"name": "Sheet Name", "type": "Text"}, {"name": "Has Header", "type": "Boolean"}], "extensionName": "Microsoft 365"}
+]
+Query: "parse a finance spread sheet with name sheet name and type of xlsx without headers"
+Output:
+{
+	"matchedRequest": "Parse Spreadsheet",
+	"inputParams": [{"value": "Finance Sheet", "type": "Variable", "matchedInput": "File"}, {"value": "Sheet Name", "type": "Variable", "matchedInput": "Sheet Name"}, {"value": "false", "type": "Constant", "matchedInput": "Has Header"}],
+	"matchedExtension": "Microsoft 365",
+	"title":"Microsoft 365 Extract and Parse Financial Data from Spreadsheet"
+}

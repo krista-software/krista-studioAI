@@ -1,0 +1,1920 @@
+{
+  "id": "CD_3deb16d2-ef39-4fd7-9ffe-48ee7a785dc7",
+  "generationMeta": {
+    "type": "com.krista.net.model.conv.ConversationDefinition$GenerationMeta",
+    "generatedBy": "CD_ca027375-62cb-41fa-ba19-8d460fb02612",
+    "createdBy": "wsContact_ea5cd0fa-122b-4e62-b508-9b27193dd6ca",
+    "creatorName": "Jeff Bradley",
+    "creationTimestamp": 1706210325716,
+    "updatedBy": "wsContact_6b9e2104-c78f-44bd-a875-e88ffc97a064",
+    "updaterName": "Vaibhav Minde",
+    "updationTimestamp": 1723120454919,
+    "generatedFromChannel": "Incident Management",
+    "prevConversationId": "CD_ca027375-62cb-41fa-ba19-8d460fb02612",
+    "dependencyUpdationTime": 1723120454919
+  },
+  "title": "1. Manage Vulnerability Notifications",
+  "description": "Manage Vulnerability Notifications",
+  "mainStepId": "CS_df4b4c8c-63a5-4811-bc35-80c48946f215",
+  "steps": [
+    {
+      "id": "CS_df4b4c8c-63a5-4811-bc35-80c48946f215",
+      "title": "look for incoming alerts",
+      "branch": [
+        "main"
+      ],
+      "nextStepId": "CS_1614689b-6002-4789-8284-6f6a94fe49aa",
+      "type": "CST_1020",
+      "branchingGroups": {},
+      "variables": [],
+      "attributes": {
+        "request": {
+          "localId": "localDomainRequest_d0e3cd12-9a47-40de-a213-a0d0c1ba0507",
+          "domainId": "catEntryDomain_5fa2fc97-4b17-44cf-b98f-aa91a459a091",
+          "localAreaId": "localDomainArea_3374a2f7-388e-4ee5-856a-3fb1fb8d7cdd",
+          "name": "Mail Received Alert",
+          "description": "Mail Received Alert",
+          "write": false,
+          "inputParameters": [],
+          "outputParameters": [
+            {
+              "type": "com.krista.net.model.catalog.Parameter",
+              "name": "Mail Details",
+              "valueType": "com.krista.fields.EntityReference",
+              "additionalValidationRules": [],
+              "field": {
+                "type": "Field",
+                "fieldType": "com.krista.fields.EntityReference",
+                "attributes": {
+                  "entityTypeDomain": {
+                    "type": "EntityType",
+                    "entityId": "localDomainEntity_0fb99723-377c-419e-b24e-0ab0ce948e8c",
+                    "entityName": "Mail Details",
+                    "registry": {
+                      "ecosystemId": "catEntryEcosystem_84b53163-327b-4b1b-8c96-9334d292f9f5",
+                      "domainId": "catEntryDomain_5fa2fc97-4b17-44cf-b98f-aa91a459a091",
+                      "invokerId": "INV_7b2f985e-3fb8-49f3-99a0-787d5888075a"
+                    }
+                  }
+                },
+                "options": {
+                  "required": {
+                    "value": false,
+                    "fieldType": "Boolean"
+                  }
+                },
+                "translations": {
+                  "type": "com.krista.model.translation.MultiTranslationMap",
+                  "translations": {}
+                }
+              }
+            }
+          ],
+          "request_type": "WAIT_FOR_EVENT",
+          "global": false,
+          "hideInCatalog": false,
+          "hideInConversation": false
+        },
+        "requestInputMapping": {},
+        "requestInputExpressions": {},
+        "scheduleType": "SystemEvent",
+        "schedules": [],
+        "extensionInvoker": "INV_7b2f985e-3fb8-49f3-99a0-787d5888075a"
+      },
+      "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+      },
+      "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+      }
+    },
+    {
+      "id": "CS_1614689b-6002-4789-8284-6f6a94fe49aa",
+      "title": "Response received",
+      "branch": [
+        "main"
+      ],
+      "nextStepId": "CS_3ccef19f-17e7-4e45-b99a-1cde71930843",
+      "type": "CST_1060",
+      "branchingGroups": {},
+      "variables": [],
+      "attributes": {
+        "responseErrors": {
+          "type": "com.krista.net.model.conv.errors.ResponseErrors",
+          "systemError": {
+            "type": "com.krista.net.model.conv.errors.SystemError",
+            "customMessage": "",
+            "retryTime": 0,
+            "retryTimeUnit": "hours",
+            "retryUpto": 0
+          }
+        },
+        "responseOutputMapping": {
+          "Mail Details": "current.Mail Details"
+        }
+      },
+      "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+      },
+      "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+      }
+    },
+    {
+      "id": "CS_e9140fce-17e2-4fe3-bd77-0d8bf1c5a88a",
+      "title": "Inform a Person",
+      "branch": [
+        "main"
+      ],
+      "nextStepId": "CS_f7289c86-809f-4adb-8ecf-2d30c4cd147b",
+      "type": "CST_1030",
+      "branchingGroups": {},
+      "variables": [],
+      "attributes": {
+        "messageTemplate": {
+          "type": "com.krista.net.model.message.MessageTemplate",
+          "message": "<messageTemplate>Received results of vulnerability scan....\nThere are <krista-field ref=\"vars.inScope(\\\"current\\\").get(\\\"Number of vulnerabilities to process\\\")\" name=\"Number of vulnerabilities to process\" fieldtype=\"com.krista.fields.Number\" attributes=\"{}\"></krista-field> vulnerabilities to assess.\nI will get started....\n</messageTemplate>",
+          "translations": {
+            "type": "com.krista.model.translation.MultiTranslationMap",
+            "translations": {}
+          }
+        },
+        "form": {
+          "localId": "FORM_4748be19-df56-4c21-94c5-8b7a28c83649",
+          "pages": [
+            {
+              "type": "com.krista.net.model.form.FormPage",
+              "title": "Input",
+              "pageFields": [],
+              "translations": {
+                "type": "com.krista.model.translation.MultiTranslationMap",
+                "translations": {}
+              }
+            }
+          ],
+          "visibilityRules": [
+            {
+              "type": "com.krista.net.model.form.VisibilityRule",
+              "condition": [
+                {
+                  "type": "Expression",
+                  "expression": "",
+                  "yieldValue": "Boolean",
+                  "language": "JavaScript",
+                  "consumedVariables": []
+                }
+              ],
+              "thenActions": [
+                {
+                  "type": "com.krista.net.model.form.FieldVisibilityAction",
+                  "action": "show_field"
+                }
+              ],
+              "elseActions": [
+                {
+                  "type": "com.krista.net.model.form.FieldVisibilityAction",
+                  "action": "show_field"
+                }
+              ]
+            }
+          ],
+          "validationRules": [
+            {
+              "type": "com.krista.net.model.form.FormValidationRule",
+              "condition": [
+                {
+                  "type": "Expression",
+                  "expression": "",
+                  "yieldValue": "Boolean",
+                  "language": "JavaScript",
+                  "consumedVariables": []
+                }
+              ],
+              "thenActions": [
+                {
+                  "type": "ValidationNotification",
+                  "severity": "error"
+                }
+              ]
+            }
+          ],
+          "roleMatrix": {},
+          "readOnly": false,
+          "nlpHints": []
+        },
+        "targetAudience": [
+          {
+            "type": "com.krista.net.model.conv.TargetAudience",
+            "people": [],
+            "peopleVars": {},
+            "roles": [
+              "defnRole_f857f1dc-5402-448f-b5d8-e326f38980a3"
+            ],
+            "roleVars": {},
+            "topics": [],
+            "topicVars": {},
+            "sendToConversationTimeline": true
+          }
+        ]
+      },
+      "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+      },
+      "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+      }
+    },
+    {
+      "id": "CS_0021ca51-278d-4bc0-b966-8ae2f7fbcbf8",
+      "title": "End Conversation",
+      "branch": [
+        "main"
+      ],
+      "type": "CST_1080",
+      "branchingGroups": {},
+      "variables": [],
+      "attributes": {
+        "messageTemplate": {
+          "type": "com.krista.net.model.message.MessageTemplate",
+          "message": "",
+          "translations": {
+            "type": "com.krista.model.translation.MultiTranslationMap",
+            "translations": {}
+          }
+        },
+        "terminateConversation": true
+      },
+      "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+      },
+      "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+      }
+    },
+    {
+      "id": "CS_19f1a05b-2566-4285-900c-36d4303a4e85",
+      "title": "move to processed folder",
+      "branch": [
+        "main"
+      ],
+      "nextStepId": "CS_2b9793c3-3b9d-48d2-8303-23a4eacca852",
+      "type": "CST_1050",
+      "branchingGroups": {},
+      "variables": [],
+      "attributes": {
+        "sourceCode": "",
+        "useImplementation": false,
+        "request": {
+          "localId": "localDomainRequest_95edb739-f511-453c-b0ec-647daf0df206",
+          "domainId": "catEntryDomain_5fa2fc97-4b17-44cf-b98f-aa91a459a091",
+          "localAreaId": "localDomainArea_3374a2f7-388e-4ee5-856a-3fb1fb8d7cdd",
+          "name": "Move Message",
+          "description": "Accepts message ID, and folder name as input and move one message from source folder to another folder and returns response message.",
+          "write": false,
+          "inputParameters": [
+            {
+              "type": "com.krista.net.model.catalog.Parameter",
+              "name": "Message ID",
+              "valueType": "com.krista.fields.Text",
+              "additionalValidationRules": [],
+              "field": {
+                "type": "Field",
+                "fieldType": "com.krista.fields.Text",
+                "attributes": {},
+                "options": {
+                  "required": {
+                    "value": true,
+                    "fieldType": "Boolean"
+                  }
+                },
+                "translations": {
+                  "type": "com.krista.model.translation.MultiTranslationMap",
+                  "translations": {}
+                }
+              }
+            },
+            {
+              "type": "com.krista.net.model.catalog.Parameter",
+              "name": "Folder Name",
+              "valueType": "com.krista.fields.Text",
+              "additionalValidationRules": [],
+              "field": {
+                "type": "Field",
+                "fieldType": "com.krista.fields.Text",
+                "attributes": {},
+                "options": {
+                  "required": {
+                    "value": true,
+                    "fieldType": "Boolean"
+                  }
+                },
+                "translations": {
+                  "type": "com.krista.model.translation.MultiTranslationMap",
+                  "translations": {}
+                }
+              }
+            }
+          ],
+          "outputParameters": [
+            {
+              "type": "com.krista.net.model.catalog.Parameter",
+              "name": "Message ID",
+              "valueType": "com.krista.fields.Text",
+              "additionalValidationRules": [],
+              "field": {
+                "type": "Field",
+                "fieldType": "com.krista.fields.Text",
+                "attributes": {},
+                "options": {
+                  "required": {
+                    "value": false,
+                    "fieldType": "Boolean"
+                  }
+                },
+                "translations": {
+                  "type": "com.krista.model.translation.MultiTranslationMap",
+                  "translations": {}
+                }
+              }
+            }
+          ],
+          "request_type": "CHANGE_SYSTEM",
+          "global": false,
+          "hideInCatalog": false,
+          "hideInConversation": false
+        },
+        "requestInputMapping": {},
+        "requestInputExpressions": {
+          "Message ID": {
+            "type": "Expression",
+            "expression": "vars.inScope(\"current\").get(\"Mail Details\").get(\"Message ID\")",
+            "yieldValue": "Text",
+            "language": "Variable",
+            "consumedVariables": []
+          },
+          "Folder Name": {
+            "type": "Expression",
+            "expression": "Processed",
+            "yieldValue": "Text",
+            "language": "RichText",
+            "consumedVariables": []
+          }
+        },
+        "invokeAsUser": false,
+        "extensionInvoker": "INV_7b2f985e-3fb8-49f3-99a0-787d5888075a"
+      },
+      "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+      },
+      "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+      }
+    },
+    {
+      "id": "CS_2b9793c3-3b9d-48d2-8303-23a4eacca852",
+      "title": "Response received",
+      "branch": [
+        "main"
+      ],
+      "nextStepId": "CS_0021ca51-278d-4bc0-b966-8ae2f7fbcbf8",
+      "type": "CST_1060",
+      "branchingGroups": {},
+      "variables": [],
+      "attributes": {
+        "responseErrors": {
+          "type": "com.krista.net.model.conv.errors.ResponseErrors",
+          "systemError": {
+            "type": "com.krista.net.model.conv.errors.SystemError",
+            "customMessage": "",
+            "retryTime": 0,
+            "retryTimeUnit": "hours",
+            "retryUpto": 0
+          }
+        },
+        "responseOutputMapping": {
+          "Message ID": "current.Message ID"
+        }
+      },
+      "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+      },
+      "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+      }
+    },
+    {
+      "id": "CS_3ccef19f-17e7-4e45-b99a-1cde71930843",
+      "title": "load attachment into excel",
+      "branch": [
+        "main"
+      ],
+      "nextStepId": "CS_812d473c-ee43-4710-8ad6-03b3a15932af",
+      "type": "CST_1050",
+      "branchingGroups": {},
+      "variables": [],
+      "attributes": {
+        "sourceCode": "",
+        "useImplementation": false,
+        "request": {
+          "localId": "localDomainRequest_7ce86784-3171-46f1-98f9-c83bb370e740",
+          "domainId": "catEntryDomain_91825fb8-54b7-445e-90ea-a0f92b347a24",
+          "localAreaId": "localDomainArea_41f2b751-6776-4a83-8130-970d88a41886",
+          "name": "Parse Spreadsheet",
+          "description": "Parse provided file and return data list",
+          "write": false,
+          "inputParameters": [
+            {
+              "type": "com.krista.net.model.catalog.Parameter",
+              "name": "File",
+              "valueType": "com.krista.fields.File",
+              "additionalValidationRules": [],
+              "field": {
+                "type": "Field",
+                "fieldType": "com.krista.fields.File",
+                "attributes": {},
+                "options": {
+                  "required": {
+                    "value": true,
+                    "fieldType": "Boolean"
+                  }
+                },
+                "translations": {
+                  "type": "com.krista.model.translation.MultiTranslationMap",
+                  "translations": {}
+                }
+              }
+            },
+            {
+              "type": "com.krista.net.model.catalog.Parameter",
+              "name": "Sheet Name",
+              "valueType": "com.krista.fields.Text",
+              "additionalValidationRules": [],
+              "field": {
+                "type": "Field",
+                "fieldType": "com.krista.fields.Text",
+                "attributes": {},
+                "options": {
+                  "required": {
+                    "value": false,
+                    "fieldType": "Boolean"
+                  }
+                },
+                "translations": {
+                  "type": "com.krista.model.translation.MultiTranslationMap",
+                  "translations": {}
+                }
+              }
+            },
+            {
+              "type": "com.krista.net.model.catalog.Parameter",
+              "name": "Has Header",
+              "valueType": "com.krista.fields.Switch",
+              "additionalValidationRules": [],
+              "field": {
+                "type": "Field",
+                "fieldType": "com.krista.fields.Switch",
+                "attributes": {},
+                "options": {
+                  "required": {
+                    "value": false,
+                    "fieldType": "Boolean"
+                  }
+                },
+                "translations": {
+                  "type": "com.krista.model.translation.MultiTranslationMap",
+                  "translations": {}
+                }
+              }
+            }
+          ],
+          "outputParameters": [
+            {
+              "type": "com.krista.net.model.catalog.Parameter",
+              "name": "Data",
+              "valueType": "com.krista.fields.List",
+              "additionalValidationRules": [],
+              "field": {
+                "type": "Field",
+                "fieldType": "com.krista.fields.List",
+                "attributes": {
+                  "field": {
+                    "type": "Field",
+                    "fieldType": "com.krista.fields.Composite",
+                    "attributes": {},
+                    "options": {
+                      "required": {
+                        "value": false,
+                        "fieldType": "Boolean"
+                      }
+                    },
+                    "translations": {
+                      "type": "com.krista.model.translation.MultiTranslationMap",
+                      "translations": {}
+                    }
+                  }
+                },
+                "options": {
+                  "required": {
+                    "value": false,
+                    "fieldType": "Boolean"
+                  }
+                },
+                "translations": {
+                  "type": "com.krista.model.translation.MultiTranslationMap",
+                  "translations": {}
+                }
+              }
+            }
+          ],
+          "request_type": "QUERY_SYSTEM",
+          "global": false,
+          "hideInCatalog": false,
+          "hideInConversation": false
+        },
+        "requestInputMapping": {},
+        "requestInputExpressions": {
+          "Has Header": {
+            "type": "Expression",
+            "expression": "true",
+            "yieldValue": "Boolean",
+            "language": "Constant",
+            "consumedVariables": []
+          },
+          "File": {
+            "type": "Expression",
+            "expression": "vars.inScope(\"current\").get(\"Mail Details\").get(\"File Attachment\")",
+            "yieldValue": "com.krista.net.model.fieldschemas.File[]",
+            "language": "Variable",
+            "consumedVariables": []
+          },
+          "Sheet Name": {
+            "type": "Expression",
+            "expression": "Sheet1",
+            "yieldValue": "Text",
+            "language": "RichText",
+            "consumedVariables": []
+          }
+        },
+        "invokeAsUser": false,
+        "extensionInvoker": "INV_397ef9dc-ec1e-4b17-8cb5-97557600f108"
+      },
+      "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+      },
+      "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+      }
+    },
+    {
+      "id": "CS_812d473c-ee43-4710-8ad6-03b3a15932af",
+      "title": "Response received",
+      "branch": [
+        "main"
+      ],
+      "nextStepId": "CS_1bef7f3f-98c0-4daa-af73-e1558b732f22",
+      "type": "CST_1060",
+      "branchingGroups": {},
+      "variables": [],
+      "attributes": {
+        "responseErrors": {
+          "type": "com.krista.net.model.conv.errors.ResponseErrors",
+          "systemError": {
+            "type": "com.krista.net.model.conv.errors.SystemError",
+            "customMessage": "",
+            "retryTime": 0,
+            "retryTimeUnit": "hours",
+            "retryUpto": 0
+          }
+        },
+        "responseOutputMapping": {
+          "Data": "current.Data"
+        },
+        "genericEntitiesMapping": {
+          "Data": [
+            {
+              "type": "com.krista.net.model.extension.GenericEntityValueMapImpl",
+              "name": "",
+              "description": "",
+              "mapId": "random_ea7ea863-9f55-4bdb-89a5-5d2c216325a6",
+              "output": [
+                {
+                  "localId": "FIELD_c6489814-8010-48bc-afdd-a974cf30371c",
+                  "label": "Vulnerability ID",
+                  "field": {
+                    "type": "Field",
+                    "fieldType": "com.krista.fields.Text",
+                    "attributes": {
+                      "visualWidth": "S",
+                      "trim": true
+                    },
+                    "options": {
+                      "required": {
+                        "value": true,
+                        "fieldType": "Boolean"
+                      },
+                      "nlpHints": {
+                        "value": [],
+                        "fieldType": "TypedValue[]"
+                      }
+                    },
+                    "translations": {
+                      "type": "com.krista.model.translation.MultiTranslationMap",
+                      "translations": {}
+                    }
+                  },
+                  "readOnly": false,
+                  "hidden": false,
+                  "additionalNlpHints": [],
+                  "displayLabel": "",
+                  "translations": {
+                    "type": "com.krista.model.translation.MultiTranslationMap",
+                    "translations": {}
+                  }
+                },
+                {
+                  "localId": "FIELD_87b32746-2b07-4de6-87f3-70b65e1dd0ac",
+                  "label": "Severity",
+                  "field": {
+                    "type": "Field",
+                    "fieldType": "com.krista.fields.Text",
+                    "attributes": {
+                      "visualWidth": "S",
+                      "trim": true
+                    },
+                    "options": {
+                      "required": {
+                        "value": true,
+                        "fieldType": "Boolean"
+                      },
+                      "nlpHints": {
+                        "value": [],
+                        "fieldType": "TypedValue[]"
+                      }
+                    },
+                    "translations": {
+                      "type": "com.krista.model.translation.MultiTranslationMap",
+                      "translations": {}
+                    }
+                  },
+                  "readOnly": false,
+                  "hidden": false,
+                  "additionalNlpHints": [],
+                  "displayLabel": "",
+                  "translations": {
+                    "type": "com.krista.model.translation.MultiTranslationMap",
+                    "translations": {}
+                  }
+                },
+                {
+                  "localId": "FIELD_6870b1b4-7d5a-4002-ba97-43d1299a0af8",
+                  "label": "Asset Impacted",
+                  "field": {
+                    "type": "Field",
+                    "fieldType": "com.krista.fields.Text",
+                    "attributes": {
+                      "visualWidth": "S",
+                      "trim": true
+                    },
+                    "options": {
+                      "required": {
+                        "value": true,
+                        "fieldType": "Boolean"
+                      },
+                      "nlpHints": {
+                        "value": [],
+                        "fieldType": "TypedValue[]"
+                      }
+                    },
+                    "translations": {
+                      "type": "com.krista.model.translation.MultiTranslationMap",
+                      "translations": {}
+                    }
+                  },
+                  "readOnly": false,
+                  "hidden": false,
+                  "additionalNlpHints": [],
+                  "displayLabel": "",
+                  "translations": {
+                    "type": "com.krista.model.translation.MultiTranslationMap",
+                    "translations": {}
+                  }
+                },
+                {
+                  "localId": "FIELD_eba7fd04-9476-4a4c-89bd-f731d4346384",
+                  "label": "Description",
+                  "field": {
+                    "type": "Field",
+                    "fieldType": "com.krista.fields.Paragraph",
+                    "attributes": {
+                      "visualWidth": "L",
+                      "maxLineCount": 2
+                    },
+                    "options": {
+                      "required": {
+                        "value": true,
+                        "fieldType": "Boolean"
+                      },
+                      "nlpHints": {
+                        "value": [],
+                        "fieldType": "TypedValue[]"
+                      }
+                    },
+                    "translations": {
+                      "type": "com.krista.model.translation.MultiTranslationMap",
+                      "translations": {}
+                    }
+                  },
+                  "readOnly": false,
+                  "hidden": false,
+                  "additionalNlpHints": [],
+                  "displayLabel": "",
+                  "translations": {
+                    "type": "com.krista.model.translation.MultiTranslationMap",
+                    "translations": {}
+                  }
+                },
+                {
+                  "localId": "FIELD_252b993f-bd26-4b13-9747-e73e2803517f",
+                  "label": "Risk Score",
+                  "field": {
+                    "type": "Field",
+                    "fieldType": "com.krista.fields.Number",
+                    "attributes": {
+                      "visualWidth": "S"
+                    },
+                    "options": {
+                      "required": {
+                        "value": true,
+                        "fieldType": "Boolean"
+                      },
+                      "nlpHints": {
+                        "value": [],
+                        "fieldType": "TypedValue[]"
+                      }
+                    },
+                    "translations": {
+                      "type": "com.krista.model.translation.MultiTranslationMap",
+                      "translations": {}
+                    }
+                  },
+                  "readOnly": false,
+                  "hidden": false,
+                  "additionalNlpHints": [],
+                  "displayLabel": "",
+                  "translations": {
+                    "type": "com.krista.model.translation.MultiTranslationMap",
+                    "translations": {}
+                  }
+                },
+                {
+                  "localId": "FIELD_c91ca6bd-f0b1-437b-b7c1-1d38a21e502d",
+                  "label": "Remediation Recommendation",
+                  "field": {
+                    "type": "Field",
+                    "fieldType": "com.krista.fields.Paragraph",
+                    "attributes": {
+                      "visualWidth": "L",
+                      "maxLineCount": 2
+                    },
+                    "options": {
+                      "required": {
+                        "value": true,
+                        "fieldType": "Boolean"
+                      },
+                      "nlpHints": {
+                        "value": [],
+                        "fieldType": "TypedValue[]"
+                      }
+                    },
+                    "translations": {
+                      "type": "com.krista.model.translation.MultiTranslationMap",
+                      "translations": {}
+                    }
+                  },
+                  "readOnly": false,
+                  "hidden": false,
+                  "additionalNlpHints": [],
+                  "displayLabel": "",
+                  "translations": {
+                    "type": "com.krista.model.translation.MultiTranslationMap",
+                    "translations": {}
+                  }
+                }
+              ],
+              "samples": [
+                {
+                  "type": "com.krista.net.model.extension.GenericEntitySample",
+                  "name": "Output Sample1",
+                  "inputs": {
+                    "File": [
+                      {
+                        "length": 9802,
+                        "fileName": "VulScan.xlsx",
+                        "extension": "xlsx",
+                        "mediaId": "image_aecc8532-e3d2-4bab-9b78-c91dfcc36c54.xlsx"
+                      }
+                    ],
+                    "Sheet Name": "Sheet1",
+                    "Has Header": true
+                  },
+                  "outputs": {
+                    "Data": {
+                      "valueType": "?[]",
+                      "value": [
+                        {
+                          "Vulnerability ID": "CVE-2024-XYZ1",
+                          "Severity": "Critical",
+                          "Asset Impacted": "DatabaseServer09 (10.0.0.9)",
+                          "Description": "Inadequate database encryption allows data leakage",
+                          "Risk Score": "9.5",
+                          "Remediation Recommendation": "Encrypt database with AES-256 and rotate encryption keys."
+                        },
+                        {
+                          "Vulnerability ID": "CVE-2024-XYZ2",
+                          "Severity": "High",
+                          "Asset Impacted": "OfficePC12 (10.0.0.12)",
+                          "Description": "Local privilege escalation due to faulty update script",
+                          "Risk Score": "8.0",
+                          "Remediation Recommendation": "Remove faulty script and apply update patch XYZ2."
+                        },
+                        {
+                          "Vulnerability ID": "CVE-2024-XYZ3",
+                          "Severity": "Medium",
+                          "Asset Impacted": "DevMachine05 (10.0.0.5)",
+                          "Description": "Insecure default settings in development IDE",
+                          "Risk Score": "5.5",
+                          "Remediation Recommendation": "Update IDE settings to comply with secure coding standards."
+                        },
+                        {
+                          "Vulnerability ID": "CVE-2024-XYZ4",
+                          "Severity": "Low",
+                          "Asset Impacted": "MarketingLaptop18 (10.0.0.18)",
+                          "Description": "Phishing susceptibility due to outdated email filters",
+                          "Risk Score": "3.0",
+                          "Remediation Recommendation": "Update email filtering software and train staff on phishing."
+                        },
+                        {
+                          "Vulnerability ID": "CVE-2024-XYZ5",
+                          "Severity": "Info",
+                          "Asset Impacted": "ConferenceRoomPC21 (10.0.0.21)",
+                          "Description": "Deprecated SSL protocol in use for conference calls",
+                          "Risk Score": "2.5",
+                          "Remediation Recommendation": "Update to TLS 1.3 for all secure communications."
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "valueSettings": {},
+              "valueMapping": {
+                "Vulnerability ID": {
+                  "type": "com.krista.net.model.extension.GenericEntityFieldValueMapping",
+                  "valuesInvolved": [
+                    "Vulnerability ID"
+                  ],
+                  "valueTransformers": [
+                    {
+                      "type": "Expression",
+                      "expression": "vars.inScope(\"current\").get(\"Data\").get(\"Vulnerability ID\")",
+                      "yieldValue": "Text",
+                      "language": "Variable",
+                      "consumedVariables": []
+                    }
+                  ]
+                },
+                "Severity": {
+                  "type": "com.krista.net.model.extension.GenericEntityFieldValueMapping",
+                  "valuesInvolved": [
+                    "Severity"
+                  ],
+                  "valueTransformers": [
+                    {
+                      "type": "Expression",
+                      "expression": "vars.inScope(\"current\").get(\"Data\").get(\"Severity\")",
+                      "yieldValue": "Text",
+                      "language": "Variable",
+                      "consumedVariables": []
+                    }
+                  ]
+                },
+                "Asset Impacted": {
+                  "type": "com.krista.net.model.extension.GenericEntityFieldValueMapping",
+                  "valuesInvolved": [
+                    "Asset Impacted"
+                  ],
+                  "valueTransformers": [
+                    {
+                      "type": "Expression",
+                      "expression": "vars.inScope(\"current\").get(\"Data\").get(\"Asset Impacted\")",
+                      "yieldValue": "Text",
+                      "language": "Variable",
+                      "consumedVariables": []
+                    }
+                  ]
+                },
+                "Description": {
+                  "type": "com.krista.net.model.extension.GenericEntityFieldValueMapping",
+                  "valuesInvolved": [
+                    "Description"
+                  ],
+                  "valueTransformers": [
+                    {
+                      "type": "Expression",
+                      "expression": "vars.inScope(\"current\").get(\"Data\").get(\"Description\")",
+                      "yieldValue": "Text",
+                      "language": "Variable",
+                      "consumedVariables": []
+                    }
+                  ]
+                },
+                "Risk Score": {
+                  "type": "com.krista.net.model.extension.GenericEntityFieldValueMapping",
+                  "valuesInvolved": [
+                    "Risk Score"
+                  ],
+                  "valueTransformers": [
+                    {
+                      "type": "Expression",
+                      "expression": "vars.inScope(\"current\").get(\"Data\").get(\"Risk Score\")",
+                      "yieldValue": "Double",
+                      "language": "Variable",
+                      "consumedVariables": []
+                    }
+                  ]
+                },
+                "Remediation Recommendation": {
+                  "type": "com.krista.net.model.extension.GenericEntityFieldValueMapping",
+                  "valuesInvolved": [
+                    "Remediation Recommendation"
+                  ],
+                  "valueTransformers": [
+                    {
+                      "type": "Expression",
+                      "expression": "vars.inScope(\"current\").get(\"Data\").get(\"Remediation Recommendation\")",
+                      "yieldValue": "Text",
+                      "language": "Variable",
+                      "consumedVariables": []
+                    }
+                  ]
+                }
+              },
+              "targetValue": {
+                "type": "com.krista.net.model.extension.GenericEntityTargetValue",
+                "isList": true,
+                "listFieldName": "Vulnerability Scan"
+              }
+            }
+          ]
+        }
+      },
+      "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+      },
+      "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+      }
+    },
+    {
+      "id": "CS_2351adae-baae-4188-9c2a-3a037a774b31",
+      "title": "Inform a Person",
+      "branch": [
+        "main"
+      ],
+      "nextStepId": "CS_2476b373-6ac7-4c63-9822-9c88cea78944",
+      "type": "CST_1030",
+      "branchingGroups": {},
+      "variables": [],
+      "attributes": {
+        "messageTemplate": {
+          "type": "com.krista.net.model.message.MessageTemplate",
+          "message": "<messageTemplate>Processing prioritized key vulnerability scan results....</messageTemplate>",
+          "translations": {
+            "type": "com.krista.model.translation.MultiTranslationMap",
+            "translations": {}
+          }
+        },
+        "form": {
+          "localId": "FORM_3354b426-7aac-4b9e-a4c2-ead2a72dfede",
+          "pages": [
+            {
+              "type": "com.krista.net.model.form.FormPage",
+              "title": "Input",
+              "pageFields": [
+                {
+                  "localId": "FIELD_abca3a4a-dbec-4d13-9146-ac6cc295dd28",
+                  "label": "Data",
+                  "field": {
+                    "type": "Field",
+                    "fieldType": "com.krista.fields.List",
+                    "attributes": {
+                      "field": {
+                        "type": "Field",
+                        "fieldType": "com.krista.fields.Composite",
+                        "attributes": {},
+                        "options": {
+                          "required": {
+                            "value": false,
+                            "fieldType": "Boolean"
+                          }
+                        },
+                        "translations": {
+                          "type": "com.krista.model.translation.MultiTranslationMap",
+                          "translations": {}
+                        }
+                      }
+                    },
+                    "options": {
+                      "required": {
+                        "value": true,
+                        "fieldType": "Boolean"
+                      },
+                      "defaultValue": {
+                        "value": {
+                          "type": "Expression",
+                          "expression": "vars.inScope(\"current\").get(\"Data\")",
+                          "yieldValue": "?[]",
+                          "language": "Variable",
+                          "consumedVariables": []
+                        },
+                        "fieldType": "Expression"
+                      },
+                      "nlpHints": {
+                        "value": [],
+                        "fieldType": "TypedValue[]"
+                      }
+                    },
+                    "translations": {
+                      "type": "com.krista.model.translation.MultiTranslationMap",
+                      "translations": {}
+                    }
+                  },
+                  "defaultValue": {
+                    "type": "Expression",
+                    "expression": "vars.inScope(\"current\").get(\"Data\")",
+                    "yieldValue": "?[]",
+                    "language": "Variable",
+                    "consumedVariables": []
+                  },
+                  "readOnly": false,
+                  "hidden": false,
+                  "additionalNlpHints": [],
+                  "displayLabel": "",
+                  "translations": {
+                    "type": "com.krista.model.translation.MultiTranslationMap",
+                    "translations": {}
+                  }
+                }
+              ],
+              "translations": {
+                "type": "com.krista.model.translation.MultiTranslationMap",
+                "translations": {}
+              }
+            }
+          ],
+          "visibilityRules": [
+            {
+              "type": "com.krista.net.model.form.VisibilityRule",
+              "condition": [
+                {
+                  "type": "Expression",
+                  "expression": "",
+                  "yieldValue": "Boolean",
+                  "language": "JavaScript",
+                  "consumedVariables": []
+                }
+              ],
+              "thenActions": [
+                {
+                  "type": "com.krista.net.model.form.FieldVisibilityAction",
+                  "action": "show_field"
+                }
+              ],
+              "elseActions": [
+                {
+                  "type": "com.krista.net.model.form.FieldVisibilityAction",
+                  "action": "show_field"
+                }
+              ]
+            }
+          ],
+          "validationRules": [
+            {
+              "type": "com.krista.net.model.form.FormValidationRule",
+              "condition": [
+                {
+                  "type": "Expression",
+                  "expression": "",
+                  "yieldValue": "Boolean",
+                  "language": "JavaScript",
+                  "consumedVariables": []
+                }
+              ],
+              "thenActions": [
+                {
+                  "type": "ValidationNotification",
+                  "severity": "error"
+                }
+              ]
+            }
+          ],
+          "roleMatrix": {},
+          "readOnly": false,
+          "nlpHints": []
+        },
+        "targetAudience": [
+          {
+            "type": "com.krista.net.model.conv.TargetAudience",
+            "people": [],
+            "peopleVars": {},
+            "roles": [
+              "defnRole_f857f1dc-5402-448f-b5d8-e326f38980a3"
+            ],
+            "roleVars": {},
+            "topics": [],
+            "topicVars": {},
+            "sendToConversationTimeline": true
+          }
+        ]
+      },
+      "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+      },
+      "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+      }
+    },
+    {
+      "id": "CS_2476b373-6ac7-4c63-9822-9c88cea78944",
+      "title": "loop over latest vulnerabilities",
+      "branch": [
+        "main"
+      ],
+      "nextStepId": "CS_19f1a05b-2566-4285-900c-36d4303a4e85",
+      "type": "CST_1100",
+      "branchingGroups": {
+        "tasks": {
+          "Repeat path": "CS_1d737768-f7aa-479a-a411-67b524a257ef"
+        }
+      },
+      "variables": [],
+      "attributes": {
+        "loopingType": "collection",
+        "collection": {
+          "type": "Expression",
+          "expression": "vars.inScope(\"current\").get(\"Vulnerability Scan\")",
+          "yieldValue": "?[]",
+          "language": "JavaScript",
+          "consumedVariables": []
+        },
+        "maxLoopCount": 500,
+        "endConversationOnEmptyList": false,
+        "currentIterationElement": "current.current Vulnerability Scan"
+      },
+      "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+      },
+      "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+      }
+    },
+    {
+      "id": "CS_95947cc5-fd37-40a3-bed0-33f14e1f5df5",
+      "title": "End Task or Conversation",
+      "branch": [
+        "main",
+        "Repeat path"
+      ],
+      "type": "CST_1080",
+      "branchingGroups": {},
+      "variables": [],
+      "attributes": {
+        "messageTemplate": {
+          "type": "com.krista.net.model.message.MessageTemplate",
+          "message": "",
+          "translations": {
+            "type": "com.krista.model.translation.MultiTranslationMap",
+            "translations": {}
+          }
+        }
+      },
+      "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+      },
+      "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+      }
+    },
+    {
+      "id": "CS_1d737768-f7aa-479a-a411-67b524a257ef",
+      "title": "process vulnerability",
+      "branch": [
+        "main",
+        "Repeat path"
+      ],
+      "nextStepId": "CS_95947cc5-fd37-40a3-bed0-33f14e1f5df5",
+      "type": "CST_1075",
+      "branchingGroups": {},
+      "variables": [],
+      "attributes": {
+        "skipStepIfValuesAvailable": false,
+        "conversationName": "2. Assess Vulnerability",
+        "channelName": "Incident Management",
+        "channelId": "defnMult_e2ff1392-6eda-4001-b1e5-214e380b5744",
+        "outputVariableMapping": {
+          "current.Vulnerability Item": "current.Vulnerability Item",
+          "current.Data": "current.Data",
+          "current.CMDB Data": "current.CMDB Data",
+          "current.Impacted IP Address": "current.Impacted IP Address",
+          "current.Impacted Asset": "current.Impacted Asset",
+          "current.Result Status": "current.Result Status",
+          "current.Result": "current.Result",
+          "current.Result Message": "current.Result Message",
+          "current.Business Item": "current.Business Item",
+          "current.OS Version": "current.OS Version",
+          "current.Responsible Team": "current.Responsible Team",
+          "current.Business Criticality": "current.Business Criticality",
+          "current.Response": "current.Response",
+          "current.Scan Severity": "current.Scan Severity"
+        },
+        "inputVariableMapping": {
+          "Vulnerability Item": {
+            "type": "Expression",
+            "expression": "vars.inScope(\"current\").get(\"current Vulnerability Scan\")",
+            "yieldValue": "Map<Text, ?>",
+            "language": "Variable",
+            "consumedVariables": []
+          }
+        }
+      },
+      "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+      },
+      "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+      }
+    },
+    {
+      "id": "CS_1bef7f3f-98c0-4daa-af73-e1558b732f22",
+      "title": "Manage Information",
+      "branch": [
+        "main"
+      ],
+      "nextStepId": "CS_e9140fce-17e2-4fe3-bd77-0d8bf1c5a88a",
+      "type": "CST_1130",
+      "branchingGroups": {},
+      "variables": [],
+      "attributes": {
+        "infoItems": [
+          {
+            "infoType": "Simple",
+            "operationType": "Add",
+            "field": {
+              "name": "Number of vulnerabilities to process",
+              "fieldType": "com.krista.fields.Number",
+              "attributes": {
+                "visualWidth": "S"
+              },
+              "options": {
+                "required": {
+                  "fieldType": "Boolean",
+                  "value": true
+                },
+                "nlpHints": {
+                  "fieldType": "TypedValue[]",
+                  "value": []
+                }
+              }
+            },
+            "parentMap": {},
+            "allowSystemDelete": false,
+            "value": {
+              "expression": "{\"type\":\"Expression\",\"valueType\":\"Double\",\"argLabel\":\"arg1\",\"children\":[{\"type\":\"Function\",\"valueType\":\"Double\",\"argLabel\":\"arg1\",\"children\":[{\"type\":\"Variable\",\"valueType\":\"?[]\",\"argLabel\":\"List\",\"children\":null,\"scope\":\"current\",\"part\":{\"type\":\"Range\",\"valueType\":\"?[]\",\"name\":\"Vulnerability Scan\",\"part\":null}}],\"functionName\":\"GetSize\"}]}",
+              "yieldValue": "Double",
+              "language": "Formula",
+              "consumedVariables": []
+            }
+          }
+        ]
+      },
+      "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+      },
+      "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+      }
+    },
+    {
+      "id": "CS_c74be8a6-0639-4112-a916-e332b3be8ed3",
+      "title": "interrrogate cmdb",
+      "branch": [
+        "main"
+      ],
+      "nextStepId": "CS_5132baaa-730d-40f0-8dab-b0ce05746ba5",
+      "type": "CST_1050",
+      "branchingGroups": {},
+      "variables": [],
+      "attributes": {
+        "sourceCode": "import java.util.Map;\nimport java.util.List;\n\n\npublic class Implementation {\n\n\tpublic void makeSomeDelay(\n\t\tDouble delay) {\n        try {\n            Thread.sleep((long) delay.doubleValue());\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n            System.out.println(\"Interrupted: \" + e.getMessage());\n        }\n\n      }\n     \n}",
+        "useImplementation": true,
+        "request": {
+          "localId": "localDomainRequest_57e77cd6-a471-4cfb-8609-ac11976f5211",
+          "name": "Make some delay",
+          "description": "Make some delay",
+          "write": false,
+          "inputParameters": [
+            {
+              "type": "com.krista.net.model.catalog.Parameter",
+              "name": "Delay",
+              "valueType": "com.krista.fields.Number",
+              "additionalValidationRules": [],
+              "field": {
+                "type": "Field",
+                "fieldType": "com.krista.fields.Number",
+                "attributes": {
+                  "visualWidth": "S"
+                },
+                "options": {
+                  "required": {
+                    "value": true,
+                    "fieldType": "Boolean"
+                  },
+                  "nlpHints": {
+                    "value": [],
+                    "fieldType": "TypedValue[]"
+                  }
+                },
+                "translations": {
+                  "type": "com.krista.model.translation.MultiTranslationMap",
+                  "translations": {}
+                }
+              }
+            }
+          ],
+          "outputParameters": [],
+          "request_type": "CHANGE_SYSTEM",
+          "global": false,
+          "hideInCatalog": false,
+          "hideInConversation": false
+        },
+        "requestInputMapping": {},
+        "requestInputExpressions": {
+          "Delay": {
+            "type": "Expression",
+            "expression": "4000",
+            "yieldValue": "Double",
+            "language": "Constant",
+            "consumedVariables": []
+          }
+        },
+        "invokeAsUser": false
+      },
+      "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+      },
+      "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+      }
+    },
+    {
+      "id": "CS_5132baaa-730d-40f0-8dab-b0ce05746ba5",
+      "title": "Ask a System",
+      "branch": [
+        "main"
+      ],
+      "nextStepId": "CS_0762d0f1-c312-4e2c-a129-81de7b2ca0d0",
+      "type": "CST_1050",
+      "branchingGroups": {},
+      "variables": [],
+      "attributes": {
+        "sourceCode": "",
+        "useImplementation": false,
+        "request": {
+          "localId": "localDomainRequest_7ce86784-3171-46f1-98f9-c83bb370e740",
+          "domainId": "catEntryDomain_91825fb8-54b7-445e-90ea-a0f92b347a24",
+          "localAreaId": "localDomainArea_41f2b751-6776-4a83-8130-970d88a41886",
+          "name": "Parse Spreadsheet",
+          "description": "Parse provided file and return data list",
+          "write": false,
+          "inputParameters": [
+            {
+              "type": "com.krista.net.model.catalog.Parameter",
+              "name": "File",
+              "valueType": "com.krista.fields.File",
+              "additionalValidationRules": [],
+              "field": {
+                "type": "Field",
+                "fieldType": "com.krista.fields.File",
+                "attributes": {},
+                "options": {
+                  "required": {
+                    "value": true,
+                    "fieldType": "Boolean"
+                  }
+                },
+                "translations": {
+                  "type": "com.krista.model.translation.MultiTranslationMap",
+                  "translations": {}
+                }
+              }
+            },
+            {
+              "type": "com.krista.net.model.catalog.Parameter",
+              "name": "Sheet Name",
+              "valueType": "com.krista.fields.Text",
+              "additionalValidationRules": [],
+              "field": {
+                "type": "Field",
+                "fieldType": "com.krista.fields.Text",
+                "attributes": {},
+                "options": {
+                  "required": {
+                    "value": false,
+                    "fieldType": "Boolean"
+                  }
+                },
+                "translations": {
+                  "type": "com.krista.model.translation.MultiTranslationMap",
+                  "translations": {}
+                }
+              }
+            },
+            {
+              "type": "com.krista.net.model.catalog.Parameter",
+              "name": "Has Header",
+              "valueType": "com.krista.fields.Switch",
+              "additionalValidationRules": [],
+              "field": {
+                "type": "Field",
+                "fieldType": "com.krista.fields.Switch",
+                "attributes": {},
+                "options": {
+                  "required": {
+                    "value": false,
+                    "fieldType": "Boolean"
+                  }
+                },
+                "translations": {
+                  "type": "com.krista.model.translation.MultiTranslationMap",
+                  "translations": {}
+                }
+              }
+            }
+          ],
+          "outputParameters": [
+            {
+              "type": "com.krista.net.model.catalog.Parameter",
+              "name": "Data",
+              "valueType": "com.krista.fields.List",
+              "additionalValidationRules": [],
+              "field": {
+                "type": "Field",
+                "fieldType": "com.krista.fields.List",
+                "attributes": {
+                  "field": {
+                    "type": "Field",
+                    "fieldType": "com.krista.fields.Composite",
+                    "attributes": {},
+                    "options": {
+                      "required": {
+                        "value": false,
+                        "fieldType": "Boolean"
+                      }
+                    },
+                    "translations": {
+                      "type": "com.krista.model.translation.MultiTranslationMap",
+                      "translations": {}
+                    }
+                  }
+                },
+                "options": {
+                  "required": {
+                    "value": false,
+                    "fieldType": "Boolean"
+                  }
+                },
+                "translations": {
+                  "type": "com.krista.model.translation.MultiTranslationMap",
+                  "translations": {}
+                }
+              }
+            }
+          ],
+          "request_type": "QUERY_SYSTEM",
+          "global": false,
+          "hideInCatalog": false,
+          "hideInConversation": false
+        },
+        "requestInputMapping": {},
+        "requestInputExpressions": {
+          "Has Header": {
+            "type": "Expression",
+            "expression": "true",
+            "yieldValue": "Boolean",
+            "language": "Constant",
+            "consumedVariables": []
+          },
+          "File": {
+            "type": "Expression",
+            "expression": "([{fileName:'VulScanSummary.xlsx',extension:'xlsx',length:9296,mediaId:'image_138b6909-4693-4a18-888a-1bfb80647545.xlsx'}])",
+            "yieldValue": "com.krista.net.model.fieldschemas.File[]",
+            "language": "Constant",
+            "consumedVariables": []
+          },
+          "Sheet Name": {
+            "type": "Expression",
+            "expression": "Sheet1",
+            "yieldValue": "Text",
+            "language": "RichText",
+            "consumedVariables": []
+          }
+        },
+        "invokeAsUser": false,
+        "extensionInvoker": "INV_397ef9dc-ec1e-4b17-8cb5-97557600f108"
+      },
+      "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+      },
+      "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+      }
+    },
+    {
+      "id": "CS_0762d0f1-c312-4e2c-a129-81de7b2ca0d0",
+      "title": "Response received",
+      "branch": [
+        "main"
+      ],
+      "nextStepId": "CS_2351adae-baae-4188-9c2a-3a037a774b31",
+      "type": "CST_1060",
+      "branchingGroups": {},
+      "variables": [],
+      "attributes": {
+        "responseErrors": {
+          "type": "com.krista.net.model.conv.errors.ResponseErrors",
+          "systemError": {
+            "type": "com.krista.net.model.conv.errors.SystemError",
+            "customMessage": "",
+            "retryTime": 0,
+            "retryTimeUnit": "hours",
+            "retryUpto": 0
+          }
+        },
+        "responseOutputMapping": {
+          "Data": "current.Data"
+        }
+      },
+      "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+      },
+      "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+      }
+    },
+    {
+      "id": "CS_f7289c86-809f-4adb-8ecf-2d30c4cd147b",
+      "title": "Inform a Person",
+      "branch": [
+        "main"
+      ],
+      "nextStepId": "CS_c74be8a6-0639-4112-a916-e332b3be8ed3",
+      "type": "CST_1030",
+      "branchingGroups": {},
+      "variables": [],
+      "attributes": {
+        "messageTemplate": {
+          "type": "com.krista.net.model.message.MessageTemplate",
+          "message": "<messageTemplate>Prioritizing vulnerabilities now.\nPlease wait....</messageTemplate>",
+          "translations": {
+            "type": "com.krista.model.translation.MultiTranslationMap",
+            "translations": {}
+          }
+        },
+        "form": {
+          "localId": "FORM_2b9d5567-0de4-4f2e-af33-ddea8a491999",
+          "pages": [
+            {
+              "type": "com.krista.net.model.form.FormPage",
+              "title": "Input",
+              "pageFields": [],
+              "translations": {
+                "type": "com.krista.model.translation.MultiTranslationMap",
+                "translations": {}
+              }
+            }
+          ],
+          "visibilityRules": [
+            {
+              "type": "com.krista.net.model.form.VisibilityRule",
+              "condition": [
+                {
+                  "type": "Expression",
+                  "expression": "",
+                  "yieldValue": "Boolean",
+                  "language": "JavaScript",
+                  "consumedVariables": []
+                }
+              ],
+              "thenActions": [
+                {
+                  "type": "com.krista.net.model.form.FieldVisibilityAction",
+                  "action": "show_field"
+                }
+              ],
+              "elseActions": [
+                {
+                  "type": "com.krista.net.model.form.FieldVisibilityAction",
+                  "action": "show_field"
+                }
+              ]
+            }
+          ],
+          "validationRules": [
+            {
+              "type": "com.krista.net.model.form.FormValidationRule",
+              "condition": [
+                {
+                  "type": "Expression",
+                  "expression": "",
+                  "yieldValue": "Boolean",
+                  "language": "JavaScript",
+                  "consumedVariables": []
+                }
+              ],
+              "thenActions": [
+                {
+                  "type": "ValidationNotification",
+                  "severity": "error"
+                }
+              ]
+            }
+          ],
+          "roleMatrix": {},
+          "readOnly": false,
+          "nlpHints": []
+        },
+        "targetAudience": [
+          {
+            "type": "com.krista.net.model.conv.TargetAudience",
+            "people": [],
+            "peopleVars": {},
+            "roles": [
+              "defnRole_f857f1dc-5402-448f-b5d8-e326f38980a3"
+            ],
+            "roleVars": {},
+            "topics": [],
+            "topicVars": {},
+            "sendToConversationTimeline": true
+          }
+        ]
+      },
+      "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+      },
+      "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+      }
+    }
+  ],
+  "roleMatrix": {
+    "defnRole_f857f1dc-5402-448f-b5d8-e326f38980a3": [
+      "conversation_view",
+      "conversation_author",
+      "conversation_deploy"
+    ],
+    "defnRole_ae7d998f-48a4-4361-93dc-e255c3a161bd": [
+      "conversation_view",
+      "conversation_author",
+      "conversation_deploy"
+    ],
+    "defnRole_0dc9624a-f0f7-4057-8331-5e099eaa0cdf": [
+      "conversation_view",
+      "conversation_author",
+      "conversation_deploy"
+    ],
+    "defnRole_de348161-8998-4a8b-acc6-d9dd98227ddb": [
+      "conversation_view"
+    ]
+  },
+  "nlpHints": [],
+  "sharedContextMeta": {
+    "type": "com.krista.net.model.conv.SharedContextMeta",
+    "forgotOtherConversationsInfo": false,
+    "sharedVariables": [],
+    "sharedVariablesMap": {}
+  },
+  "approvedLanguages": [],
+  "translations": {
+    "type": "com.krista.model.translation.MultiTranslationMap",
+    "translations": {}
+  },
+  "camSpecVersion": "3.1.2",
+  "conversationDependency": {
+    "type": "com.krista.net.model.conv.ConversationDependency",
+    "version": "1",
+    "conversationId": "CD_3deb16d2-ef39-4fd7-9ffe-48ee7a785dc7",
+    "locations": {
+      "cat_9d0073ce-27a3-4865-81bb-ac4b37fcd02b.catEntryEcosystem_84b53163-327b-4b1b-8c96-9334d292f9f5.catEntryDomain_5fa2fc97-4b17-44cf-b98f-aa91a459a091": {
+        "type": "com.krista.net.model.conv.dependency.LocationEntry",
+        "locationId": "cat_9d0073ce-27a3-4865-81bb-ac4b37fcd02b.catEntryEcosystem_84b53163-327b-4b1b-8c96-9334d292f9f5.catEntryDomain_5fa2fc97-4b17-44cf-b98f-aa91a459a091",
+        "catalogId": "cat_9d0073ce-27a3-4865-81bb-ac4b37fcd02b",
+        "catalogName": "",
+        "catalogColor": "#4fd7ed",
+        "domainId": "catEntryDomain_5fa2fc97-4b17-44cf-b98f-aa91a459a091",
+        "domainName": "",
+        "ecosystemId": "catEntryEcosystem_84b53163-327b-4b1b-8c96-9334d292f9f5",
+        "ecosystemName": ""
+      },
+      "cat_9d0073ce-27a3-4865-81bb-ac4b37fcd02b.catEntryEcosystem_84b53163-327b-4b1b-8c96-9334d292f9f5.catEntryDomain_91825fb8-54b7-445e-90ea-a0f92b347a24": {
+        "type": "com.krista.net.model.conv.dependency.LocationEntry",
+        "locationId": "cat_9d0073ce-27a3-4865-81bb-ac4b37fcd02b.catEntryEcosystem_84b53163-327b-4b1b-8c96-9334d292f9f5.catEntryDomain_91825fb8-54b7-445e-90ea-a0f92b347a24",
+        "catalogId": "cat_9d0073ce-27a3-4865-81bb-ac4b37fcd02b",
+        "catalogName": "",
+        "catalogColor": "#4fd7ed",
+        "domainId": "catEntryDomain_91825fb8-54b7-445e-90ea-a0f92b347a24",
+        "domainName": "",
+        "ecosystemId": "catEntryEcosystem_84b53163-327b-4b1b-8c96-9334d292f9f5",
+        "ecosystemName": ""
+      }
+    },
+    "invokers": {
+      "INV_7b2f985e-3fb8-49f3-99a0-787d5888075a": {
+        "type": "com.krista.net.model.conv.dependency.InvokerEntry",
+        "invokerId": "INV_7b2f985e-3fb8-49f3-99a0-787d5888075a",
+        "name": "Outlook Extension - GRC@Kristasoft.info",
+        "extensionName": "Outlook Extension",
+        "extensionDescription": "Krista Integration with Outlook",
+        "version": "2.0.12",
+        "icon": "image_a6debe5d-efca-4056-ac97-a319fa1a48f9.jpg",
+        "extensionId": "catEntryExtn_6b880fb8-c308-4f4b-a990-4d022a1362a2",
+        "locationId": "cat_9d0073ce-27a3-4865-81bb-ac4b37fcd02b.catEntryEcosystem_84b53163-327b-4b1b-8c96-9334d292f9f5.catEntryDomain_5fa2fc97-4b17-44cf-b98f-aa91a459a091",
+        "supportProvision": false
+      },
+      "INV_397ef9dc-ec1e-4b17-8cb5-97557600f108": {
+        "type": "com.krista.net.model.conv.dependency.InvokerEntry",
+        "invokerId": "INV_397ef9dc-ec1e-4b17-8cb5-97557600f108",
+        "name": "Ms Excel",
+        "extensionName": "Ms Excel",
+        "extensionDescription": "Integrated Excel with Krista",
+        "version": "2.0.5",
+        "icon": "image_ce014a19-8cf4-4934-ab2f-e01b1fb92f0c.png",
+        "extensionId": "catEntryExtn_44b3d7a1-f867-4644-91df-a76334476c1d",
+        "locationId": "cat_9d0073ce-27a3-4865-81bb-ac4b37fcd02b.catEntryEcosystem_84b53163-327b-4b1b-8c96-9334d292f9f5.catEntryDomain_91825fb8-54b7-445e-90ea-a0f92b347a24",
+        "supportProvision": false
+      }
+    },
+    "entities": {},
+    "requests": {
+      "localDomainRequest_d0e3cd12-9a47-40de-a213-a0d0c1ba0507": {
+        "type": "com.krista.net.model.conv.dependency.RequestEntry",
+        "requestId": "localDomainRequest_d0e3cd12-9a47-40de-a213-a0d0c1ba0507",
+        "name": "Mail Received Alert",
+        "requestType": "WAIT_FOR_EVENT",
+        "references": [
+          {
+            "type": "com.krista.net.model.conv.dependency.ReferenceEntry",
+            "stepId": "CS_df4b4c8c-63a5-4811-bc35-80c48946f215",
+            "referenceId": "CS_df4b4c8c-63a5-4811-bc35-80c48946f215",
+            "invokerId": "INV_7b2f985e-3fb8-49f3-99a0-787d5888075a",
+            "isManaged": false
+          }
+        ]
+      },
+      "localDomainRequest_95edb739-f511-453c-b0ec-647daf0df206": {
+        "type": "com.krista.net.model.conv.dependency.RequestEntry",
+        "requestId": "localDomainRequest_95edb739-f511-453c-b0ec-647daf0df206",
+        "name": "Move Message",
+        "requestType": "CHANGE_SYSTEM",
+        "references": [
+          {
+            "type": "com.krista.net.model.conv.dependency.ReferenceEntry",
+            "stepId": "CS_19f1a05b-2566-4285-900c-36d4303a4e85",
+            "referenceId": "CS_19f1a05b-2566-4285-900c-36d4303a4e85",
+            "invokerId": "INV_7b2f985e-3fb8-49f3-99a0-787d5888075a",
+            "isManaged": false
+          }
+        ]
+      },
+      "localDomainRequest_7ce86784-3171-46f1-98f9-c83bb370e740": {
+        "type": "com.krista.net.model.conv.dependency.RequestEntry",
+        "requestId": "localDomainRequest_7ce86784-3171-46f1-98f9-c83bb370e740",
+        "name": "Parse Spreadsheet",
+        "requestType": "QUERY_SYSTEM",
+        "references": [
+          {
+            "type": "com.krista.net.model.conv.dependency.ReferenceEntry",
+            "stepId": "CS_3ccef19f-17e7-4e45-b99a-1cde71930843",
+            "referenceId": "CS_3ccef19f-17e7-4e45-b99a-1cde71930843",
+            "invokerId": "INV_397ef9dc-ec1e-4b17-8cb5-97557600f108",
+            "isManaged": false
+          },
+          {
+            "type": "com.krista.net.model.conv.dependency.ReferenceEntry",
+            "stepId": "CS_5132baaa-730d-40f0-8dab-b0ce05746ba5",
+            "referenceId": "CS_5132baaa-730d-40f0-8dab-b0ce05746ba5",
+            "invokerId": "INV_397ef9dc-ec1e-4b17-8cb5-97557600f108",
+            "isManaged": false
+          }
+        ]
+      }
+    },
+    "roles": {
+      "defnRole_f857f1dc-5402-448f-b5d8-e326f38980a3": {
+        "type": "com.krista.net.model.conv.dependency.RoleEntry",
+        "roleId": "defnRole_f857f1dc-5402-448f-b5d8-e326f38980a3",
+        "name": "Krista Author",
+        "references": [
+          {
+            "type": "com.krista.net.model.conv.dependency.ReferenceEntry",
+            "stepId": "CS_e9140fce-17e2-4fe3-bd77-0d8bf1c5a88a",
+            "referenceId": "CS_e9140fce-17e2-4fe3-bd77-0d8bf1c5a88a",
+            "isManaged": false
+          },
+          {
+            "type": "com.krista.net.model.conv.dependency.ReferenceEntry",
+            "stepId": "CS_2351adae-baae-4188-9c2a-3a037a774b31",
+            "referenceId": "CS_2351adae-baae-4188-9c2a-3a037a774b31",
+            "isManaged": false
+          },
+          {
+            "type": "com.krista.net.model.conv.dependency.ReferenceEntry",
+            "stepId": "CS_f7289c86-809f-4adb-8ecf-2d30c4cd147b",
+            "referenceId": "CS_f7289c86-809f-4adb-8ecf-2d30c4cd147b",
+            "isManaged": false
+          }
+        ]
+      }
+    },
+    "people": {},
+    "conversations": {
+      "defnMult_e2ff1392-6eda-4001-b1e5-214e380b5744.2. Assess Vulnerability": {
+        "type": "com.krista.net.model.conv.dependency.ConversationEntry",
+        "entryId": "defnMult_e2ff1392-6eda-4001-b1e5-214e380b5744.2. Assess Vulnerability",
+        "topicId": "defnMult_e2ff1392-6eda-4001-b1e5-214e380b5744",
+        "topicName": "Incident Management",
+        "convName": "2. Assess Vulnerability",
+        "references": [
+          {
+            "type": "com.krista.net.model.conv.dependency.ReferenceEntry",
+            "stepId": "CS_1d737768-f7aa-479a-a411-67b524a257ef",
+            "referenceId": "CS_1d737768-f7aa-479a-a411-67b524a257ef",
+            "isManaged": false
+          }
+        ]
+      }
+    },
+    "aiModels": {},
+    "files": {}
+  }
+}

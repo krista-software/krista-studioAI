@@ -1,0 +1,1065 @@
+Example 1: Simple Calculation (Create)
+
+Context Variables:
+[
+  {
+    "name": "length",
+    "fieldType": "Number",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  },
+  {
+    "name": "width",
+    "fieldType": "Number",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  }
+]
+
+Query: "Calculate perimeter of rectangle"
+
+Response:
+{
+  "infoItems": [
+    {
+      "infoType": "AI_Assist",
+      "problemStatement": "calculate perimeter of rectangle",
+      "inputVariables": ["length", "width"],
+      "predictionFieldList": [
+        {
+          "operationType": "Create",
+          "fieldName": "perimeter",
+          "fieldType": "Number",
+          "variableName": null,
+          "instruction": "formula 2(length + width)"
+        }
+      ]
+    }
+  ]
+}
+
+---
+
+Example 2: Multiple Outputs
+
+Context Variables:
+[
+  {
+    "name": "length",
+    "fieldType": "Number",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  },
+  {
+    "name": "width",
+    "fieldType": "Number",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  }
+]
+
+Query: "Calculate both area and perimeter of rectangle"
+
+Response:
+{
+  "infoItems": [
+    {
+      "infoType": "AI_Assist",
+      "problemStatement": "calculate both area and perimeter of rectangle",
+      "inputVariables": ["length", "width"],
+      "predictionFieldList": [
+        {
+          "operationType": "Create",
+          "fieldName": "area",
+          "fieldType": "Number",
+          "variableName": null,
+          "instruction": "formula length * width"
+        },
+        {
+          "operationType": "Create",
+          "fieldName": "perimeter",
+          "fieldType": "Number",
+          "variableName": null,
+          "instruction": "formula 2 * (length + width)"
+        }
+      ]
+    }
+  ]
+}
+
+---
+
+Example 3: PickOne Field as Input Variable
+
+Context Variables:
+[
+  {
+    "name": "orderStatus",
+    "fieldType": "PickOne",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {
+      "options": ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"]
+    }
+  }
+]
+
+Query: "Determine if order is completed"
+
+Response:
+{
+  "infoItems": [
+    {
+      "infoType": "AI_Assist",
+      "problemStatement": "determine if order is completed",
+      "inputVariables": ["orderStatus"],
+      "predictionFieldList": [
+        {
+          "operationType": "Create",
+          "fieldName": "isCompleted",
+          "fieldType": "Switch",
+          "variableName": null,
+          "instruction": "true if orderStatus is Delivered, false otherwise"
+        }
+      ]
+    }
+  ]
+}
+
+NOTE: PickOne input variables have options in metaData. The AI can use these options in its logic.
+
+---
+
+Example 3b: Create PickOne Field with Options
+
+Context Variables:
+[
+  {
+    "name": "customerAge",
+    "fieldType": "Number",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  }
+]
+
+Query: "Create age category field with options Child, Teen, Adult, Senior based on customer age"
+
+Response:
+{
+  "infoItems": [
+    {
+      "infoType": "AI_Assist",
+      "problemStatement": "create age category based on customer age",
+      "inputVariables": ["customerAge"],
+      "predictionFieldList": [
+        {
+          "operationType": "Create",
+          "fieldName": "ageCategory",
+          "fieldType": "PickOne",
+          "variableName": null,
+          "instruction": "Child if age < 13, Teen if age 13-19, Adult if age 20-64, Senior if age >= 65",
+          "options": ["Child", "Teen", "Adult", "Senior"]
+        }
+      ]
+    }
+  ]
+}
+
+CRITICAL for Creating PickOne:
+- "options" array is MANDATORY when creating PickOne fields
+- The AI will select ONE value from the options based on the instruction
+- Value must be exactly one of the options (case-sensitive)
+
+---
+
+Example 4: PickList Field as Input Variable
+
+Context Variables:
+[
+  {
+    "name": "selectedCategories",
+    "fieldType": "PickList",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {
+      "options": ["Electronics", "Clothing", "Food", "Books", "Toys"]
+    }
+  }
+]
+
+Query: "Count number of selected categories"
+
+Response:
+{
+  "infoItems": [
+    {
+      "infoType": "AI_Assist",
+      "problemStatement": "count number of selected categories",
+      "inputVariables": ["selectedCategories"],
+      "predictionFieldList": [
+        {
+          "operationType": "Create",
+          "fieldName": "categoryCount",
+          "fieldType": "Number",
+          "variableName": null,
+          "instruction": "count items in selectedCategories"
+        }
+      ]
+    }
+  ]
+}
+
+NOTE: PickList input variables contain multiple selected values. The AI can count, filter, or process them.
+
+---
+
+Example 4b: Create PickList/Checkboxes Field with Options
+
+Context Variables:
+[
+  {
+    "name": "userInterests",
+    "fieldType": "Text",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  }
+]
+
+Query: "Create recommended categories field with options Electronics, Clothing, Food, Books, Toys based on user interests"
+
+Response:
+{
+  "infoItems": [
+    {
+      "infoType": "AI_Assist",
+      "problemStatement": "determine recommended categories based on user interests",
+      "inputVariables": ["userInterests"],
+      "predictionFieldList": [
+        {
+          "operationType": "Create",
+          "fieldName": "recommendedCategories",
+          "fieldType": "PickList",
+          "variableName": null,
+          "instruction": "select relevant categories from options based on userInterests text",
+          "options": ["Electronics", "Clothing", "Food", "Books", "Toys"]
+        }
+      ]
+    }
+  ]
+}
+
+CRITICAL for Creating PickList/Checkboxes:
+- "options" array is MANDATORY when creating PickList/Checkboxes fields
+- The AI can select MULTIPLE values from the options
+- Each selected value must be exactly from the options (case-sensitive)
+- PickList and Checkboxes are equivalent (both allow multiple selection)
+
+---
+
+Example 5: Create MultiField
+
+Context Variables:
+[
+  {
+    "name": "productId",
+    "fieldType": "Identifier",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  },
+  {
+    "name": "productName",
+    "fieldType": "Text",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  },
+  {
+    "name": "quantity",
+    "fieldType": "Number",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  }
+]
+
+Query: "Create product info with id, name and quantity"
+
+Response:
+{
+  "infoItems": [
+    {
+      "infoType": "AI_Assist",
+      "problemStatement": "create product info",
+      "inputVariables": ["productId", "productName", "quantity"],
+      "predictionFieldList": [
+        {
+          "operationType": "Create",
+          "fieldName": "Product",
+          "fieldType": "MultiField",
+          "variableName": null,
+          "fields": [
+            {"name": "Id", "fieldType": "Identifier"},
+            {"name": "Name", "fieldType": "Text"},
+            {"name": "Quantity", "fieldType": "Number"}
+          ],
+          "instruction": ""
+        }
+      ]
+    }
+  ]
+}
+
+
+
+
+---
+
+Example 6: Create List of Simple Type
+
+Context Variables:
+[
+  {
+    "name": "scores",
+    "fieldType": "Text",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  }
+]
+
+Query: "Convert scores to list of numbers"
+
+Response:
+{
+  "infoItems": [
+    {
+      "infoType": "AI_Assist",
+      "problemStatement": "convert scores to list of numbers",
+      "inputVariables": ["scores"],
+      "predictionFieldList": [
+        {
+          "operationType": "Create",
+          "fieldName": "scoreList",
+          "fieldType": "List",
+          "listItemType": "Number",
+          "variableName": null,
+          "instruction": ""
+        }
+      ]
+    }
+  ]
+}
+
+---
+
+Example 7: Create List of MultiField
+
+Context Variables:
+[
+  {
+    "name": "Students",
+    "fieldType": "List",
+    "scope": "current",
+    "subAIContextVariables": [
+      {
+        "name": "Roll No",
+        "fieldType": "Identifier",
+        "scope": "current",
+        "subAIContextVariables": [],
+        "metaData": {}
+      },
+      {
+        "name": "Name",
+        "fieldType": "Text",
+        "scope": "current",
+        "subAIContextVariables": [],
+        "metaData": {}
+      },
+      {
+        "name": "Class",
+        "fieldType": "Text",
+        "scope": "current",
+        "subAIContextVariables": [],
+        "metaData": {}
+      }
+    ],
+    "metaData": {}
+  },
+  {
+    "name": "presentRollNumbers",
+    "fieldType": "Text",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  }
+]
+
+Query: "Create list of present students"
+
+Response:
+{
+  "infoItems": [
+    {
+      "infoType": "AI_Assist",
+      "problemStatement": "create list of present students",
+      "inputVariables": [],
+      "predictionFieldList": [
+        {
+          "operationType": "Create",
+          "fieldName": "Present students",
+          "fieldType": "List",
+          "listItemType": "MultiField",
+          "listItemFields": [
+            {"name": "Roll No", "fieldType": "Identifier"},
+            {"name": "Name", "fieldType": "Text"},
+            {"name": "Class", "fieldType": "Text"}
+          ],
+          "variableName": null,
+          "instruction": ""
+        }
+      ]
+    }
+  ]
+}
+
+---
+
+Example 8: List → MultiField → MultiField (Nested)
+
+Context Variables:
+[
+  {
+    "name": "Orders",
+    "fieldType": "List",
+    "scope": "current",
+    "subAIContextVariables": [
+      {
+        "name": "OrderId",
+        "fieldType": "Identifier",
+        "scope": "current",
+        "subAIContextVariables": [],
+        "metaData": {}
+      },
+      {
+        "name": "Customer",
+        "fieldType": "MultiField",
+        "scope": "current",
+        "subAIContextVariables": [
+          {
+            "name": "Name",
+            "fieldType": "Text",
+            "scope": "current",
+            "subAIContextVariables": [],
+            "metaData": {}
+          },
+          {
+            "name": "Email",
+            "fieldType": "Email",
+            "scope": "current",
+            "subAIContextVariables": [],
+            "metaData": {}
+          }
+        ],
+        "metaData": {}
+      },
+      {
+        "name": "TotalAmount",
+        "fieldType": "Currency",
+        "scope": "current",
+        "subAIContextVariables": [],
+        "metaData": {}
+      }
+    ],
+    "metaData": {}
+  }
+]
+
+Query: "Create list of high value orders above 1000"
+
+Response:
+{
+  "infoItems": [
+    {
+      "infoType": "AI_Assist",
+      "problemStatement": "create list of high value orders above 1000",
+      "inputVariables": [],
+      "predictionFieldList": [
+        {
+          "operationType": "Create",
+          "fieldName": "HighValueOrders",
+          "fieldType": "List",
+          "listItemType": "MultiField",
+          "listItemFields": [
+            {"name": "OrderId", "fieldType": "Identifier"},
+            {
+              "name": "Customer",
+              "fieldType": "MultiField",
+              "fields": [
+                {"name": "Name", "fieldType": "Text"},
+                {"name": "Email", "fieldType": "Email"}
+              ]
+            },
+            {"name": "TotalAmount", "fieldType": "Currency"}
+          ],
+          "variableName": null,
+          "instruction": "filter orders where TotalAmount > 1000"
+        }
+      ]
+    }
+  ]
+}
+
+
+---
+
+Example 9: List → MultiField → List → MultiField (Deep Nesting)
+
+Context Variables:
+[
+  {
+    "name": "Orders",
+    "fieldType": "List",
+    "scope": "current",
+    "subAIContextVariables": [
+      {
+        "name": "OrderId",
+        "fieldType": "Identifier",
+        "scope": "current",
+        "subAIContextVariables": [],
+        "metaData": {}
+      },
+      {
+        "name": "CustomerName",
+        "fieldType": "Text",
+        "scope": "current",
+        "subAIContextVariables": [],
+        "metaData": {}
+      },
+      {
+        "name": "Items",
+        "fieldType": "List",
+        "scope": "current",
+        "subAIContextVariables": [
+          {
+            "name": "ProductName",
+            "fieldType": "Text",
+            "scope": "current",
+            "subAIContextVariables": [],
+            "metaData": {}
+          },
+          {
+            "name": "Quantity",
+            "fieldType": "Number",
+            "scope": "current",
+            "subAIContextVariables": [],
+            "metaData": {}
+          },
+          {
+            "name": "Price",
+            "fieldType": "Currency",
+            "scope": "current",
+            "subAIContextVariables": [],
+            "metaData": {}
+          }
+        ],
+        "metaData": {}
+      }
+    ],
+    "metaData": {}
+  }
+]
+
+Query: "Create filtered orders with items above quantity 5"
+
+Response:
+{
+  "infoItems": [
+    {
+      "infoType": "AI_Assist",
+      "problemStatement": "create filtered orders with items above quantity 5",
+      "inputVariables": [],
+      "predictionFieldList": [
+        {
+          "operationType": "Create",
+          "fieldName": "FilteredOrders",
+          "fieldType": "List",
+          "listItemType": "MultiField",
+          "listItemFields": [
+            {"name": "OrderId", "fieldType": "Identifier"},
+            {"name": "CustomerName", "fieldType": "Text"},
+            {
+              "name": "Items",
+              "fieldType": "List",
+              "listItemType": "MultiField",
+              "listItemFields": [
+                {"name": "ProductName", "fieldType": "Text"},
+                {"name": "Quantity", "fieldType": "Number"},
+                {"name": "Price", "fieldType": "Currency"}
+              ]
+            }
+          ],
+          "variableName": null,
+          "instruction": "filter items where Quantity > 5"
+        }
+      ]
+    }
+  ]
+}
+
+---
+
+Example 10: Update Top-Level Field
+
+Context Variables:
+[
+  {
+    "name": "totalAmount",
+    "fieldType": "Currency",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  },
+  {
+    "name": "tax",
+    "fieldType": "Percentage",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  }
+]
+
+Query: "Update total amount to include tax"
+
+Response:
+{
+  "infoItems": [
+    {
+      "infoType": "AI_Assist",
+      "problemStatement": "update total amount to include tax",
+      "inputVariables": ["tax"],
+      "predictionFieldList": [
+        {
+          "operationType": "Update",
+          "fieldName": "totalAmount",
+          "fieldType": "Currency",
+          "variableName": "totalAmount",
+          "instruction": "formula totalAmount + (totalAmount * tax / 100)"
+        }
+      ]
+    }
+  ]
+}
+
+---
+
+Example 11: Update SubField in MultiField
+
+Context Variables:
+[
+  {
+    "name": "Product",
+    "fieldType": "MultiField",
+    "scope": "current",
+    "subAIContextVariables": [
+      {
+        "name": "Id",
+        "fieldType": "Identifier",
+        "scope": "current",
+        "subAIContextVariables": [],
+        "metaData": {}
+      },
+      {
+        "name": "Name",
+        "fieldType": "Text",
+        "scope": "current",
+        "subAIContextVariables": [],
+        "metaData": {}
+      },
+      {
+        "name": "Price",
+        "fieldType": "Currency",
+        "scope": "current",
+        "subAIContextVariables": [],
+        "metaData": {}
+      },
+      {
+        "name": "Stock",
+        "fieldType": "Number",
+        "scope": "current",
+        "subAIContextVariables": [],
+        "metaData": {}
+      }
+    ],
+    "metaData": {}
+  },
+  {
+    "name": "discount",
+    "fieldType": "Percentage",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  }
+]
+
+Query: "Update product price with discount applied"
+
+Response:
+{
+  "infoItems": [
+    {
+      "infoType": "AI_Assist",
+      "problemStatement": "update product price with discount applied",
+      "inputVariables": ["discount"],
+      "predictionFieldList": [
+        {
+          "operationType": "Update",
+          "fieldName": "Price",
+          "fieldType": "Currency",
+          "variableName": "Product.Price",
+          "instruction": "formula Product.Price - (Product.Price * discount / 100)"
+        }
+      ]
+    }
+  ]
+}
+
+
+---
+
+Example 12: Update Nested SubField (2 Levels Deep)
+
+Context Variables:
+[
+  {
+    "name": "Employee",
+    "fieldType": "MultiField",
+    "scope": "current",
+    "subAIContextVariables": [
+      {
+        "name": "Id",
+        "fieldType": "Identifier",
+        "scope": "current",
+        "subAIContextVariables": [],
+        "metaData": {}
+      },
+      {
+        "name": "Name",
+        "fieldType": "Text",
+        "scope": "current",
+        "subAIContextVariables": [],
+        "metaData": {}
+      },
+      {
+        "name": "ContactInfo",
+        "fieldType": "MultiField",
+        "scope": "current",
+        "subAIContextVariables": [
+          {
+            "name": "Email",
+            "fieldType": "Email",
+            "scope": "current",
+            "subAIContextVariables": [],
+            "metaData": {}
+          },
+          {
+            "name": "Phone",
+            "fieldType": "Phone",
+            "scope": "current",
+            "subAIContextVariables": [],
+            "metaData": {}
+          }
+        ],
+        "metaData": {}
+      }
+    ],
+    "metaData": {}
+  },
+  {
+    "name": "newEmail",
+    "fieldType": "Email",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  }
+]
+
+Query: "Update employee email address"
+
+Response:
+{
+  "infoItems": [
+    {
+      "infoType": "AI_Assist",
+      "problemStatement": "update employee email address",
+      "inputVariables": ["newEmail"],
+      "predictionFieldList": [
+        {
+          "operationType": "Update",
+          "fieldName": "Email",
+          "fieldType": "Email",
+          "variableName": "Employee.ContactInfo.Email",
+          "instruction": ""
+        }
+      ]
+    }
+  ]
+}
+
+---
+
+Example 13: Nested List (List inside MultiField)
+
+Context Variables: []
+
+Query: "Create a list of courses where each course has courseName and a list of studentNames"
+
+Response:
+{
+  "infoItems": [
+    {
+      "infoType": "AI_Assist",
+      "problemStatement": "create a list of courses with course name and student names",
+      "inputVariables": [],
+      "predictionFieldList": [
+        {
+          "operationType": "Create",
+          "fieldName": "courses",
+          "fieldType": "List",
+          "listItemType": "MultiField",
+          "listItemFields": [
+            {
+              "name": "courseName",
+              "fieldType": "Text"
+            },
+            {
+              "name": "studentNames",
+              "fieldType": "List",
+              "listItemType": "Text"
+            }
+          ],
+          "variableName": null,
+          "instruction": ""
+        }
+      ]
+    }
+  ]
+}
+
+IMPORTANT: Note that studentNames has BOTH "fieldType": "List" AND "listItemType": "Text".
+The listItemType is REQUIRED for all List fields, even when nested inside a MultiField!
+
+---
+
+Example 11: Nested Lists - 3 Levels (List of List of List of Number)
+
+Context Variables: []
+
+Query: "Create a 3D matrix of numbers"
+
+Response:
+{
+  "infoItems": [
+    {
+      "infoType": "AI_Assist",
+      "problemStatement": "create a 3D matrix of numbers",
+      "inputVariables": [],
+      "predictionFieldList": [
+        {
+          "operationType": "Create",
+          "fieldName": "matrix3D",
+          "fieldType": "List",
+          "listItemType": "List",
+          "listItemFields": [
+            {
+              "name": "matrix2D",
+              "fieldType": "List",
+              "listItemType": "List",
+              "listItemFields": [
+                {
+                  "name": "row",
+                  "fieldType": "Number"
+                }
+              ]
+            }
+          ],
+          "variableName": null,
+          "instruction": "create a 3-dimensional matrix of numbers"
+        }
+      ]
+    }
+  ]
+}
+
+IMPORTANT: For 3-level nested lists:
+- Level 1: "fieldType": "List", "listItemType": "List"
+- Level 2 (in listItemFields): "name": "matrix2D", "fieldType": "List", "listItemType": "List"
+- Level 3 (in nested listItemFields): "name": "row", "fieldType": "Number"
+- Each nested List MUST have BOTH "fieldType" AND "listItemType"
+
+---
+
+Example 12: List of Entity - CRITICAL PATTERN
+
+Query 1: "Create a list of student entity"
+Response: {"fieldType": "List", "listItemType": "EntityReference", "entityName": "Student", "instruction": ""}
+
+Query 2: "Create a list of student entities with values: 1. shivam, 24 2. akash, 25"
+Response: {"fieldType": "List", "listItemType": "EntityReference", "entityName": "Student",
+           "instruction": "create list with two students: 1. shivam age 24, 2. akash age 25"}
+
+Query 3: "Create a list of student entity with a value name shivam and age 24"
+Response: {"fieldType": "List", "listItemType": "EntityReference", "entityName": "Student",
+           "instruction": "create list with student name shivam age 24"}
+
+CRITICAL RULES:
+✓ "list of [entity]" → List of Entity (even with "values", "name", "age")
+✓ "with values: name, age" → Those are entity field values, NOT separate fields
+✓ Do NOT use MultiField unless query explicitly says "multifield"
+✓ listItemType: "EntityReference" (NOT "Entity")
+✓ Do NOT provide listItemFields for List of Entity
+✓ Put value details in "instruction" field
+
+---
+
+Example 13: List of List of Entity
+
+Query: "Create a list of list of student entity"
+Response: {"fieldType": "List", "listItemType": "List",
+           "listItemFields": [{"name": "innerList", "fieldType": "List",
+                               "listItemType": "EntityReference", "entityName": "Student"}]}
+
+RULES:
+- Outer: listItemType: "List"
+- Inner (in listItemFields): listItemType: "EntityReference", entityName: "Student"
+
+---
+
+Example 14: List of MultiField with Entity - CRITICAL DISTINCTION
+
+Query: "Create a list of multifield with student entity inside it"
+Response: {"fieldType": "List", "listItemType": "MultiField",
+           "listItemFields": [{"name": "studentEntity", "fieldType": "EntityReference", "entityName": "Student"}]}
+
+CRITICAL DISTINCTION:
+✗ "list of student entities with values: name, age" → List of Entity (NOT MultiField!)
+✓ "list of multifield with student entity" → List of MultiField
+✓ Must explicitly say "multifield" to use MultiField structure
+
+---
+
+Example 15: MultiField with Entity
+
+Query: "Create a multifield of student entity"
+Response: {"fieldType": "MultiField",
+           "fields": [{"name": "student", "fieldType": "EntityReference", "entityName": "Student"}]}
+
+RULES:
+- Use when query says "multifield of/with [entity]"
+- fields array contains Entity subfield
+
+---
+
+Example 16: MultiField with List of Entity
+
+Query: "Create a multifield of list of student entities"
+Response: {"fieldType": "MultiField",
+           "fields": [{"name": "List1", "fieldType": "List",
+                       "listItemType": "EntityReference", "entityName": "Student"}]}
+
+---
+
+SUMMARY: Entity Decision Rules
+
+1. Query Pattern → Structure
+   - "list of [entity]" → List of Entity (even with "values")
+   - "list of multifield" → List of MultiField
+   - "multifield of [entity]" → MultiField with Entity
+   - "list of list of [entity]" → List → List → Entity
+   - "multifield of list of [entity]" → MultiField → List → Entity
+
+2. ALWAYS use "EntityReference" as fieldType (NOT "Entity")
+3. ALWAYS include "entityName" field
+4. Do NOT provide entity metadata - Java enriches it
+
+---
+
+Example 22: CRITICAL - Cannot Use List Subfields (Use Entire List Only)
+
+Context Variables:
+[
+  {
+    "name": "products",
+    "fieldType": "List",
+    "scope": "current",
+    "subAIContextVariables": [
+      {
+        "name": "name",
+        "fieldType": "Text",
+        "scope": "current",
+        "subAIContextVariables": [],
+        "metaData": {}
+      },
+      {
+        "name": "price",
+        "fieldType": "Currency",
+        "scope": "current",
+        "subAIContextVariables": [],
+        "metaData": {}
+      },
+      {
+        "name": "quantity",
+        "fieldType": "Number",
+        "scope": "current",
+        "subAIContextVariables": [],
+        "metaData": {}
+      }
+    ],
+    "metaData": {}
+  },
+  {
+    "name": "discount",
+    "fieldType": "Percentage",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  }
+]
+
+Query: "update product prices with discount applied"
+
+Response:
+{
+  "infoItems": [
+    {
+      "infoType": "AI_Assist",
+      "problemStatement": "update product prices with discount applied",
+      "inputVariables": ["products", "discount"],
+      "predictionFieldList": [
+        {
+          "operationType": "Update",
+          "fieldName": "products",
+          "fieldType": "List",
+          "variableName": "products",
+          "instruction": "update price field in each product by applying discount percentage"
+        }
+      ]
+    }
+  ]
+}
+
+CRITICAL RULES FOR LIST FIELDS:
+-  CANNOT use "products.price" in variableName (List subfields are NOT accessible)
+-  CANNOT use "products.price" in inputVariables (List subfields are NOT accessible)
+-  MUST use "products" (entire List) in variableName
+- MUST use "products" (entire List) in inputVariables
+-  Put the subfield operation details in the instruction field
+- This applies to BOTH inputVariables array AND variableName in Update operations
+- If query asks to update a field inside a List, update the ENTIRE List variable instead
+

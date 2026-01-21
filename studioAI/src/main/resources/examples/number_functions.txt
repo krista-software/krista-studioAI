@@ -1,0 +1,1651 @@
+Here are some examples to guide you to understand what type of output I need:
+
+Context Variables:
+
+[
+
+{"name": "Text1", "type": "Text"},
+
+{"name": "Number1", "type": "Number"},
+
+{"name": "Age", "type": "Number"},
+
+{"name": "Subjects", "type": "List", options: {"innerType": "Text"}}
+
+]
+
+Query:
+
+Find absolute value of Number1
+
+Answer:
+
+{"type":"Expression","valueType":"Double","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Number1","part":null}}],"functionName":"AbsoluteValue"}]}
+
+
+
+Context Variables:
+
+[
+
+{"name": "Text1", "type": "Text"},
+
+{"name": "Number1", "type": "Number"},
+
+{"name": "Age", "type": "Number"},
+
+{"name": "Subjects", "type": "List", options: {"innerType": "Text"}}
+
+]
+
+Query:
+
+Find absolute value of null
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":null}],"functionName":"AbsoluteValue"}]}
+
+
+
+Context Variables:
+
+[
+
+{"name": "Text1", "type": "Text"},
+
+{"name": "Number1", "type": "Number"},
+
+{"name": "Age", "type": "Number"},
+
+{"name": "Subjects", "type": "List", options: {"innerType": "Text"}}
+
+]
+
+Query:
+
+Find average of Number1, Age
+
+Answer:
+
+{"type":"Expression","valueType":"Double","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Number1","part":null}},{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Age","part":null}}],"functionName":"Average"}]}
+
+
+
+Context Variables:
+
+[
+
+{"name": "Text1", "type": "Text"},
+
+{"name": "Number1", "type": "Number"},
+
+{"name": "Age", "type": "Number"},
+
+{"name": "Subjects", "type": "List", options: {"innerType": "Text"}}
+
+]
+
+Query:
+
+Find average of
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":null,"functionName":"Average"}]}
+
+
+
+Context Variables:
+
+[
+
+{"name": "Text1", "type": "Text"},
+
+{"name": "Number1", "type": "Number"},
+
+{"name": "Age", "type": "Number"},
+
+{"name": "Subjects", "type": "List", options: {"innerType": "Text"}}
+
+]
+
+Query:
+
+Find average of Age, Number1, 26 and Temperature
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Text","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Text","name":"Age","part":null}},{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Number1","part":null}},{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":26}],"functionName":"Average"}]}
+
+
+
+Context Variables:
+
+[
+
+{"name": "Text1", "type": "Text"},
+
+{"name": "Number1", "type": "Number"},
+
+{"name": "Dates", "type": "List", options: {"innerType": "Date"}},
+
+{"name": "Subjects", "type": "List", options: {"innerType": "Text"}}
+
+]
+
+Query:
+
+Count all empty values present in dates
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"?[]","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Range","valueType":"?[]","name":"Dates","part":null}}],"functionName":"CountEmpty"}]}
+
+
+
+Context Variables:
+
+[
+
+{"name": "Text1", "type": "Text"},
+
+{"name": "Number1", "type": "Number"},
+
+{"name": "Dates", "type": "List", options: {"innerType": "Date"}},
+
+{"name": "Subjects", "type": "List", options: {"innerType": "Text"}}
+
+]
+
+Query:
+
+Count all empty values present in null.
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Text","argLabel":"arg1","children":null,"value":null}],"functionName":"CountEmpty"}]}
+
+
+
+Context Variables:
+
+[
+
+{"name": "Account Ids", "type": "List", options: {"innerType": "Text"}}
+
+]
+
+Query:
+
+Count all non empty values present in account ids
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"?[]","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Range","valueType":"?[]","name":"Account Ids","part":null}}],"functionName":"CountPresent"}]}
+
+
+
+Context Variables:
+
+[
+
+{"name": "Account Ids", "type": "List", options: {"innerType": "Text"}}
+
+]
+
+Query:
+
+Count all non empty values present in StudentMarksheet
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Text","argLabel":"arg1","children":null,"value":null}],"functionName":"CountPresent"}]}
+
+
+
+Context Variables:
+
+[
+
+{"name": "Text1", "type": "Text"},
+
+{"name": "Decade", "type": "Number"},
+
+{"name": "Age", "type": "Number"},
+
+{"name": "Subjects", "type": "List", options: {"innerType": "Text"}}
+
+]
+
+Query:
+
+Divide decade by age
+
+Answer:
+
+{"type":"Expression","valueType":"Double","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Decade","part":null}},{"type":"Variable","valueType":"Double","argLabel":"arg2","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Age","part":null}}],"functionName":"Divide"}]}
+
+
+
+Context Variables:
+
+[
+
+{"name": "Text1", "type": "Text"},
+
+{"name": "Decade", "type": "Number"},
+
+{"name": "Age", "type": "Number"},
+
+{"name": "Subjects", "type": "List", options: {"innerType": "Text"}}
+
+]
+
+Query:
+
+Divide Temperature by 20
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":null},{"type":"Constant","valueType":"Number","argLabel":"arg2","children":null,"value":20}],"functionName":"Divide"}]}
+
+
+Context Variables:
+[
+{"name": "Text1", "type": "Text"},
+{"name": "Decade", "type": "Number"},
+{"name": "Age", "type": "Number"},
+{"name": "Subjects", "type": "List", options: {"innerType": "Text"}}
+]
+Query:
+Divide 60 by 20
+Answer:
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg2","children":null,"value":60},{"type":"Constant","valueType":"Number","argLabel":"arg2","children":null,"value":20}],"functionName":"Divide"}]}
+
+Context Variables:
+[
+{"name": "Text1", "type": "Text"},
+{"name": "Decade", "type": "Text"},
+{"name": "Age", "type": "Number"},
+{"name": "Subjects", "type": "List", options: {"innerType": "Text"}}
+]
+Query:
+Divide age by decade
+Answer:
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Age","part":null}},{"type":"Constant","valueType":"Number","argLabel":"arg2","children":null,"value":null}],"functionName":"Divide"}]}
+
+
+Context Variables:
+
+[
+
+{"name": "Text1", "type": "Text"},
+
+{"name": "Decade", "type": "Number"},
+
+{"name": "Subjects", "type": "List", options: {"innerType": "Text"}}
+
+]
+
+Query:
+
+Divide age by null
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Text","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Text","name":"Age","part":null}},{"type":"Constant","valueType":"Number","argLabel":"arg2","children":null,"value":null}],"functionName":"Divide"}]}
+
+
+
+
+
+Context Variables:
+
+[
+
+{"name": "Text1", "type": "Text"},
+
+{"name": "Decade", "type": "Number"},
+
+{"name": "Age", "type": "Number"},
+
+{"name": "Subjects", "type": "List", options: {"innerType": "Text"}}
+
+]
+
+Query:
+
+Find maximum of 3, 6, 8
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":3},{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":6},{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":8}],"functionName":"Maximum"}]}
+
+
+
+
+
+Context Variables:
+
+[
+
+{"name": "Text1", "type": "Text"},
+
+{"name": "Decade", "type": "Number"},
+
+{"name": "Age", "type": "Number"},
+
+{"name": "Subjects", "type": "List", options: {"innerType": "Text"}}
+
+]
+
+Query:
+
+Find maximum of 4, 2, 1 and Rating
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":4},{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":2},{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":1}],"functionName":"Maximum"}]}
+
+
+
+
+
+Context Variables:
+
+[
+
+{"name": "Text1", "type": "Text"},
+
+{"name": "Score", "type": "Number"},
+
+{"name": "Age", "type": "Number"}
+
+]
+
+Query:
+
+Find median of score and 100
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Score","part":null}},{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":100}],"functionName":"Median"}]}
+
+
+
+Context Variables:
+
+[
+
+{"name": "Text1", "type": "Text"},
+
+{"name": "Score", "type": "Number"},
+
+{"name": "Age", "type": "Number"}
+
+]
+
+Query:
+
+Find median of Temperature and TemperatureInKelvin
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Score","part":null}},{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":100}],"functionName":"Median"}]}
+
+
+
+
+
+Context Variables:
+
+[
+
+{"name": "Seconds", "type": "Number"},
+
+{"name": "Hours", "type": "Number"},
+
+{"name": "Score", "type": "Number"}
+
+]
+
+Query:
+
+Find median of HighestScore and LowestScore
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":null,"functionName":"Minimum"}]}
+
+
+
+
+
+Context Variables:
+
+[
+
+{"name": "Seconds", "type": "Number"},
+
+{"name": "Hours", "type": "Number"},
+
+{"name": "Score", "type": "Number"}
+
+]
+
+Query:
+
+Round off score till 3 decimals
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Minutes","part":null}},{"type":"Constant","valueType":"Number","argLabel":"arg2","children":null,"value":3}],"functionName":"RoundOff"}]}
+
+
+
+Context Variables:
+
+[
+
+{"name": "Seconds", "type": "Number"},
+
+{"name": "Hours", "type": "Number"},
+
+{"name": "Score", "type": "Number"}
+
+]
+
+Query:
+
+Subtract hours, score from minutes
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Minutes","part":null}},{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Hours","part":null}},{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Score","part":null}}],"functionName":"Subtract"}]}
+
+
+
+
+
+Context Variables:
+
+[
+
+{"name": "Text1", "type": "Text"},
+
+{"name": "Decade", "type": "Number"},
+
+{"name": "Age", "type": "Number"},
+
+{"name": "Subjects", "type": "List", options: {"innerType": "Text"}}
+
+]
+
+Query:
+
+Check if Age is even
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Boolean","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Score","part":null}}],"functionName":"IsEven"}]}
+
+
+
+Context Variables:
+
+[
+
+{"name": "Text1", "type": "Text"},
+
+{"name": "Decade", "type": "Number"},
+
+{"name": "Age", "type": "Number"},
+
+{"name": "Subjects", "type": "List", options: {"innerType": "Text"}}
+
+]
+
+Query:
+
+Check if Birthday is even
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Boolean","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":null}],"functionName":"IsEven"}]}
+
+
+
+
+
+Context Variables:
+
+[
+
+{"name": "Text1", "type": "Text"},
+
+{"name": "Number1", "type": "Number"},
+
+{"name": "Age", "type": "Number"},
+
+{"name": "Subjects", "type": "List", options: {"innerType": "Text"}}
+
+]
+
+Query:
+
+Find absolute value of Number1
+
+Answer:
+
+{"type":"Expression","valueType":"Double","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Number1","part":null}}],"functionName":"AbsoluteValue"}]}
+
+
+
+Context Variables:
+
+[
+
+{"name": "Text1", "type": "Text"},
+
+{"name": "Number1", "type": "Number"},
+
+{"name": "Age", "type": "Number"},
+
+{"name": "Subjects", "type": "List", options: {"innerType": "Text"}}
+
+]
+
+Query:
+
+Find absolute value of
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":null}],"functionName":"AbsoluteValue"}]}
+
+
+
+
+
+Context Variables:
+
+[
+
+{"name": "Text1", "type": "Text"},
+
+{"name": "Decade", "type": "Number"},
+
+{"name": "Age", "type": "Number"},
+
+{"name": "Subjects", "type": "List", options: {"innerType": "Text"}}
+
+]
+
+Query:
+
+Decrease 8 by one
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":8}],"functionName":"DecrementNumber"}]}
+
+
+
+
+
+
+
+Function Name:&nbsp; Average
+
+
+Example 1
+Context Variables:
+
+[{"name": "Weekly Hours Worked", "type": "Number"},
+
+{"name": "Project Hours Budgeted", "type": "Number"}]
+
+Query:
+
+Return the average of Weekly Hours Worked and Project Hours Budgeted
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Weekly Hours Worked","part":null}},{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Project Hours Budgeted","part":null}}],"functionName":"Average"}]}
+
+
+
+Example 2
+
+[{"name": "Weekly Hours Worked", "type": "Number"},
+
+{"name": "Project Hours Budgeted", "type": "Number"},
+
+{"name": "Math Score", "type": "Number"}]
+
+Query:
+
+Science score is 65, English score is 53. Return the average of Math Score, Science Score, and English Score
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Math Score","part":null}},{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":65},{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":53}],"functionName":"Average"}]}
+
+
+
+
+
+Example 3
+
+[{"name": "Daily Sales Monday", "type": "Number"}]
+
+Query:
+
+Return the average of daily sales from Monday, Tuesday, and Wednesday.
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Daily Sales Monday","part":null}}],"functionName":"Average"}]}
+
+
+
+
+
+Function Name: CountEmpty
+
+Example 1
+
+[{"name": "Customer Feedback", "type": "List"}]
+
+Query:
+
+Count how many customer feedback entries are left blank
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"?[]","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Range","valueType":"?[]","name":"Customer Feedback","part":null}}],"functionName":"CountEmpty"}]}
+
+
+
+Example 2
+
+[{"name": "Customer Feedback", "type": "List"}]
+
+Query:
+
+Count how many Employee contacts entries are empty
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Text","argLabel":"arg1","children":null,"value":null}],"functionName":"CountEmpty"}]}
+
+
+
+
+
+Function Name: CountEmptyValuesInListOfMultiField
+
+Example 1
+
+[{"name": "Employee details", "type": "Multifield"}]
+
+Query:
+
+Count how many entries has name empty in Employee details
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"?[]","argLabel":"List of Multifield","children":null,"scope":"current","part":{"type":"Range","valueType":"?[]","name":"Employee details","part":null}},{"type":"Constant","valueType":"Text","argLabel":"Field Name","children":null,"value":"Email"}],"functionName":"CountEmptyValuesInListOfMultiField"}]}
+
+
+
+Example 2
+
+[{"name": "Customer Feedback", "type": "List"}]
+
+Query:
+
+Count how many entries has Survey No empty in Survey Answers
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Text","argLabel":"List of Multifield","children":null,"value":null},{"type":"Constant","valueType":"Text","argLabel":"Field Name","children":null,"value":null}],"functionName":"CountEmptyValuesInListOfMultiField"}]}
+
+
+
+
+
+Function Name:&nbsp; CountPresent
+Example 1
+
+Context Variables:
+
+[
+
+{"name": "Survey Answers", "type": "List"},
+
+{"name": "Project Hours Budgeted", "type": "Number"}
+
+]
+
+Query:
+
+Count how many survey answers are present (non-empty).
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"?[]","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Range","valueType":"?[]","name":"Survey Answers","part":null}}],"functionName":"CountPresent"}]}
+
+
+
+
+Example 2
+Context Variables:
+
+[
+
+{"name": "Survey Answers", "type": "List"},
+
+{"name": "Attendance Records", "type": "List"}
+
+]
+Query:
+
+Count how many attendance records are present
+
+Answer:
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Text","argLabel":"arg1","children":null,"value":null}],"functionName":"CountPresent"}]}
+
+
+
+
+
+Function Name: CountPresentValuesInListOfMultiField
+
+Example 1
+
+[{"name": "Employee details", "type": "Multifield"}]
+
+Query:
+
+Count how many entries has name available in Employee details
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"?[]","argLabel":"List of Multifield","children":null,"scope":"current","part":{"type":"Range","valueType":"?[]","name":"Employee details","part":null}},{"type":"Constant","valueType":"Text","argLabel":"Field Name","children":null,"value":"Name"}],"functionName":"CountPresentValuesInListOfMultiField"}]}
+
+
+
+Example 2
+
+[{"name": "Customer Feedback", "type": "List"}]
+
+Query:
+
+Count how many entries has Survey No present in Survey Answers
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Text","argLabel":"List of Multifield","children":null,"value":null},{"type":"Constant","valueType":"Text","argLabel":"Field Name","children":null,"value":null}],"functionName":"CountPresentValuesInListOfMultiField"}]}
+
+
+
+
+Function Name:&nbsp; Decrement A Number
+
+
+Example 1
+Context Variables:
+
+[{"name": "Remaining Leaves", "type": "Number"}]
+
+Query:
+
+Decrement the remaining leaves by 1.
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Remaining Leaves","part":null}}],"functionName":"DecrementNumber"}]}
+
+
+
+Example 2
+
+[{"name": "Weekly Hours Worked", "type": "Number"},
+
+{"name": "Project Hours Budgeted", "type": "Number"},
+
+{"name": "Math Score", "type": "Number"}]
+
+Query:
+
+Reduce number 5 by one
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":5}],"functionName":"DecrementNumber"}]}
+
+
+
+
+
+Example 3
+
+[{"name": "Daily Sales Monday", "type": "Number"}]
+
+Query:
+
+Decrease the number of tasks remaining by 1
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":null}],"functionName":"DecrementNumber"}]}
+
+
+
+
+
+
+
+Function Name:&nbsp; Divide
+
+
+Example 1
+Context Variables:
+
+[{"name": "Total Sales", "type": "Number"}, {"name": "Number of Products Sold", "type": "Number"}]
+
+Query:
+
+Divide total sales by the number of products sold to calculate the average sales per product
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Total Sales","part":null}},{"type":"Variable","valueType":"Double","argLabel":"arg2","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Number of Products Sold","part":null}}],"functionName":"Divide"}]}
+
+
+
+Example 2
+
+[{"name": "Total Distance", "type": "Number"}, {"name": "Number of Hours Driven", "type": "Number"}]
+
+Query:
+
+Divide total distance by the 20 to calculate average speed
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Total Sales","part":null}},{"type":"Constant","valueType":"Number","argLabel":"arg2","children":null,"value":20}],"functionName":"Divide"}]}
+
+
+
+
+
+Example 3
+
+[{"name": "Daily Sales Monday", "type": "Number"}]
+
+Query:
+
+Divide the total budget by the number of projects to get the budget per project.
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":null},{"type":"Constant","valueType":"Number","argLabel":"arg2","children":null,"value":null}],"functionName":"Divide"}]}
+
+
+
+
+
+
+
+Function Name: Generate Random Number
+
+
+Example 1
+Context Variables:
+
+[{"name": "Minimum Temperature", "type": "Number"}, {"name": "Maximum Temperature", "type": "Number"}]
+
+Query:
+
+Generate a random temperature between the given minimum and maximum temperature
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"number1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Minimum Temperature","part":null}},{"type":"Variable","valueType":"Double","argLabel":"number2","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Maximum Temperature","part":null}}],"functionName":"GenerateRandomNumber"}]}
+
+
+
+Example 2
+
+[{"name": "Start Range", "type": "Number"}, {"name": "End Range", "type": "Number"}]
+
+Query:
+
+Generate a random number within the 5 and end 55
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"number1","children":null,"value":5},{"type":"Constant","valueType":"Number","argLabel":"number2","children":null,"value":55}],"functionName":"GenerateRandomNumber"}]}
+
+
+
+
+
+Example 3
+
+[{"name": "Lower Bound", "type": "Number"}, {"name": "End Range", "type": "Number"}]
+
+Query:
+
+Generate a random number between the lower bound and upper bound for a lottery draw.
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"number1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Lower Bound","part":null}}],"functionName":"GenerateRandomNumber"}]}
+
+
+
+
+Function Name: IncrementNumber
+
+
+Example 1
+Context Variables:
+
+[{"name": "Current Stock", "type": "Number"}, {"name": "Increment Value", "type": "Number"}]
+
+Query:
+
+Increment the current stock by the specified increment value
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"number1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Minimum Temperature","part":null}},{"type":"Variable","valueType":"Double","argLabel":"number2","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Maximum Temperature","part":null}}],"functionName":"GenerateRandomNumber"}]}
+
+
+
+Example 2
+
+[{"name": "Days Completed", "type": "Number"}]
+
+Query:
+
+Increment the number of days completed by 1
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Days Completed","part":null}},{"type":"Constant","valueType":"Number","argLabel":"Increment","children":null,"value":1}],"functionName":"IncrementNumber"}]}
+
+
+
+
+
+Example 3
+
+[{"name": "Task Progress", "type": "Number"}]
+
+Query:
+
+Add the increment value to the current task progress
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Task Progress","part":null}},{"type":"Constant","valueType":"Number","argLabel":"Increment","children":null,"value":null}],"functionName":"IncrementNumber"}]}
+
+
+
+Function Name: Is Even Number
+
+
+Example 1
+Context Variables:
+
+[{"name": "Current Stock", "type": "Number"},
+
+{"name": "Increment Value", "type": "Number"},
+
+{"name": "Total Participants", "type": "Number"}]
+
+Query:
+
+Check if the total number of participants is even.
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Boolean","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Total Participants","part":null}}],"functionName":"IsEven"}]}
+
+
+
+Example 2
+
+[{"name": "Days Completed", "type": "Number"},
+
+{"name": "Roll Number", "type": "Number"}]
+
+Query:
+
+Determine if 6 is an even number.
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Boolean","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":6}],"functionName":"IsEven"}]}
+
+
+
+
+
+Example 3
+
+[{"name": "Task Progress", "type": "Number"}]
+
+Query:
+
+Verify if the employee ID number is even.
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Boolean","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":null}],"functionName":"IsEven"}]}
+
+
+
+
+
+
+
+Function Name: Make A Number
+
+
+Example 1
+Context Variables:
+
+[{"name": "Current Stock", "type": "Number"},
+
+{"name": "Increment Value", "type": "Number"},
+
+{"name": "Total Participants", "type": "Number"},
+
+{"name": "Formatted Price", "type": "String"}]
+
+Query:
+
+Convert the formatted price string to a number
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Formatted Price","part":null}}],"functionName":"MakeNumber"}]}
+
+
+
+Example 2
+
+[{"name": "Days Completed", "type": "Number"},
+
+{"name": "Roll Number", "type": "Number"}]
+
+Query:
+
+Convert ‘346’ and convert it to a number.
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Text","argLabel":"arg1","children":null,"value":"346"}],"functionName":"MakeNumber"}]}
+
+
+
+
+
+Example 3
+
+[{"name": "Task Progress", "type": "Number"}]
+
+Query:
+
+Strip formatting from a distance string and convert it to a number.
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Text","argLabel":"arg1","children":null,"value":null}],"functionName":"MakeNumber"}]}
+
+
+
+
+
+
+
+Function Name: Maximum
+
+
+Example 1
+Context Variables:
+
+[{"name": "Current Stock", "type": "Number"},
+
+{"name": "Increment Value", "type": "Number"},
+
+{"name": "Player 1 Score", "type": "Number"},
+
+{"name": "Player 2 Score", "type": "Number"},
+
+{"name": "Player 3 Score", "type": "Number"}
+
+{"name": "Formatted Price", "type": "String"}]
+
+Query:
+
+Determine the highest score among the three players
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Player 1 Score","part":null}},{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Player 2 Score","part":null}},{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Player 3 Score","part":null}}],"functionName":"Maximum"}]}
+
+
+
+Example 2
+
+[{"name": "Days Completed", "type": "Number"},
+
+{"name": "Roll Number", "type": "Number"},
+
+{"name": "Sales Q1", "type": "Number"},
+
+{"name": "Sales Q2", "type": "Number"}]
+
+Query:
+
+Sales Q3 is 300, Sales Q4 is 400 now Return the maximum value from quarterly sales.
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Sales Q1","part":null}},{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Sales Q2","part":null}},{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":300},{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":400}],"functionName":"Maximum"}]}
+
+
+
+
+
+Example 3
+
+[{"name": "Task Progress", "type": "Number"}]
+
+Query:
+
+Select the maximum bid from the provided bids.
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":null,"functionName":"Maximum"}]}
+
+
+
+
+
+
+Function Name: Minimum
+
+
+Example 1
+Context Variables:
+
+[{"name": "Exam Scores", "type": "Number"},
+
+{"name": "Quiz Scores", "type": "Number"},
+
+{"name": "Project Scores", "type": "Number"},
+
+{"name": "Formatted Price", "type": "String"}]
+
+Query:
+
+Determine the lowest score among the exam, quiz, and project scores.
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Exam Scores","part":null}},{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Quiz Scores","part":null}},{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Project Scores","part":null}}],"functionName":"Minimum"}]}
+
+
+
+Example 2
+
+[{"name": "Temperature Monday", "type": "Number"},
+
+{"name": "Temperature Wednesday", "type": "Number"},
+
+{"name": "Sales Q1", "type": "Number"},
+
+{"name": "Sales Q2", "type": "Number"}]
+
+Query:
+
+Return the minimum temperature recorded over three days. Tuesday Temperature is 20 degree
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Temperature Monday","part":null}},{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":20},{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Temperature Wednesday","part":null}}],"functionName":"Minimum"}]}
+
+
+
+
+
+Example 3
+
+[{"name": "Temperature Monday", "type": "Number"},
+
+{"name": "Temperature Wednesday", "type": "Number"},
+
+{"name": "Sales Q1", "type": "Number"}]
+
+Query:
+
+Determine the lowest score among the exam, quiz, and project scores
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":null,"functionName":"Minimum"}]}
+
+
+
+
+
+
+Function Name: Multiply
+
+
+Example 1
+Context Variables:
+
+[{"name": "Exam Scores", "type": "Number"},
+
+{"name": "Quiz Scores", "type": "Number"},
+
+{"name": "Length", "type": "Number"},
+
+{"name": "Width", "type": "Number"},
+
+{"name": "Project Scores", "type": "Number"},
+
+{"name": "Formatted Price", "type": "String"}]
+
+Query:
+
+Multiply the length and width to calculate the area of a rectangle
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"length","part":null}},{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"width","part":null}}],"functionName":"Multiply"}]}
+
+
+
+Example 2
+
+[{"name": "Temperature Monday", "type": "Number"},
+
+{"name": "Hourly Wage", "type": "Number"},
+
+{"name": "Sales Q1", "type": "Number"},
+
+{"name": "Sales Q2", "type": "Number"}]
+
+Query:
+
+Multiply the hourly wage by the hours worked to calculate the total earnings. Hours worked is 8
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Hourly Wage","part":null}},{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":8}],"functionName":"Multiply"}]}
+
+
+
+
+
+Example 3
+
+[{"name": "Temperature Monday", "type": "Number"},
+
+{"name": "Temperature Wednesday", "type": "Number"},
+
+{"name": "Sales Q1", "type": "Number"}]
+
+Query:
+
+Multiply the number of units by the unit price to calculate the total cost
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":null,"functionName":"Multiply"}]}
+
+
+
+Function Name: Remainder
+
+
+Example 1
+Context Variables:
+
+[{"name": "Exam Scores", "type": "Number"},
+
+{"name": "Quiz Scores", "type": "Number"},
+
+{"name": "Total Items", "type": "Number"},
+
+{"name": "Items Per Box", "type": "Number"},
+
+{"name": "Formatted Price", "type": "String"}]
+
+Query:
+
+Calculate the remainder when total items are divided by items per box
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Total Items","part":null}},{"type":"Variable","valueType":"Double","argLabel":"arg2","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Items Per Box","part":null}}],"functionName":"Remainder"}]}
+
+
+
+Example 2
+
+[{"name": "Temperature Monday", "type": "Number"},
+
+{"name": "Hourly Wage", "type": "Number"},
+
+{"name": "Distance Covered Per Fuel Unit", "type": "Number"},
+
+{"name": "Sales Q2", "type": "Number"}]
+
+Query:
+
+We have traveled 35KM distance now Get the remainder of the distance traveled after dividing it by the distance covered per fuel unit.
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":35},{"type":"Variable","valueType":"Double","argLabel":"arg2","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Distance Covered Per Fuel Unit","part":null}}],"functionName":"Remainder"}]}
+
+
+
+
+
+Example 3
+
+[{"name": "Temperature Monday", "type": "Number"},
+
+{"name": "Temperature Wednesday", "type": "Number"},
+
+{"name": "Sales Q1", "type": "Number"}]
+
+Query:
+
+Find the remainder of total minutes 12&nbsp; when divided by minutes per hour.
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":12},{"type":"Constant","valueType":"Number","argLabel":"arg2","children":null,"value":null}],"functionName":"Remainder"}]}
+
+
+Function Name: Round
+
+
+Example 1
+Context Variables:
+
+[{"name": "Exam Scores", "type": "Number"},
+
+{"name": "Quiz Scores", "type": "Number"},
+
+{"name": "Total Items", "type": "Number"},
+
+{"name": "Items Per Box", "type": "Number"},
+
+{"name": "Formatted Price", "type": "String"}]
+
+Query:
+
+Calculate the remainder when total items are divided by items per box
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Price","part":null}}],"functionName":"Round"}]}
+
+
+
+Example 2
+
+[{"name": "Temperature Monday", "type": "Number"},
+
+{"name": "Hourly Wage", "type": "Number"},
+
+{"name": "Distance Covered Per Fuel Unit", "type": "Number"},
+
+{"name": "Sales Q2", "type": "Number"}]
+
+Query:
+
+We have traveled total distance 34.34KM. Round the distance value to the nearest integer
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":34.34}],"functionName":"Round"}]}
+
+
+
+
+
+Example 3
+
+[
+
+{"name": "Price", "type": "Number"},
+
+{"name": "Sales Q1", "type": "Number"}]
+
+Query:
+
+Round the temperature to the nearest whole number
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":null}],"functionName":"Round"}]}
+
+
+
+
+Function Name: Round Off
+
+
+Example 1
+Context Variables:
+
+[{"name": "Exam Scores", "type": "Number"},
+
+{"name": "Quiz Scores", "type": "Number"},
+
+{"name": "Total Items", "type": "Number"},
+
+{"name": "Average Temperature", "type": "Number"},
+
+{"name": "Desired Decimal Places", "type": "Number"}]
+
+Query:
+
+Round off the average temperature to the desired decimal places
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Average Temperature","part":null}},{"type":"Variable","valueType":"Double","argLabel":"arg2","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Desired Decimal Places","part":null}}],"functionName":"RoundOff"}]}
+
+
+
+Example 2
+
+[{"name": "Temperature Monday", "type": "Number"},
+
+{"name": "Number of Decimal Places", "type": "Number"},
+
+{"name": "Distance Covered Per Fuel Unit", "type": "Number"},
+
+{"name": "Sales Q2", "type": "Number"}]
+
+Query:
+
+Round off the interest rate to the specified number of decimal places and interest rate is 8.689
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":8.689},{"type":"Variable","valueType":"Double","argLabel":"arg2","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Desired Decimal Places","part":null}}],"functionName":"RoundOff"}]}
+
+
+
+
+
+Example 3
+
+[
+
+{"name": "Price", "type": "Number"},
+
+{"name": "Sales Q1", "type": "Number"}]
+
+Query:
+
+Round off the total cost to the desired precision level in decimal places 2.
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":null},{"type":"Constant","valueType":"Number","argLabel":"arg2","children":null,"value":2}],"functionName":"RoundOff"}]}
+
+
+
+
+Function Name: Subtract
+
+
+Example 1
+Context Variables:
+
+[{"name": "Exam Scores", "type": "Number"},
+
+{"name": "Quiz Scores", "type": "Number"},
+
+{"name": "Total Items", "type": "Number"},
+
+{"name": "Total Revenue", "type": "Number"},
+
+{"name": "Expenses", "type": "Number"},
+
+{"name": "Average Temperature", "type": "Number"},
+
+{"name": "Desired Decimal Places", "type": "Number"}]
+
+Query:
+
+Subtract expenses from total revenue to calculate net profit
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Total Revenue","part":null}},{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Expenses","part":null}}],"functionName":"Subtract"}]}
+
+
+
+Example 2
+
+[{"name": "Temperature Monday", "type": "Number"},
+
+{"name": "Number of Decimal Places", "type": "Number"},
+
+{"name": "Distance Covered Per Fuel Unit", "type": "Number"},
+
+{"name": "Sold Quantity", "type": "Number"},
+
+{"name": "Sales Q2", "type": "Number"}]
+
+Query:
+
+Subtract sold quantity from the total quantity 200 to determine the remaining stock
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":200},{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Sold Quantity","part":null}}],"functionName":"Subtract"}]}
+
+
+
+Example 3
+
+[
+
+{"name": "Price", "type": "Number"},
+
+{"name": "Sales Q1", "type": "Number"}]
+
+Query:
+
+Subtract the discount from the original price to get the final price.
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":null,"functionName":"Subtract"}]}
+
+
+
+Function Name: Sum
+
+
+Example 1
+Context Variables:
+
+[{"name": "Exam Score 1", "type": "Number"},
+
+{"name": "Exam Score 2", "type": "Number"},
+
+{"name": "Exam Score 3", "type": "Number"},
+
+{"name": "Expenses", "type": "Number"},
+
+{"name": "Average Temperature", "type": "Number"},
+
+{"name": "Desired Decimal Places", "type": "Number"}]
+
+Query:
+
+Subtract expenses from total revenue to calculate net profit
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Exam Score 1","part":null}},{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Exam Score 2","part":null}},{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Exam Score 3","part":null}}],"functionName":"Sum"}]}
+
+
+
+Example 2
+
+[{"name": "Temperature Monday", "type": "Number"},
+
+{"name": "Number of Decimal Places", "type": "Number"},
+
+{"name": "Monthly Expenses February", "type": "Number"},
+
+{"name": "Sold Quantity", "type": "Number"},
+
+{"name": "Sales Q2", "type": "Number"}]
+
+Query:
+
+Calculate the total expenses for the first three months of the year, January month expense is Rs. 20 & Mark expense is Rs. 30
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":[{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":20},{"type":"Variable","valueType":"Double","argLabel":"arg1","children":null,"scope":"current","part":{"type":"Simple","valueType":"Double","name":"Monthly Expenses February","part":null}},{"type":"Constant","valueType":"Number","argLabel":"arg1","children":null,"value":30}],"functionName":"Sum"}]}
+
+
+
+Example 3
+
+[
+
+{"name": "Price", "type": "Number"},
+
+{"name": "Sales Q1", "type": "Number"}]
+
+Query:
+
+Calculate the total sales by adding up sales from all four quarters.
+
+Answer:
+
+{"type":"Expression","valueType":"?","argLabel":"arg1","children":[{"type":"Function","valueType":"Double","argLabel":"arg1","children":null,"functionName":"Sum"}]}

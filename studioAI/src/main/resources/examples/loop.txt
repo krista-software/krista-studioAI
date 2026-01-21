@@ -1,0 +1,143 @@
+Here are some examples to guide you:
+
+Context variables:
+[
+{Name: Label, Type: Text},
+{Name: Page Number, Type: Number},
+{Name: Page Size, Type: Number},
+{Name: Mails, Type: List},
+{Name: The Request Type, Type: Text},
+{Name: Description, Type: Text},
+{Name: Email, Type: Text},
+{Name: Text to Interpret, Type: Text},
+{Name: Sentiment, Type: Text},
+{Name: Emotion, Type: Text}
+]
+Query: decides paths based on value of Sentiment, which is Positive, Negative, Neutral
+Output:
+{   "title":"
+    "pathVariable": "Sentiment",
+    "paths": ["Positive", "Negative", "Neutral"]
+}
+
+Context variables:
+[
+{Name: Input File, Type: File},
+{Name: Sheet, Type: Text},
+{Name: Data, Type: List},
+{Name: Email, Type: Text},
+{Name: Category, Type: Text},
+{Name: Category Confidence Score, Type: Number}
+]
+Query: Check for high confidence score above 0.8
+Output:
+{
+    "condition": "Category Confidence Score > 0.8",
+    "title":"Repeat paths until Confidence Score Greater Than 0.8"
+}
+
+Context variables:
+[
+{Name: Mails, Type: List},
+{Name: The Request Type, Type: Text}
+]
+Query: Iterate over mails
+Output:
+{   "title":"Iterate over on each item in Mails",
+    "listVariable": "Mails"}
+
+Context variables:
+[
+{Name: Input File, Type: File},
+{Name: Sheet, Type: Text},
+{Name: Data, Type: List}
+]
+Query: list over data
+Output:
+{  "title":"Iterate over on each item in Data",
+    "listVariable": "Data"
+}
+
+Context variables:
+[
+{Name: Subject, Type: Text},
+{Name: Body, Type: Text},
+{Name: Email Entities, Type: List},
+{Name: Note Present, Type: Switch}
+]
+Query: List over entities
+Output:
+{  "title":"Iterate over on each item in entities",
+    "listVariable": "Email Entities"
+}
+
+Context variables:
+[
+{Name: N, Type: Number},
+{Name: Articles, Type: List},
+{Name: Incriminator, Type: Number}
+]
+Query: Check if Incriminator is less than N
+Output:
+{   "title":"Repeat paths until Incriminator Less Than N",
+    "condition": "Incriminator < N"
+}
+
+Context variables:
+[
+{Name: Input File, Type: File},
+{Name: Sheet, Type: Text},
+{Name: Data, Type: List}
+]
+Query: Set to always true
+Output:
+{   "title":"Repeat paths until specify condition is true",
+    "condition": "true"
+}
+
+Context variables:
+[
+{Name: Input File, Type: File},
+{Name: Sheet, Type: Text},
+{Name: Data, Type: List}
+]
+Query: always false
+Output:
+{   "title":"Repeat paths until specify condition is true",
+    "condition": "false"
+}
+
+Context variables:
+[
+{Name: Input File, Type: File},
+{Name: Sheet, Type: Text},
+{Name: isPresent, Type: Switch}
+]
+Query: Add a loop named Value present Based on is present
+Output:
+{   "title":"Value present",
+    "condition": "isPresent"
+}
+
+Context variables:
+[
+{Name: Input File, Type: File},
+{Name: Order Received, Type: Switch},
+{Name: Data, Type: List}
+]
+Query: order received
+Output:
+{  "title":"Repeat paths until OrderReceived is true",
+    "condition": "Order Received"
+}
+Context variables:
+[
+{Name: Input File, Type: File},
+{Name: Start, Type: Date},
+{Name: Data, Type: List}
+]
+Query: Iterate until the difference in days between two dates start date and end date is even
+Output:
+{   "title":"Repeat paths until Days Between Start Date And end date is Even",
+    "condition": "abs((End date - start date).days) % 2 == 0"
+}

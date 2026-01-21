@@ -1,0 +1,437 @@
+Example 1: Simple Field Creation
+
+Context Variables:
+[]
+
+Query: "Create a text field called customerName"
+
+Response:
+{
+  "operations": [
+    {
+      "type": "FIELD_CONTEXT",
+      "reason": "Creating a new field with explicit type (text)"
+    }
+  ]
+}
+
+---
+
+Example 2: Simple Calculation
+
+Context Variables:
+[
+  {
+    "name": "length",
+    "fieldType": "Number",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  },
+  {
+    "name": "width",
+    "fieldType": "Number",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  }
+]
+
+Query: "Calculate the area of a rectangle"
+
+Response:
+{
+  "operations": [
+    {
+      "type": "AI_ASSIST",
+      "reason": "Requires calculation (multiplication) to determine area"}
+  ]
+}
+
+---
+
+Example 3: Update with Explicit Value
+
+Context Variables:
+[
+  {
+    "name": "status",
+    "fieldType": "Text",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  }
+]
+
+Query: "Update status to completed"
+
+Response:
+{
+  "operations": [
+    {
+      "type": "FIELD_CONTEXT",
+      "reason": "Direct update with explicit value"}
+  ]
+}
+
+---
+
+Example 4: Calculation with Formula
+
+Context Variables:
+[
+  {
+    "name": "celsius",
+    "fieldType": "Number",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  }
+]
+
+Query: "Convert temperature from Celsius to Fahrenheit"
+
+Response:
+{
+  "operations": [
+    {
+      "type": "AI_ASSIST",
+      "reason": "Requires conversion formula (celsius * 9/5 + 32)"}
+  ]
+}
+
+---
+
+Example 5: Filter Operation
+
+Context Variables:
+[
+  {
+    "name": "Products",
+    "fieldType": "List",
+    "scope": "current",
+    "subAIContextVariables": [
+      {
+        "name": "Name",
+        "fieldType": "Text",
+        "scope": "current",
+        "subAIContextVariables": [],
+        "metaData": {}
+      },
+      {
+        "name": "Stock",
+        "fieldType": "Number",
+        "scope": "current",
+        "subAIContextVariables": [],
+        "metaData": {}
+      }
+    ],
+    "metaData": {}
+  }
+]
+
+Query: "Filter products that are in stock"
+
+Response:
+{
+  "operations": [
+    {
+      "type": "AI_ASSIST",
+      "reason": "Requires filtering logic to determine which products have stock > 0"}
+  ]
+}
+
+---
+
+Example 6: Calculate and Store
+
+Context Variables:
+[
+  {
+    "name": "price",
+    "fieldType": "Currency",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  },
+  {
+    "name": "tax",
+    "fieldType": "Percentage",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  }
+]
+
+Query: "Calculate total price with tax and store it in a variable called finalPrice"
+
+Response:
+{
+  "operations": [
+    {
+      "type": "AI_ASSIST",
+      "reason": "Requires calculation to determine total price with tax and can create the variable to store result"}
+  ]
+}
+
+---
+
+Example 7: Multiple Field Creation
+
+Context Variables:
+[]
+
+Query: "Create product name field and product price field"
+
+Response:
+{
+  "operations": [
+    {
+      "type": "FIELD_CONTEXT",
+      "reason": "Creating multiple new fields with explicit types"}
+  ]
+}
+
+---
+
+Example 8: Multiple Calculations
+
+Context Variables:
+[
+  {
+    "name": "length",
+    "fieldType": "Number",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  },
+  {
+    "name": "width",
+    "fieldType": "Number",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  }
+]
+
+Query: "Calculate both area and perimeter of rectangle"
+
+Response:
+{
+  "operations": [
+    {
+      "type": "AI_ASSIST",
+      "reason": "Requires multiple calculations (area and perimeter)"}
+  ]
+}
+
+---
+
+Example 9: Create and Calculate
+
+Context Variables:
+[]
+
+Query: "Create product name field and calculate total inventory value"
+
+Response:
+{
+  "operations": [
+    {
+      "type": "AI_ASSIST",
+      "reason": "Query involves calculation (total inventory value), so AI_ASSIST handles both field creation and calculation"}
+  ]
+}
+---
+
+Example 10: Update with Calculation
+
+Context Variables:
+[
+  {
+    "name": "Product",
+    "fieldType": "MultiField",
+    "scope": "current",
+    "subAIContextVariables": [
+      {
+        "name": "Price",
+        "fieldType": "Currency",
+        "scope": "current",
+        "subAIContextVariables": [],
+        "metaData": {}
+      }
+    ],
+    "metaData": {}
+  },
+  {
+    "name": "discount",
+    "fieldType": "Percentage",
+    "scope": "current",
+    "subAIContextVariables": [],
+    "metaData": {}
+  }
+]
+
+Query: "Update product price with discount applied"
+
+Response:
+{
+  "operations": [
+    {
+      "type": "AI_ASSIST",
+      "reason": "Requires calculation to apply discount to price"}
+  ]
+}
+
+---
+
+Example 24: List of MultiField (Simple Case)
+
+Context Variables:
+[]
+
+Query: "Create a list of multifield"
+
+Response:
+{
+  "operations": [
+    {
+      "type": "FIELD_CONTEXT",
+      "reason": "Creating a list where items are MultiField - no nested List within the List"
+    }
+  ]
+}
+
+---
+
+Example 25: List of List (Nested Lists)
+
+Context Variables:
+[]
+
+Query: "Create a list of list of text"
+
+Response:
+{
+  "operations": [
+    {
+      "type": "AI_ASSIST",
+      "reason": "List contains another List as inner type - requires AI_ASSIST for nested List structures"
+    }
+  ]
+}
+
+---
+
+Example 26: MultiField with List of Text
+
+Context Variables:
+[]
+
+Query: "Create a multifield with a list of text"
+
+Response:
+{
+  "operations": [
+    {
+      "type": "FIELD_CONTEXT",
+      "reason": "MultiField contains a List of simple Text fields - no nested List or MultiField within the List"
+    }
+  ]
+}
+
+---
+
+Example 27: MultiField with List of MultiField
+
+Context Variables:
+[]
+
+Query: "Create a multifield with a list of multifield"
+
+Response:
+{
+  "operations": [
+    {
+      "type": "AI_ASSIST",
+      "reason": "List contains MultiField as inner type - requires AI_ASSIST for complex nested structures"
+    }
+  ]
+}
+
+---
+
+Example 28: List of MultiField of MultiField of List of Text
+
+Context Variables:
+[]
+
+Query: "Create a list of multifield of multifield of list of text"
+
+Response:
+{
+  "operations": [
+    {
+      "type": "FIELD_CONTEXT",
+      "reason": "Only one level of List at root (List → MultiField → MultiField → List → Text) - the inner List contains simple Text, so FIELD_CONTEXT can handle"
+    }
+  ]
+}
+
+---
+
+Example 29: MultiField of List of MultiField
+
+Context Variables:
+[]
+
+Query: "Create a multifield of list of multifield of simple fields"
+
+Response:
+{
+  "operations": [
+    {
+      "type": "AI_ASSIST",
+      "reason": "List contains MultiField as inner type - requires AI_ASSIST regardless of what's inside the MultiField"
+    }
+  ]
+}
+
+---
+
+Example 30: List of List of MultiField
+
+Context Variables:
+[]
+
+Query: "Create a list of list of multifield"
+
+Response:
+{
+  "operations": [
+    {
+      "type": "AI_ASSIST",
+      "reason": "List contains another List as inner type - requires AI_ASSIST for nested List structures"
+    }
+  ]
+}
+
+---
+
+Example 31: MultiField of List of List
+
+Context Variables:
+[]
+
+Query: "Create a multifield with a list of list of text"
+
+Response:
+{
+  "operations": [
+    {
+      "type": "AI_ASSIST",
+      "reason": "List contains another List as inner type - requires AI_ASSIST for nested List structures"
+    }
+  ]
+}
+

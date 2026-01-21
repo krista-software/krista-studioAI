@@ -1,0 +1,184 @@
+Here are some examples to guide you:
+
+Context variables:
+[
+{Name: Label, Type: Text},
+{Name: Page Number, Type: Number},
+{Name: Page Size, Type: Number},
+{Name: Mails, Type: List},
+{Name: The Request Type, Type: Text},
+{Name: Description, Type: Text},
+{Name: Email, Type: Text},
+{Name: Text to Interpret, Type: Text},
+{Name: Sentiment, Type: Text},
+{Name: Emotion, Type: Text}
+]
+Query: Decide paths based on value of Sentiment, which is Positive, Negative, Neutral
+Output:
+{
+  "title":"Make a decision based on value of Sentiment",
+  "pathVariable": "Sentiment",
+  "paths": ["Positive", "Negative", "Neutral"]
+}
+
+
+Context variables:
+[
+{Name: Name, Type: Text},
+{Name: Age, Type: Number},
+{Name: Page Size, Type: Number},
+{Name: Mails, Type: List},
+{Name: The Request Type, Type: Text},
+{Name: Description, Type: Text},
+{Name: Email, Type: Text},
+{Name: Text to Interpret, Type: Text},
+{Name: Sentiment, Type: Text},
+{Name: Emotion, Type: Text}
+]
+Query: Categorize individuals by age into less than 18, 18 to 60, and greater than 60.
+Output:
+{ "title":"Make a decision based on value of Age",
+  "pathVariable": "Age",
+  "paths": ["less than 18", "18 to 60", "greater than 60"]
+}
+
+
+Context variables:
+[
+{Name: Inbound Invoice, Type: File},
+{Name: OCR Output, Type: Text},
+{Name: Line item price, Type: Number},
+{Name: Line item qty, Type: Number},
+{Name: Quarter, Type: Text},
+{Name: Product, Type: Text},
+{Name: Anomaly in quantity found, Type: Boolean},
+{Name: Anomaly in quantity found Confidence Score, Type: Text},
+{Name: Label, Type: Text},
+]
+Query: Check for anomaly
+Output:
+{ "title":"Make a decision based on presence of AnomalyConfirmation",
+"pathBasedOnValuePresent": ["Anomaly in quantity found"]
+}
+
+Context variables:
+[
+{Name: Inbound Invoice, Type: File},
+{Name: OCR Output, Type: Text},
+{Name: Line item price, Type: Number},
+{Name: Line item qty, Type: Number},
+{Name: Quarter, Type: Text},
+{Name: Product, Type: Text},
+{Name: Question, Type: Text},
+{Name: Answer, Type: Text},
+{Name: Successfully Answered, Type: Switch}
+]
+Query: When the question is successfully answered respond back with the question answered and the answer.
+Output:
+{ "title":"Make a decision based on presence of Successfully Answered",
+"pathBasedOnValuePresent": ["Successfully Answered"]
+}
+
+
+Context variables:
+[
+{Name: Applicant Name, Type: Text},
+{Name: Age, Type: Number},
+{Name: Home Cost, Type: Currency},
+{Name: Down Payment, Type: Currency},
+{Name: Loan Amount Requested, Type: Currency},
+{Name: Loan Tenure, Type: Number}
+{Name: Interest Rate, Type: Percentage}
+{Name: Monthly Income, Type: Currency}
+{Name: Installement, Type: List}
+{Name: Address, Type: Address}
+{Name: Total Months, Type: Number}
+{Name: Time of purchased home, Type: Date}
+]
+Query: Divide the home loan budget by loan tenure to calculate the monthly payment and round it and check if it's even
+Output:
+{ "title":"Make a decision based on Loan Amount Divided by Tenure is Even",
+"condition": "true"
+}
+
+Context variables:
+[
+{Name: Applicant Name, Type: Text},
+{Name: Age, Type: Number},
+{Name: Home Cost, Type: Currency},
+{Name: Down Payment, Type: Currency},
+{Name: Loan Amount Requested, Type: Currency},
+{Name: Loan Tenure, Type: Number}
+{Name: Interest Rate, Type: Percentage}
+{Name: Monthly Income, Type: Currency}
+{Name: Installement, Type: List}
+{Name: Address, Type: Address}
+{Name: Total Months, Type: Number}
+{Name: Time of purchased home, Type: Date}
+]
+Query: Multiply the home loan budget by tenure and divide it by salary and round it and check if the final amount is positive
+Output:
+{ "title":"Make a decision based on EMI Calculation Greater Than Zero Check"
+"condition": "true"
+}
+
+Context variables:
+[
+{Name: Applicant Name, Type: Text},
+{Name: Age, Type: Number},
+{Name: Home Cost, Type: Currency},
+{Name: Down Payment, Type: Currency},
+{Name: Loan Amount Requested, Type: Currency},
+{Name: Loan Tenure, Type: Number}
+{Name: Interest Rate, Type: Percentage}
+{Name: Monthly Income, Type: Currency}
+{Name: Installement, Type: List}
+{Name: Address, Type: Address}
+{Name: Total Months, Type: Number}
+{Name: Time of purchased home, Type: Date}
+]
+Query: Calculate monthly installment by dividing loan amount by tenure and check for any remainder.
+Output:
+{ "title":"Make a decision based on Loan Amount and Tenure Equal Conditions Check",
+"condition": "true"
+}
+
+Context variables:
+[
+{Name: address details, Type: Text},
+{Name: address, Type: Text}
+]
+Query: append address details in address and check count of values in address
+Output:
+{ "title":"Make a decision based on Length Check of Appended Address Details",
+"condition": "true"
+}
+
+
+Context variables:
+[
+{Name: applicant’s address, Type: Text},
+{Name: Name, Type: Text}
+]
+Query: Count empty values in the applicant’s address fields (Street, City, ZIP) to ensure all necessary information is provided
+Output:
+{ "title":"Make a decision based on presence of Address",
+"condition": "true"
+}
+
+
+Context variables:
+[
+{Name: Input File, Type: File},
+{Name: Sheet, Type: Text},
+{Name: Data, Type: List},
+{Name: Email, Type: Text},
+{Name: Category, Type: Text},
+{Name: Category Confidence Score, Type: Number}
+]
+Query: Check if the date range August 1st 2024 - August 31st 2024 overlaps with the date range June 6th 2024 - September 6th 2024
+
+Output:
+{ "title":"Make a decision based on Date Range Overlap",
+"condition": "true"
+}
