@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder;
@@ -21,6 +21,7 @@ package app.krista.extensions.ai.studio_ai.step_json_builder;
 import app.krista.extensions.ai.studio_ai.deserializers.ConversationStepDeserializer;
 import app.krista.extensions.ai.studio_ai.dto.AIContextVariable;
 import app.krista.extensions.ai.studio_ai.dto.ConversationStep;
+import app.krista.extensions.ai.studio_ai.service.EntityService;
 import app.krista.extensions.ai.studio_ai.service.LLMService;
 import app.krista.extensions.ai.studio_ai.utils.StepUtils;
 import app.krista.ksdk.entities.Entities;
@@ -35,6 +36,23 @@ import java.util.Map;
 
 import static app.krista.extensions.ai.studio_ai.constants.Constants.TITLE;
 
+/**
+ * Step builder for "Ask A Person" step (CST_1040).
+ *
+ * <p>This step asks a person for input and creates fields for user response.
+ * Supports both regular field types (Text, Number, etc.) and Entity fields.</p>
+ *
+ * <p><b>Variable Routing:</b></p>
+ * <ol>
+ *   <li>Simple Entity → {@link EntityVariableHelper#handleEntityVariable}</li>
+ *   <li>All Lists (including List of Entity) → {@link ComplexFieldVariableBuilder#buildListVariable}</li>
+ *   <li>All MultiFields (including with Entity subfields) → {@link ComplexFieldVariableBuilder#buildMultiFieldVariable}</li>
+ *   <li>Regular fields → {@link ConversationStep#createVariable}</li>
+ * </ol>
+ *
+ * @see EntityVariableHelper
+ * @see ComplexFieldVariableBuilder
+ */
 public class AskAPersonStepBuilder implements StepJSONBuilder {
 
     private final String stepJSON;
@@ -53,11 +71,12 @@ public class AskAPersonStepBuilder implements StepJSONBuilder {
     public String get(Map<String, Object> context, List<AIContextVariable> contextVariables, Map<String, Object> options, String query, LLMService llmService, Entities registry) {
         Gson gson = new GsonBuilder()
                 .registerTypeAdapter(ConversationStep.class, new ConversationStepDeserializer())
+                .disableHtmlEscaping()
                 .create();
         ConversationStep step = gson.fromJson(stepJSON, ConversationStep.class);
         try {
             populateMessage(context, step, contextVariables);
-            populateVariables(context, step);
+            populateVariables(context, step, contextVariables, options, registry);
             populateRoles(context, options, step);
             populatePeopleVars(context, step);
             populatePaths(context, step);
@@ -73,26 +92,126 @@ public class AskAPersonStepBuilder implements StepJSONBuilder {
     private void populateMessage(Map<String, Object> context, ConversationStep step, List<AIContextVariable> contextVariables) {
         String message = (String) context.get(MESSAGE_KEY);
         message = StepUtils.processMessage(message, contextVariables);
+        message = wrapInMessageTemplate(message);
         step.setMessage(message);
         LOGGER.info("Message set: {}", message);
     }
 
+    private String wrapInMessageTemplate(String message) {
+
+        if (message != null && !message.contains("<messageTemplate>")) {
+
+            return "<messageTemplate><p align=\"left\">" + message + "</p></messageTemplate>";
+        }
+        return message;
+    }
+
+    /**
+     * Handles variable creation for the step, including special handling for Entity fields.
+     *
+     * <p>Variable handling priority:</p>
+     * <ol>
+     *   <li>Simple Entity: dataType "Entity" → {@link EntityVariableHelper#handleEntityVariable}</li>
+     *   <li>List of Entity: dataType "List" with innerType "Entity" → {@link EntityVariableHelper#handleListOfEntityVariable}</li>
+     *   <li>MultiField with Entity: dataType "MultiField" with Entity subfield(s) → {@link EntityVariableHelper#handleMultiFieldWithEntityVariable}</li>
+     *   <li>List (non-Entity): dataType "List" with non-Entity inner type → {@link ComplexFieldVariableBuilder#buildListVariable}</li>
+     *   <li>MultiField (non-Entity): dataType "MultiField" with no Entity subfields → {@link ComplexFieldVariableBuilder#buildMultiFieldVariable}</li>
+     *   <li>Regular fields: all other types → {@link ConversationStep#createVariable}</li>
+     * </ol>
+     *
+     * @param context          LLM response context containing variables
+     * @param step             ConversationStep to add variables to
+     * @param contextVariables List of context variables (for Variable-type default values)
+     * @param optionsSettings  Options settings containing entity metadata
+     * @param registry         Entities registry for KSDK operations
+     */
     @SuppressWarnings("unchecked")
-    private void populateVariables(Map<String, Object> context, ConversationStep step) {
-        List<Map<String, String>> variableNames = (List<Map<String, String>>) context.get(VARIABLES_KEY);
+    private void populateVariables(Map<String, Object> context, ConversationStep step,
+                                   List<AIContextVariable> contextVariables,
+                                   Map<String, Object> optionsSettings, Entities registry) {
+        List<Map<String, Object>> variableNames = (List<Map<String, Object>>) context.get(VARIABLES_KEY);
         if (variableNames != null) {
-            for (Map<String, String> variable : variableNames) {
-                String name = variable.get("name");
-                String dataType = variable.get("dataType");
+            LOGGER.info("Processing {} variables", variableNames.size());
+
+            // Create EntityService for entity metadata lookup
+            EntityService entityService = new EntityService(registry);
+
+            for (Map<String, Object> variable : variableNames) {
+                String name = (String) variable.get("name");
+                String dataType = (String) variable.get("dataType");
                 Object options = variable.get("options");
                 Object isRequiredObj = variable.getOrDefault("isRequired", "true");
                 boolean isRequired = Boolean.parseBoolean(isRequiredObj.toString().trim());
 
-                if (name != null && dataType != null) {
-                    step.createVariable(name, dataType, options, isRequired);
-                    LOGGER.info("Added variable: {} of type: {}", name, dataType);
-                } else {
+                // Extract optional field properties safely
+                Object tooltipObj = variable.get("tooltip");
+                Object visualWidthObj = variable.get("visualWidth");
+                Object displayLabelObj = variable.get("displayLabel");
+                String tooltip = tooltipObj instanceof String ? (String) tooltipObj : null;
+                String visualWidth = visualWidthObj instanceof String ? (String) visualWidthObj : null;
+                String displayLabel = displayLabelObj instanceof String ? (String) displayLabelObj : null;
+
+                // Extract and validate attributes with null safety
+                Map<String, Object> rawAttributes = variable.get("attributes") instanceof Map
+                        ? (Map<String, Object>) variable.get("attributes")
+                        : null;
+                Map<String, Object> validatedAttributes = FieldAttributeValidator.validate(dataType, rawAttributes);
+
+                FieldProperties fieldProps = FieldProperties.builder()
+                        .defaultValue(variable.get("defaultValue"))
+                        .defaultValueType(variable.get("defaultValueType"))
+                        .synonyms(variable.get("synonyms"))
+                        .tooltip(tooltip)
+                        .visualWidth(visualWidth)
+                        .displayLabel(displayLabel)
+                        .allowContextLookup(variable.get("allowContextLookup"))
+                        .attributes(validatedAttributes)
+                        .contextVariables(contextVariables)
+                        .build();
+
+                LOGGER.info("Extracted fieldProps for {}: defaultValue={}, tooltip={}, visualWidth={}, displayLabel={}, synonyms={}, attributes={}",
+                        name, variable.get("defaultValue"), tooltip, visualWidth, displayLabel, variable.get("synonyms"),
+                        validatedAttributes != null ? validatedAttributes.size() : 0);
+
+                if (name == null || dataType == null) {
                     LOGGER.warn("Invalid variable encountered: name or dataType is null");
+                    continue;
+                }
+
+                // Priority 1: Simple Entity
+                if (EntityVariableHelper.isEntityType(dataType)) {
+                    int countBefore = ComplexFieldPropertyApplicator.getPageFieldCount(step);
+                    EntityVariableHelper.handleEntityVariable(step, name, options, isRequired, optionsSettings, entityService);
+                    ComplexFieldPropertyApplicator.applyFieldPropertiesToLastAdded(step, fieldProps, countBefore);
+                }
+                // Priority 2: All Lists (including List of Entity) — full inner-field attribute support
+                else if (EntityVariableHelper.isListType(dataType)) {
+                    LOGGER.info("Detected List variable: {}", name);
+                    try {
+                        Map<String, Object> fieldMap = ComplexFieldVariableBuilder.buildListVariable(name, options, isRequired, fieldProps, optionsSettings, entityService);
+                        ComplexFieldVariableBuilder.addComplexField(step, fieldMap);
+                        LOGGER.info("Added List variable: {} with fieldProps: {}", name, fieldProps.hasAnyProperty());
+                    } catch (Exception e) {
+                        LOGGER.warn("ComplexFieldVariableBuilder.buildListVariable failed for '{}', falling back to createVariable: {}", name, e.getMessage());
+                        step.createVariable(name, dataType, options, isRequired, fieldProps);
+                    }
+                }
+                // Priority 3: All MultiFields (including with Entity subfields) — full inner-field attribute support
+                else if (EntityVariableHelper.isMultiFieldType(dataType)) {
+                    LOGGER.info("Detected MultiField variable: {}", name);
+                    try {
+                        Map<String, Object> fieldMap = ComplexFieldVariableBuilder.buildMultiFieldVariable(name, options, isRequired, fieldProps, optionsSettings, entityService);
+                        ComplexFieldVariableBuilder.addComplexField(step, fieldMap);
+                        LOGGER.info("Added MultiField variable: {} with fieldProps: {}", name, fieldProps.hasAnyProperty());
+                    } catch (Exception e) {
+                        LOGGER.warn("ComplexFieldVariableBuilder.buildMultiFieldVariable failed for '{}', falling back to createVariable: {}", name, e.getMessage());
+                        step.createVariable(name, dataType, options, isRequired, fieldProps);
+                    }
+                }
+                // Priority 4: Regular variable handling with optional field properties
+                else {
+                    step.createVariable(name, dataType, options, isRequired, fieldProps);
+                    LOGGER.info("Added variable: {} of type: {} with fieldProps: {}", name, dataType, fieldProps.hasAnyProperty());
                 }
             }
         } else {
@@ -153,4 +272,5 @@ public class AskAPersonStepBuilder implements StepJSONBuilder {
             LOGGER.warn("No paths found in context for key: {}", PATHS);
         }
     }
+
 }

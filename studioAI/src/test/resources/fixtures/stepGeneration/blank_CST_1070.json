@@ -1,0 +1,30 @@
+{
+"id": "CS_00000007-test-test-test-000000000007",
+    "title": "Make a Decision",
+    "branch": [
+        "main"
+    ],
+    "type": "CST_1070",
+    "branchingGroups": {
+        "paths": {}
+    },
+    "variables": [],
+    "attributes": {
+        "condition": {
+            "type": "Expression",
+            "expression": "",
+            "yieldValue": "Boolean",
+            "language": "Formula",
+            "consumedVariables": []
+        }
+    },
+    "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+    },
+    "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+    }
+}

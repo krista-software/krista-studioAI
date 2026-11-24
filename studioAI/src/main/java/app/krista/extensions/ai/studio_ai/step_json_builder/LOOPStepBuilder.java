@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder;
@@ -21,21 +21,26 @@ package app.krista.extensions.ai.studio_ai.step_json_builder;
 import app.krista.extensions.ai.studio_ai.ArgumentProvider;
 import app.krista.extensions.ai.studio_ai.ValueTypeResolver;
 import app.krista.extensions.ai.studio_ai.constants.FunctionCategoryResolver;
+import app.krista.extensions.ai.studio_ai.cost.LLMCallType;
+import app.krista.extensions.ai.studio_ai.cost.LLMCostTracker;
 import app.krista.extensions.ai.studio_ai.deserializers.ConversationStepDeserializer;
 import app.krista.extensions.ai.studio_ai.dto.AIContextVariable;
 import app.krista.extensions.ai.studio_ai.dto.ConversationStep;
 import app.krista.extensions.ai.studio_ai.prompts.NestedFormulaPrompt;
 import app.krista.extensions.ai.studio_ai.prompts.PromptBuilder;
 import app.krista.extensions.ai.studio_ai.service.LLMService;
+import app.krista.extensions.ai.studio_ai.utils.LenientJsonParser;
 import app.krista.ksdk.entities.Entities;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 
@@ -84,6 +89,7 @@ public class LOOPStepBuilder implements StepJSONBuilder {
     public String get(Map<String, Object> context, List<AIContextVariable> contextVariables, Map<String, Object> optionsSettings, String query, LLMService llmService, Entities registry) {
         Gson gson = new GsonBuilder()
                 .registerTypeAdapter(ConversationStep.class, new ConversationStepDeserializer())
+                .disableHtmlEscaping()
                 .create();
         ConversationStep step = gson.fromJson(stepJSON, ConversationStep.class);
         try {
@@ -128,10 +134,12 @@ public class LOOPStepBuilder implements StepJSONBuilder {
     private static Map<String, Object> getExpression(String query, List<AIContextVariable> contextVariables, Map<String, Object> optionsSettings, LLMService llmService) {
         String prompt = NestedFormulaPrompt.get(query, contextVariables);
 
+        // Tag the nested-formula resolution LLM call for cost tracking
+        LLMCostTracker.setCallType(LLMCallType.STEP_GENERATION);
         // call LLM
         String answer = llmService.getAnswerFromLLM(List.of(prompt), query);
 
-        Map<String, Object> category = GSON.fromJson(answer, Map.class);
+        Map<String, Object> category = LenientJsonParser.parseLenientJsonToMap(answer);
 
         if (category.get(FUNCTION_NAME) == null || category.get(FUNCTION_NAME).toString().isBlank() || category.get("type") == null) {
             return null;
@@ -180,8 +188,10 @@ public class LOOPStepBuilder implements StepJSONBuilder {
             case "function":
                 String functionName = (String) arg.get(FUNCTION_NAME);
                 PromptBuilder promptBuilder = FunctionCategoryResolver.get(functionName, contextVariables, arg.toString());
+                // Tag the function-category resolution LLM call for cost tracking
+                LLMCostTracker.setCallType(LLMCallType.STEP_GENERATION);
                 String answer = llmService.getAnswerFromLLM(List.of(promptBuilder.build()), arg.toString());
-                Map<String, Object> function = GSON.fromJson(answer, Map.class);
+                Map<String, Object> function = LenientJsonParser.parseLenientJsonToMap(answer);
                 if (function.isEmpty()) {
                     LOGGER.error("getArgumentExpression: Got empty response from GPT in case of function {}", arg);
                     return null;
@@ -205,18 +215,40 @@ public class LOOPStepBuilder implements StepJSONBuilder {
 
     private static Map<String, Object> resolveFunctionForDate(Map<String, Object> optionsSettings, String functionName, String answer, Map<String, Object> function) {
         if (FunctionCategoryResolver.get(functionName).equals(FunctionCategoryResolver.FunctionCategory.DATE)) {
-            Map<String, Object> map = GSON.fromJson(answer, Map.class);
+            Map<String, Object> map = LenientJsonParser.parseLenientJsonToMap(answer);
             Map<String, String> dateMap = (Map<String, String>) map.get("dateMap");
             String expression = GSON.toJson(map.get("expression"));
             if (dateMap != null && !dateMap.isEmpty()) {
                 for (Map.Entry<String, String> entry : dateMap.entrySet()) {
                     String zone = (String) optionsSettings.get("KristaTimeZone");
                     ZoneId zoneId = zone == null ? ZoneId.of("UTC") : ZoneId.of(zone);
-                    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm").withZone(zoneId);
-                    LocalDateTime localDateTime = LocalDateTime.parse(entry.getValue(), formatter);
+                    DateTimeFormatter formatterDateTime = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm").withZone(zoneId);
+                    DateTimeFormatter formatterDateTimeWithSeconds = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss").withZone(zoneId);
+                    DateTimeFormatter formatterDateOnly = DateTimeFormatter.ofPattern("dd-MM-yyyy").withZone(zoneId);
 
-                    long epochTime = localDateTime.atZone(zoneId).toEpochSecond() * 1000;
-                    expression = expression.replaceAll("\"" + entry.getKey() + "\"", String.valueOf(epochTime));
+                    long epochTime = -1;
+                    try {
+                        // Try parsing as date with time (no seconds)
+                        LocalDateTime localDateTime = LocalDateTime.parse(entry.getValue(), formatterDateTime);
+                        epochTime = localDateTime.atZone(zoneId).toEpochSecond() * 1000;
+                    } catch (DateTimeParseException e1) {
+                        try {
+                            // Try parsing as date with time (with seconds)
+                            LocalDateTime localDateTime = LocalDateTime.parse(entry.getValue(), formatterDateTimeWithSeconds);
+                            epochTime = localDateTime.atZone(zoneId).toEpochSecond() * 1000;
+                        } catch (DateTimeParseException e2) {
+                            try {
+                                // Try parsing as date only
+                                LocalDate localDate = LocalDate.parse(entry.getValue(), formatterDateOnly);
+                                epochTime = localDate.atStartOfDay(zoneId).toEpochSecond() * 1000;
+                            } catch (DateTimeParseException e3) {
+                                LOGGER.error("Failed to parse date: {}", entry.getValue(), e3);
+                            }
+                        }
+                    }
+                    if (epochTime != -1) {
+                        expression = expression.replaceAll("\"" + entry.getKey() + "\"", String.valueOf(epochTime));
+                    }
                 }
             }
             function = GSON.fromJson(expression, Map.class);

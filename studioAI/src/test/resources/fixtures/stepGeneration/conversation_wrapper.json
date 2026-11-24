@@ -1,0 +1,718 @@
+{
+"id": "CD_00000001-test-test-test-000000000001",
+    "generationMeta": {
+        "type": "com.krista.net.model.conv.ConversationDefinition$GenerationMeta",
+        "createdBy": "wsContact_eac1b88d-38b8-432b-8709-e1e6cd7a02fc",
+        "creatorName": "Shivam",
+        "creationTimestamp": 1778324281211,
+        "updatedBy": "wsContact_eac1b88d-38b8-432b-8709-e1e6cd7a02fc",
+        "updaterName": "Shivam",
+        "updationTimestamp": 1778350933187,
+        "dependencyUpdationTime": 1778350933187
+    },
+    "title": "Conversation2",
+    "description": "Conversation2 Description",
+    "mainStepId": "CS_00000002-test-test-test-000000000002",
+    "steps": [
+        {
+            "id": "CS_00000002-test-test-test-000000000002",
+            "title": "Person makes a request",
+            "branch": [
+                "main"
+            ],
+            "nextStepId": "CS_00000009-test-test-test-000000000009",
+            "type": "CST_1010",
+            "branchingGroups": {},
+            "variables": [],
+            "attributes": {
+                "messageTemplate": {
+                    "type": "com.krista.net.model.message.MessageTemplate",
+                    "message": "<messageTemplate><p align=\"left\">please provide values for the following</p></messageTemplate>",
+                    "translations": {
+                        "type": "com.krista.model.translation.MultiTranslationMap",
+                        "translations": {}
+                    }
+                },
+                "form": {
+                    "localId": "FORM_00000001-test-test-test-000000000001",
+                    "pages": [
+                        {
+                            "type": "com.krista.net.model.form.FormPage",
+                            "title": "Input",
+                            "pageFields": [
+                                {
+                                    "localId": "FIELD_00000007-test-test-test-000000000007",
+                                    "label": "Text1",
+                                    "field": {
+                                        "type": "Field",
+                                        "fieldType": "com.krista.fields.Text",
+                                        "attributes": {
+                                            "visualWidth": "S",
+                                            "trim": true
+                                        },
+                                        "options": {
+                                            "required": {
+                                                "value": true,
+                                                "fieldType": "Boolean"
+                                            },
+                                            "nlpHints": {
+                                                "value": [],
+                                                "fieldType": "TypedValue[]"
+                                            }
+                                        },
+                                        "translations": {
+                                            "type": "com.krista.model.translation.MultiTranslationMap",
+                                            "translations": {}
+                                        }
+                                    },
+                                    "readOnly": false,
+                                    "hidden": false,
+                                    "additionalNlpHints": [],
+                                    "displayLabel": "",
+                                    "translations": {
+                                        "type": "com.krista.model.translation.MultiTranslationMap",
+                                        "translations": {}
+                                    }
+                                },
+                                {
+                                    "localId": "FIELD_00000006-test-test-test-000000000006",
+                                    "label": "Person1",
+                                    "field": {
+                                        "type": "Field",
+                                        "fieldType": "com.krista.fields.Person",
+                                        "attributes": {
+                                            "visualWidth": "M",
+                                            "trim": true,
+                                            "toolTip": "name",
+                                            "isSecured": true,
+                                            "minLength": 1,
+                                            "maxLength": 20
+                                        },
+                                        "options": {
+                                            "required": {
+                                                "value": true,
+                                                "fieldType": "Boolean"
+                                            },
+                                            "nlpHints": {
+                                                "value": [],
+                                                "fieldType": "TypedValue[]"
+                                            },
+                                            "defaultValue": {
+                                                "value": {
+                                                    "type": "Expression",
+                                                    "expression": "\"Shivam\"",
+                                                    "yieldValue": "Text",
+                                                    "language": "Constant",
+                                                    "consumedVariables": []
+                                                },
+                                                "fieldType": "Expression"
+                                            }
+                                        },
+                                        "translations": {
+                                            "type": "com.krista.model.translation.MultiTranslationMap",
+                                            "translations": {}
+                                        }
+                                    },
+                                    "readOnly": false,
+                                    "hidden": false,
+                                    "additionalNlpHints": [],
+                                    "displayLabel": "",
+                                    "translations": {
+                                        "type": "com.krista.model.translation.MultiTranslationMap",
+                                        "translations": {}
+                                    }
+                                },
+                                {
+                                    "localId": "FIELD_00000003-test-test-test-000000000003",
+                                    "label": "Pick one1",
+                                    "field": {
+                                        "type": "Field",
+                                        "fieldType": "com.krista.fields.PickOne",
+                                        "attributes": {
+                                            "visualWidth": "S",
+                                            "options": [
+                                                "Option1",
+                                                "Option2",
+                                                "Option3"
+                                            ]
+                                        },
+                                        "options": {
+                                            "required": {
+                                                "value": true,
+                                                "fieldType": "Boolean"
+                                            },
+                                            "nlpHints": {
+                                                "value": [],
+                                                "fieldType": "TypedValue[]"
+                                            },
+                                            "defaultValue": {
+                                                "value": {
+                                                    "type": "Expression",
+                                                    "expression": "\"Option2\"",
+                                                    "yieldValue": "Text",
+                                                    "language": "Constant",
+                                                    "consumedVariables": []
+                                                },
+                                                "fieldType": "Expression"
+                                            }
+                                        },
+                                        "translations": {
+                                            "type": "com.krista.model.translation.MultiTranslationMap",
+                                            "translations": {}
+                                        }
+                                    },
+                                    "readOnly": false,
+                                    "hidden": false,
+                                    "additionalNlpHints": [],
+                                    "displayLabel": "",
+                                    "translations": {
+                                        "type": "com.krista.model.translation.MultiTranslationMap",
+                                        "translations": {}
+                                    }
+                                },
+                                {
+                                    "localId": "FIELD_00000002-test-test-test-000000000002",
+                                    "label": "Currency1",
+                                    "field": {
+                                        "type": "Field",
+                                        "fieldType": "com.krista.fields.Currency",
+                                        "attributes": {
+                                            "visualWidth": "S"
+                                        },
+                                        "options": {
+                                            "required": {
+                                                "value": true,
+                                                "fieldType": "Boolean"
+                                            },
+                                            "nlpHints": {
+                                                "value": [],
+                                                "fieldType": "TypedValue[]"
+                                            },
+                                            "defaultValue": {
+                                                "value": {
+                                                    "type": "Expression",
+                                                    "expression": "2",
+                                                    "yieldValue": "Double",
+                                                    "language": "Constant",
+                                                    "consumedVariables": []
+                                                },
+                                                "fieldType": "Expression"
+                                            }
+                                        },
+                                        "translations": {
+                                            "type": "com.krista.model.translation.MultiTranslationMap",
+                                            "translations": {}
+                                        }
+                                    },
+                                    "readOnly": false,
+                                    "hidden": false,
+                                    "additionalNlpHints": [],
+                                    "displayLabel": "",
+                                    "translations": {
+                                        "type": "com.krista.model.translation.MultiTranslationMap",
+                                        "translations": {}
+                                    }
+                                },
+                                {
+                                    "localId": "FIELD_00000008-test-test-test-000000000008",
+                                    "label": "Date1",
+                                    "field": {
+                                        "type": "Field",
+                                        "fieldType": "com.krista.fields.Date",
+                                        "attributes": {
+                                            "visualWidth": "S",
+                                            "includeTimeOfDay": true,
+                                            "allowPast": false,
+                                            "allowToday": true,
+                                            "allowFuture": true,
+                                            "dateFormat": "MMMM Do, YYYY",
+                                            "timezone": "Africa/Algiers"
+                                        },
+                                        "options": {
+                                            "required": {
+                                                "value": true,
+                                                "fieldType": "Boolean"
+                                            },
+                                            "nlpHints": {
+                                                "value": [],
+                                                "fieldType": "TypedValue[]"
+                                            },
+                                            "defaultValue": {
+                                                "value": {
+                                                    "type": "Expression",
+                                                    "expression": "1779966240000",
+                                                    "yieldValue": "Long",
+                                                    "language": "Constant",
+                                                    "consumedVariables": []
+                                                },
+                                                "fieldType": "Expression"
+                                            }
+                                        },
+                                        "translations": {
+                                            "type": "com.krista.model.translation.MultiTranslationMap",
+                                            "translations": {}
+                                        }
+                                    },
+                                    "readOnly": false,
+                                    "hidden": false,
+                                    "additionalNlpHints": [],
+                                    "displayLabel": "",
+                                    "translations": {
+                                        "type": "com.krista.model.translation.MultiTranslationMap",
+                                        "translations": {}
+                                    }
+                                },
+                                {
+                                    "localId": "FIELD_00000004-test-test-test-000000000004",
+                                    "label": "Date time range1",
+                                    "field": {
+                                        "type": "Field",
+                                        "fieldType": "com.krista.fields.DateTimeRange",
+                                        "attributes": {
+                                            "allowPast": true,
+                                            "allowFuture": true,
+                                            "defaultTimeSpan": 1,
+                                            "visualWidth": "M",
+                                            "maxDurationInHours": 4000
+                                        },
+                                        "options": {
+                                            "required": {
+                                                "value": true,
+                                                "fieldType": "Boolean"
+                                            },
+                                            "nlpHints": {
+                                                "value": [],
+                                                "fieldType": "TypedValue[]"
+                                            },
+                                            "defaultValue": {
+                                                "value": {
+                                                    "type": "Expression",
+                                                    "expression": "({from:1778324700000,to:1778411100000})",
+                                                    "yieldValue": "com.krista.net.model.fieldschemas.DateRange",
+                                                    "language": "Constant",
+                                                    "consumedVariables": []
+                                                },
+                                                "fieldType": "Expression"
+                                            }
+                                        },
+                                        "translations": {
+                                            "type": "com.krista.model.translation.MultiTranslationMap",
+                                            "translations": {}
+                                        }
+                                    },
+                                    "readOnly": false,
+                                    "hidden": false,
+                                    "additionalNlpHints": [],
+                                    "displayLabel": "",
+                                    "translations": {
+                                        "type": "com.krista.model.translation.MultiTranslationMap",
+                                        "translations": {}
+                                    }
+                                },
+                                {
+                                    "localId": "FIELD_00000001-test-test-test-000000000001",
+                                    "label": "List1",
+                                    "field": {
+                                        "type": "Field",
+                                        "fieldType": "com.krista.fields.List",
+                                        "attributes": {
+                                            "field": {
+                                                "type": "Field",
+                                                "fieldType": "com.krista.fields.Text",
+                                                "attributes": {
+                                                    "visualWidth": "S",
+                                                    "trim": true
+                                                },
+                                                "options": {
+                                                    "required": {
+                                                        "value": true,
+                                                        "fieldType": "Boolean"
+                                                    },
+                                                    "nlpHints": {
+                                                        "value": [],
+                                                        "fieldType": "TypedValue[]"
+                                                    }
+                                                },
+                                                "translations": {
+                                                    "type": "com.krista.model.translation.MultiTranslationMap",
+                                                    "translations": {}
+                                                }
+                                            }
+                                        },
+                                        "options": {
+                                            "required": {
+                                                "value": true,
+                                                "fieldType": "Boolean"
+                                            },
+                                            "nlpHints": {
+                                                "value": [],
+                                                "fieldType": "TypedValue[]"
+                                            }
+                                        },
+                                        "translations": {
+                                            "type": "com.krista.model.translation.MultiTranslationMap",
+                                            "translations": {}
+                                        }
+                                    },
+                                    "readOnly": false,
+                                    "hidden": false,
+                                    "additionalNlpHints": [],
+                                    "displayLabel": "",
+                                    "translations": {
+                                        "type": "com.krista.model.translation.MultiTranslationMap",
+                                        "translations": {}
+                                    }
+                                },
+                                {
+                                    "localId": "FIELD_00000005-test-test-test-000000000005",
+                                    "label": "Multi field1",
+                                    "field": {
+                                        "type": "Field",
+                                        "fieldType": "com.krista.fields.MultiField",
+                                        "attributes": {
+                                            "fields": [
+                                                {
+                                                    "type": "NamedField",
+                                                    "name": "Text1",
+                                                    "fieldType": "com.krista.fields.Text",
+                                                    "attributes": {
+                                                        "visualWidth": "S",
+                                                        "trim": true
+                                                    },
+                                                    "options": {
+                                                        "required": {
+                                                            "value": true,
+                                                            "fieldType": "Boolean"
+                                                        },
+                                                        "nlpHints": {
+                                                            "value": [],
+                                                            "fieldType": "TypedValue[]"
+                                                        }
+                                                    },
+                                                    "translations": {
+                                                        "type": "com.krista.model.translation.MultiTranslationMap",
+                                                        "translations": {}
+                                                    }
+                                                },
+                                                {
+                                                    "type": "NamedField",
+                                                    "name": "Number1",
+                                                    "fieldType": "com.krista.fields.Number",
+                                                    "attributes": {
+                                                        "visualWidth": "S"
+                                                    },
+                                                    "options": {
+                                                        "required": {
+                                                            "value": true,
+                                                            "fieldType": "Boolean"
+                                                        },
+                                                        "nlpHints": {
+                                                            "value": [],
+                                                            "fieldType": "TypedValue[]"
+                                                        }
+                                                    },
+                                                    "translations": {
+                                                        "type": "com.krista.model.translation.MultiTranslationMap",
+                                                        "translations": {}
+                                                    }
+                                                }
+                                            ]
+                                        },
+                                        "options": {
+                                            "required": {
+                                                "value": true,
+                                                "fieldType": "Boolean"
+                                            },
+                                            "nlpHints": {
+                                                "value": [],
+                                                "fieldType": "TypedValue[]"
+                                            }
+                                        },
+                                        "translations": {
+                                            "type": "com.krista.model.translation.MultiTranslationMap",
+                                            "translations": {}
+                                        }
+                                    },
+                                    "readOnly": false,
+                                    "hidden": false,
+                                    "additionalNlpHints": [],
+                                    "displayLabel": "",
+                                    "translations": {
+                                        "type": "com.krista.model.translation.MultiTranslationMap",
+                                        "translations": {}
+                                    }
+                                },
+                                {
+                                    "localId": "FIELD_00000009-test-test-test-000000000009",
+                                    "label": "Entity1",
+                                    "field": {
+                                        "type": "Field",
+                                        "fieldType": "com.krista.fields.EntityReference",
+                                        "attributes": {
+                                            "invokeAsUser": true,
+                                            "alwaysSynthesizeInTestMode": true,
+                                            "visualWidth": "M",
+                                            "entityTypeDomain": {
+                                                "type": "EntityType",
+                                                "entityId": "localDomainEntity_00000001-test-test-test-000000000001",
+                                                "entityName": "Mail Details",
+                                                "registry": {
+                                                    "ecosystemId": "catEntryEcosystem_00000001-test-test-test-000000000001",
+                                                    "domainId": "catEntryDomain_00000001-test-test-test-000000000001",
+                                                    "invokerId": "INV_00000001-test-test-test-000000000001"
+                                                }
+                                            }
+                                        },
+                                        "options": {
+                                            "required": {
+                                                "value": true,
+                                                "fieldType": "Boolean"
+                                            },
+                                            "nlpHints": {
+                                                "value": [],
+                                                "fieldType": "TypedValue[]"
+                                            }
+                                        },
+                                        "translations": {
+                                            "type": "com.krista.model.translation.MultiTranslationMap",
+                                            "translations": {}
+                                        }
+                                    },
+                                    "readOnly": false,
+                                    "hidden": false,
+                                    "additionalNlpHints": [],
+                                    "displayLabel": "",
+                                    "translations": {
+                                        "type": "com.krista.model.translation.MultiTranslationMap",
+                                        "translations": {}
+                                    }
+                                }
+                            ],
+                            "translations": {
+                                "type": "com.krista.model.translation.MultiTranslationMap",
+                                "translations": {}
+                            }
+                        }
+                    ],
+                    "visibilityRules": [
+                        {
+                            "type": "com.krista.net.model.form.VisibilityRule",
+                            "condition": [
+                                {
+                                    "type": "Expression",
+                                    "expression": "",
+                                    "yieldValue": "Boolean",
+                                    "language": "JavaScript",
+                                    "consumedVariables": []
+                                }
+                            ],
+                            "thenActions": [
+                                {
+                                    "type": "com.krista.net.model.form.FieldVisibilityAction",
+                                    "action": "show_field"
+                                }
+                            ],
+                            "elseActions": [
+                                {
+                                    "type": "com.krista.net.model.form.FieldVisibilityAction",
+                                    "action": "show_field"
+                                }
+                            ]
+                        }
+                    ],
+                    "validationRules": [
+                        {
+                            "type": "com.krista.net.model.form.FormValidationRule",
+                            "condition": [
+                                {
+                                    "type": "Expression",
+                                    "expression": "",
+                                    "yieldValue": "Boolean",
+                                    "language": "JavaScript",
+                                    "consumedVariables": []
+                                }
+                            ],
+                            "thenActions": [
+                                {
+                                    "type": "ValidationNotification",
+                                    "severity": "error"
+                                }
+                            ]
+                        }
+                    ],
+                    "roleMatrix": {},
+                    "readOnly": false,
+                    "nlpHints": []
+                },
+                "skipStepIfValuesAvailable": false
+            },
+            "translations": {
+                "type": "com.krista.model.translation.MultiTranslationMap",
+                "translations": {}
+            },
+            "manageInfoConfig": {
+                "type": "com.krista.net.model.conv.ManageInfoConfig",
+                "preProcessingItems": [],
+                "postProcessingItems": []
+            }
+        },
+        {
+            "id": "CS_00000009-test-test-test-000000000009",
+            "title": "Manage Information",
+            "branch": [
+                "main"
+            ],
+            "nextStepId": "CS_00000006-test-test-test-000000000006",
+            "type": "CST_1130",
+            "branchingGroups": {},
+            "variables": [],
+            "attributes": {},
+            "translations": {
+                "type": "com.krista.model.translation.MultiTranslationMap",
+                "translations": {}
+            },
+            "manageInfoConfig": {
+                "type": "com.krista.net.model.conv.ManageInfoConfig",
+                "preProcessingItems": [],
+                "postProcessingItems": []
+            }
+        },
+        {
+            "id": "CS_00000006-test-test-test-000000000006",
+            "title": "Call Another Conversation",
+            "branch": [
+                "main"
+            ],
+            "nextStepId": "CS_00000004-test-test-test-000000000004",
+            "type": "CST_1075",
+            "branchingGroups": {},
+            "variables": [],
+            "attributes": {
+                "skipStepIfValuesAvailable": false,
+                "conversationName": "Basic Request Handler",
+                "channelName": "Call Another Conv Step Generation",
+                "channelId": "defnMult_00000001-test-test-test-000000000001",
+                "outputVariableMapping": {
+                    "current.Text1": "current.Text1",
+                    "current.Number1": "current.Number1",
+                    "current.Pick one1": "current.Pick one1",
+                    "current.Yes/No1": "current.Yes/No1",
+                    "current.Pick list1": "current.Pick list1",
+                    "current.Phone1": "current.Phone1",
+                    "current.Email1": "current.Email1",
+                    "current.Currency1": "current.Currency1",
+                    "current.Percentage1": "current.Percentage1",
+                    "current.Unit1": "current.Unit1",
+                    "current.City1": "current.City1",
+                    "current.Date1": "current.Date1",
+                    "current.Date time range1": "current.Date time range1",
+                    "current.Date range1": "current.Date range1"
+                }
+            },
+            "translations": {
+                "type": "com.krista.model.translation.MultiTranslationMap",
+                "translations": {}
+            },
+            "manageInfoConfig": {
+                "type": "com.krista.net.model.conv.ManageInfoConfig",
+                "preProcessingItems": [],
+                "postProcessingItems": []
+            }
+        },
+        {
+            "id": "CS_00000004-test-test-test-000000000004",
+            "title": "End Conversation",
+            "branch": [
+                "main"
+            ],
+            "type": "CST_1080",
+            "branchingGroups": {},
+            "variables": [],
+            "attributes": {
+                "messageTemplate": {
+                    "type": "com.krista.net.model.message.MessageTemplate",
+                    "message": "",
+                    "translations": {
+                        "type": "com.krista.model.translation.MultiTranslationMap",
+                        "translations": {}
+                    }
+                },
+                "terminateConversation": true
+            },
+            "translations": {
+                "type": "com.krista.model.translation.MultiTranslationMap",
+                "translations": {}
+            },
+            "manageInfoConfig": {
+                "type": "com.krista.net.model.conv.ManageInfoConfig",
+                "preProcessingItems": [],
+                "postProcessingItems": []
+            }
+        }
+    ],
+    "roleMatrix": {
+        "defnRole_00000004-test-test-test-000000000004": [
+            "conversation_view",
+            "conversation_author",
+            "conversation_deploy"
+        ],
+        "defnRole_00000001-test-test-test-000000000001": [
+            "conversation_view",
+            "conversation_author",
+            "conversation_deploy"
+        ],
+        "defnRole_00000003-test-test-test-000000000003": [
+            "conversation_view",
+            "conversation_author",
+            "conversation_deploy"
+        ],
+        "defnRole_00000002-test-test-test-000000000002": [
+            "conversation_view",
+            "conversation_author",
+            "conversation_deploy"
+        ]
+    },
+    "nlpHints": [],
+    "sharedContextMeta": {
+        "type": "com.krista.net.model.conv.SharedContextMeta",
+        "forgotOtherConversationsInfo": false,
+        "sharedVariables": [],
+        "sharedVariablesMap": {}
+    },
+    "approvedLanguages": [],
+    "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+    },
+    "camSpecVersion": "3.1.2",
+    "conversationDependency": {
+        "type": "com.krista.net.model.conv.ConversationDependency",
+        "version": "5",
+        "conversationId": "CD_00000001-test-test-test-000000000001",
+        "locations": {},
+        "invokers": {},
+        "entities": {},
+        "requests": {},
+        "roles": {},
+        "people": {},
+        "conversations": {
+            "defnMult_00000001-test-test-test-000000000001.Basic Request Handler": {
+                "type": "com.krista.net.model.conv.dependency.ConversationEntry",
+                "entryId": "defnMult_00000001-test-test-test-000000000001.Basic Request Handler",
+                "topicId": "defnMult_00000001-test-test-test-000000000001",
+                "topicName": "Call Another Conv Step Generation",
+                "convName": "Basic Request Handler",
+                "references": [
+                    {
+                        "type": "com.krista.net.model.conv.dependency.ReferenceEntry",
+                        "stepId": "CS_00000006-test-test-test-000000000006",
+                        "referenceId": "CS_00000006-test-test-test-000000000006",
+                        "isManaged": false
+                    }
+                ]
+            }
+        },
+        "aiModels": {},
+        "files": {}
+    }
+}

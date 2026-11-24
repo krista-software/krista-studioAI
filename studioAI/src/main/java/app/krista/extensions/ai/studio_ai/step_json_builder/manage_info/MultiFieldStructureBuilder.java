@@ -13,11 +13,13 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder.manage_info;
 
+import app.krista.extensions.ai.studio_ai.step_json_builder.AttributeRegistry;
+import app.krista.extensions.ai.studio_ai.step_json_builder.AttributeValueParser;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
@@ -85,13 +87,13 @@ public class MultiFieldStructureBuilder {
             return;
         }
 
-        LOGGER.debug("Building MultiField structure at depth {} for path '{}'", depth, currentPath);
+        LOGGER.info("Building MultiField structure at depth {} for path '{}'", depth, currentPath);
 
         Object innerFieldTypeObj = fieldDef.get("innerFieldType");
 
         if (innerFieldTypeObj instanceof List) {
             List<Map<String, Object>> nestedFieldDefinitions = (List<Map<String, Object>>) innerFieldTypeObj;
-            LOGGER.debug("MultiField '{}' contains {} nested field definitions", currentPath, nestedFieldDefinitions.size());
+            LOGGER.info("MultiField '{}' contains {} nested field definitions", currentPath, nestedFieldDefinitions.size());
 
             // This MultiField has nested field definitions
             ObjectNode fieldAttributesNode = fieldObj.putObject("attributes");
@@ -103,7 +105,7 @@ public class MultiFieldStructureBuilder {
                 String nestedFieldName = getStringValue(nestedFieldDef, "name");
                 String nestedFieldType = getStringValue(nestedFieldDef, "fieldType");
 
-                LOGGER.debug("Processing nested field [{}/{}]: name='{}', type='{}' at path '{}'",
+                LOGGER.info("Processing nested field [{}/{}]: name='{}', type='{}' at path '{}'",
                         i + 1, nestedFieldDefinitions.size(), nestedFieldName, nestedFieldType, currentPath);
 
                 nestedFieldObj.put("name", nestedFieldName);
@@ -111,16 +113,16 @@ public class MultiFieldStructureBuilder {
 
                 // RECURSIVE CALL: Handle any level of nesting
                 if ("MultiField".equalsIgnoreCase(nestedFieldType)) {
-                    LOGGER.debug("Recursing into nested MultiField '{}' at depth {}", nestedFieldName, depth + 1);
+                    LOGGER.info("Recursing into nested MultiField '{}' at depth {}", nestedFieldName, depth + 1);
                     // This nested field is also a MultiField - recurse!
                     buildMultiFieldStructure(nestedFieldObj, nestedFieldDef, depth + 1, currentPath);
                 } else if ("List".equalsIgnoreCase(nestedFieldType)) {
-                    LOGGER.debug("Processing nested List field '{}' at depth {}", nestedFieldName, depth + 1);
+                    LOGGER.info("Processing nested List field '{}' at depth {}", nestedFieldName, depth + 1);
                     // Handle nested List fields
                     buildNestedListStructure(nestedFieldObj, nestedFieldDef, depth + 1, currentPath);
                 } else {
-                    LOGGER.debug("Processing regular field '{}' of type '{}' at depth {}", nestedFieldName, nestedFieldType, depth);
-                    // Regular field - add simple attributes
+                    LOGGER.info("Processing regular field '{}' of type '{}' at depth {}", nestedFieldName, nestedFieldType, depth);
+                    // Regular field - add type defaults then LLM overrides
                     ObjectNode nestedFieldAttributesNode = nestedFieldObj.putObject("attributes");
                     nestedFieldAttributesNode.put("visualWidth", "S");
                     if (nestedFieldType.equalsIgnoreCase("Text") || nestedFieldType.equalsIgnoreCase("Paragraph")) {
@@ -132,16 +134,18 @@ public class MultiFieldStructureBuilder {
                             nestedFieldType.equalsIgnoreCase("Checkboxes")) {
                         callback.addPickOptionsToAttributes(nestedFieldAttributesNode, nestedFieldDef);
                     }
+                    // Validate and apply LLM-provided inner-field attributes
+                    applyInnerFieldAttributes(nestedFieldAttributesNode, nestedFieldDef, nestedFieldName, nestedFieldType);
                 }
 
                 // Add options for all nested fields
                 callback.addFieldOptions(nestedFieldObj);
             }
 
-            LOGGER.debug("Successfully built MultiField structure for '{}' with {} nested fields at depth {}",
+            LOGGER.info("Successfully built MultiField structure for '{}' with {} nested fields at depth {}",
                     currentPath, nestedFieldDefinitions.size(), depth);
         } else {
-            LOGGER.debug("MultiField '{}' has no nested definitions - creating empty fields array", currentPath);
+            LOGGER.info("MultiField '{}' has no nested definitions - creating empty fields array", currentPath);
             // MultiField without nested definitions - create empty fields array
             ObjectNode fieldAttributesNode = fieldObj.putObject("attributes");
             fieldAttributesNode.putArray("fields");
@@ -174,7 +178,7 @@ public class MultiFieldStructureBuilder {
             return;
         }
 
-        LOGGER.debug("Building nested List structure at depth {} for path '{}'", depth, currentPath);
+        LOGGER.info("Building nested List structure at depth {} for path '{}'", depth, currentPath);
 
         ObjectNode fieldAttributesNode = fieldObj.putObject("attributes");
         ObjectNode innerFieldNode = fieldAttributesNode.putObject("field");
@@ -186,7 +190,7 @@ public class MultiFieldStructureBuilder {
             Map<String, Object> nestedInnerFieldTypeMap = (Map<String, Object>) nestedInnerFieldTypeObj;
             String nestedFieldType = getStringValue(nestedInnerFieldTypeMap, "fieldType");
 
-            LOGGER.debug("List '{}' contains nested {} at depth {}", currentPath, nestedFieldType, depth);
+            LOGGER.info("List '{}' contains nested {} at depth {}", currentPath, nestedFieldType, depth);
 
             innerFieldNode.put("fieldType", KRISTA_FIELD_MAP.get(nestedFieldType));
             innerFieldNode.put("required", true);
@@ -194,20 +198,20 @@ public class MultiFieldStructureBuilder {
 
             // RECURSIVE CALL: Handle nested MultiField within List
             if ("MultiField".equalsIgnoreCase(nestedFieldType)) {
-                LOGGER.debug("Recursing into nested MultiField within List '{}' at depth {}", currentPath, depth + 1);
+                LOGGER.info("Recursing into nested MultiField within List '{}' at depth {}", currentPath, depth + 1);
                 buildMultiFieldStructure(innerFieldNode, nestedInnerFieldTypeMap, depth + 1, currentPath);
             } else {
-                LOGGER.debug("List '{}' contains simple nested type '{}' at depth {}", currentPath, nestedFieldType, depth);
+                LOGGER.info("List '{}' contains simple nested type '{}' at depth {}", currentPath, nestedFieldType, depth);
             }
 
             // Add options for the nested field
             callback.addFieldOptions(innerFieldNode);
 
-            LOGGER.debug("Successfully built nested List structure for '{}' at depth {}", currentPath, depth);
+            LOGGER.info("Successfully built nested List structure for '{}' at depth {}", currentPath, depth);
         } else {
             // List of simple type
             String nestedListItemType = getStringValue(fieldDef, "innerFieldType");
-            LOGGER.debug("List '{}' contains simple type '{}' at depth {}", currentPath, nestedListItemType, depth);
+            LOGGER.info("List '{}' contains simple type '{}' at depth {}", currentPath, nestedListItemType, depth);
 
             innerFieldNode.put("fieldType", KRISTA_FIELD_MAP.get(nestedListItemType));
             innerFieldNode.put("required", true);
@@ -218,8 +222,56 @@ public class MultiFieldStructureBuilder {
             if ("Text".equalsIgnoreCase(nestedListItemType) || "Paragraph".equalsIgnoreCase(nestedListItemType)) {
                 innerAttributesNode.put("trim", true);
             }
+            // Validate and apply LLM-provided inner-field attributes
+            applyInnerFieldAttributes(innerAttributesNode, fieldDef, fieldName, nestedListItemType);
 
             callback.addFieldOptions(innerFieldNode);
+        }
+    }
+
+    /**
+     * Validates and applies LLM-provided inner-field attributes on top of existing defaults.
+     * Extracts {@code attributes}, {@code tooltip}, and {@code visualWidth} from the field definition
+     * and applies validated values to the attributes node.
+     *
+     * @param attributesNode the attributes node to apply overrides to
+     * @param fieldDef       the field definition containing optional attributes/tooltip/visualWidth
+     * @param fieldName      the field name (for logging)
+     * @param fieldType      the field type (for attribute validation)
+     */
+    @SuppressWarnings("unchecked")
+    private static void applyInnerFieldAttributes(ObjectNode attributesNode, Map<String, Object> fieldDef,
+                                                   String fieldName, String fieldType) {
+        if (fieldDef == null || fieldType == null) return;
+
+        Object attrsObj = fieldDef.get("attributes");
+        if (attrsObj instanceof Map) {
+            Map<String, Object> innerAttrs = (Map<String, Object>) attrsObj;
+            AttributeRegistry registry = AttributeRegistry.getInstance();
+            for (Map.Entry<String, Object> entry : innerAttrs.entrySet()) {
+                if (registry.isAttributeSupported(fieldType, entry.getKey())) {
+                    String expectedType = registry.getAttributeType(fieldType, entry.getKey());
+                    Object parsed = AttributeValueParser.parseAttributeValue(entry.getKey(), entry.getValue(), expectedType);
+                    if (parsed != null) {
+                        attributesNode.putPOJO(entry.getKey(), parsed);
+                        LOGGER.info("Applied validated inner-field attribute '{}' = {} for subfield '{}' ({})",
+                                entry.getKey(), parsed, fieldName, fieldType);
+                    }
+                } else {
+                    LOGGER.warn("Inner-field attribute '{}' not supported for type '{}' on subfield '{}' - skipping",
+                            entry.getKey(), fieldType, fieldName);
+                }
+            }
+        }
+
+        // Apply universal overrides
+        String tooltip = getStringValue(fieldDef, "tooltip");
+        if (tooltip != null && !tooltip.isBlank()) {
+            attributesNode.put("toolTip", tooltip);
+        }
+        String visualWidth = getStringValue(fieldDef, "visualWidth");
+        if (visualWidth != null && !visualWidth.isBlank()) {
+            attributesNode.put("visualWidth", visualWidth);
         }
     }
 }

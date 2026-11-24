@@ -1,0 +1,20 @@
+{
+"id": "CS_00000009-test-test-test-000000000009",
+    "title": "Manage Information",
+    "branch": [
+        "main"
+    ],
+    "type": "CST_1130",
+    "branchingGroups": {},
+    "variables": [],
+    "attributes": {},
+    "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+    },
+    "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+    }
+}

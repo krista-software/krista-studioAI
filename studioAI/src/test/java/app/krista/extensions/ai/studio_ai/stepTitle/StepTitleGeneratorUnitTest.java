@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.stepTitle;
@@ -65,6 +65,7 @@ class StepTitleGeneratorUnitTest {
     // ==================== INFORM_A_PERSON Tests ====================
 
     @Test
+    @SuppressWarnings("unchecked")
     void testInformAPersonTitleGenerator_ReturnsGeneratedTitle() {
         when(llmService.getAnswerFromLLM(any(List.class), anyString())).thenReturn("Notify user about order status");
 
@@ -78,6 +79,7 @@ class StepTitleGeneratorUnitTest {
     // ==================== PERSON_MAKES_A_REQUEST Tests ====================
 
     @Test
+    @SuppressWarnings("unchecked")
     void testPersonMakeARequestTitleGenerator_ReturnsGeneratedTitle() {
         when(llmService.getAnswerFromLLM(any(List.class), anyString())).thenReturn("Request customer details");
 
@@ -91,6 +93,7 @@ class StepTitleGeneratorUnitTest {
     // ==================== ASK_A_PERSON Tests ====================
 
     @Test
+    @SuppressWarnings("unchecked")
     void testAskAPersonTitleGenerator_WithPeople_ReturnsGeneratedTitle() {
         when(llmService.getAnswerFromLLM(any(List.class), anyString())).thenReturn("Ask for approval");
 
@@ -104,6 +107,7 @@ class StepTitleGeneratorUnitTest {
     // ==================== ASK_A_SYSTEM Tests ====================
 
     @Test
+    @SuppressWarnings("unchecked")
     void testAskASystemTitleGenerator_ReturnsGeneratedTitle() {
         when(llmService.getAnswerFromLLM(any(List.class), anyString())).thenReturn("Query ERP for inventory");
 
@@ -117,6 +121,7 @@ class StepTitleGeneratorUnitTest {
     // ==================== SYSTEM_TRIGGER Tests ====================
 
     @Test
+    @SuppressWarnings("unchecked")
     void testSystemTriggerTitleGenerator_ReturnsGeneratedTitle() {
         when(llmService.getAnswerFromLLM(any(List.class), anyString())).thenReturn("Trigger on schedule");
 
@@ -128,6 +133,7 @@ class StepTitleGeneratorUnitTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testSystemTriggerEventTitleGenerator_ReturnsGeneratedTitle() {
         when(llmService.getAnswerFromLLM(any(List.class), anyString())).thenReturn("Trigger on OrderReceived event");
 
@@ -141,6 +147,7 @@ class StepTitleGeneratorUnitTest {
     // ==================== MANAGE_INFORMATION Tests ====================
 
     @Test
+    @SuppressWarnings("unchecked")
     void testManageInfoTitleGenerator_ReturnsGeneratedTitle() {
         when(llmService.getAnswerFromLLM(any(List.class), anyString())).thenReturn("Set customer status");
 
@@ -152,6 +159,7 @@ class StepTitleGeneratorUnitTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testManageInfoWithAiAssistTitleGenerator_ReturnsGeneratedTitle() {
         when(llmService.getAnswerFromLLM(any(List.class), anyString())).thenReturn("Extract document information using AI");
 
@@ -163,6 +171,7 @@ class StepTitleGeneratorUnitTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testManageInfoMultipleOperationsTitleGenerator_ReturnsGeneratedTitle() {
         when(llmService.getAnswerFromLLM(any(List.class), anyString())).thenReturn("Add, Set, and Clear employee data");
 
@@ -176,6 +185,7 @@ class StepTitleGeneratorUnitTest {
     // ==================== RESPONSE_RECEIVED Tests ====================
 
     @Test
+    @SuppressWarnings("unchecked")
     void testResponseReceivedTitleGenerator_ReturnsGeneratedTitle() {
         when(llmService.getAnswerFromLLM(any(List.class), anyString())).thenReturn("Process API response");
 
@@ -187,6 +197,7 @@ class StepTitleGeneratorUnitTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testResponseReceivedWithGenericEntitiesTitleGenerator_ReturnsGeneratedTitle() {
         when(llmService.getAnswerFromLLM(any(List.class), anyString())).thenReturn("Process generic entity response");
 
@@ -200,6 +211,7 @@ class StepTitleGeneratorUnitTest {
     // ==================== MAKE_A_DECISION Tests ====================
 
     @Test
+    @SuppressWarnings("unchecked")
     void testMakeADecisionWithConditionsTitleGenerator_ReturnsGeneratedTitle() {
         when(llmService.getAnswerFromLLM(any(List.class), anyString())).thenReturn("Check if condition is met");
 
@@ -210,6 +222,7 @@ class StepTitleGeneratorUnitTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testMakeADecisionWithSwitchCaseTitleGenerator_ReturnsGeneratedTitle() {
         when(llmService.getAnswerFromLLM(any(List.class), anyString())).thenReturn("Switch on status value");
 
@@ -220,6 +233,7 @@ class StepTitleGeneratorUnitTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testMakeADecisionWithDecisionTableTitleGenerator_ReturnsGeneratedTitle() {
         when(llmService.getAnswerFromLLM(any(List.class), anyString())).thenReturn("Evaluate decision table");
 
@@ -230,6 +244,7 @@ class StepTitleGeneratorUnitTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testMakeADecisionWithDataPresentTitleGenerator_ReturnsGeneratedTitle() {
         when(llmService.getAnswerFromLLM(any(List.class), anyString())).thenReturn("Check if data is present");
 
@@ -293,6 +308,7 @@ class StepTitleGeneratorUnitTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testRepeatStepsInLoopConditionTitleGenerator_ReturnsGeneratedTitle() {
         when(llmService.getAnswerFromLLM(any(List.class), anyString())).thenReturn("count is greater than 12");
 
@@ -307,6 +323,7 @@ class StepTitleGeneratorUnitTest {
     // ==================== ASK_KRISTA_AI Tests ====================
 
     @Test
+    @SuppressWarnings("unchecked")
     void testAskKristaAiPickOneTitleGenerator_ReturnsGeneratedTitle() {
         when(llmService.getAnswerFromLLM(any(List.class), anyString())).thenReturn("Classify sentiment as Positive, Negative, or Neutral");
 
@@ -318,6 +335,7 @@ class StepTitleGeneratorUnitTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testAskKristaAiNumberTitleGenerator_ReturnsGeneratedTitle() {
         when(llmService.getAnswerFromLLM(any(List.class), anyString())).thenReturn("Predict price value");
 
@@ -329,6 +347,7 @@ class StepTitleGeneratorUnitTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testAskKristaAiAnomalyTitleGenerator_ReturnsGeneratedTitle() {
         when(llmService.getAnswerFromLLM(any(List.class), anyString())).thenReturn("Detect fraud anomalies");
 
@@ -340,6 +359,7 @@ class StepTitleGeneratorUnitTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testAskKristaAiSolveAProblemTitleGenerator_ReturnsGeneratedTitle() {
         when(llmService.getAnswerFromLLM(any(List.class), anyString())).thenReturn("Analyze customer complaint and determine response");
 
@@ -359,7 +379,7 @@ class StepTitleGeneratorUnitTest {
         ConversationDefinition conversationDef = gson.fromJson(ConstantForTest.CONVERSATION_STEP, ConversationDefinition.class);
 
         BaseStepTitleGenerator titleGenerator =
-                StepTitleGeneratorFactory.getStepTitleGenerator(step, conversationDef, optionsSettings, llmService);
+                StepTitleGeneratorFactory.getStepTitleGenerator(step, conversationDef, optionsSettings, llmService, null);
         return titleGenerator.generateStepTitle();
     }
 }

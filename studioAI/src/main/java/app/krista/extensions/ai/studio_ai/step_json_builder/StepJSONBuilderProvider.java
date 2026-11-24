@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder;
@@ -41,6 +41,8 @@ public class StepJSONBuilderProvider {
             return new LOOPStepBuilder(stepJson);
         } else if (MANAGE_INFORMATION.equalsName(stepType)) {
             return new ManageInfoStepBuilder(stepJson);
+        } else if (CALL_ANOTHER_CONVERSATION.equalsName(stepType)) {
+            return new CallAnotherConvStepBuilder(stepJson);
         }
         return null;
     }

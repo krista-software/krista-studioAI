@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder.manage_info;
@@ -30,6 +30,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static app.krista.extensions.ai.studio_ai.step_json_builder.manage_info.ManageInfoUtils.getStringValue;
 
@@ -78,6 +80,7 @@ public class InfoItemProcessor {
      * @param entityBuilder      Entity info item builder
      * @return List of processed info items
      */
+    @SuppressWarnings("unchecked")
     public List<Map<String, Object>> processInfoItems(
             List<Map<String, Object>> infoItems,
             List<AIContextVariable> contextVariables,
@@ -90,6 +93,13 @@ public class InfoItemProcessor {
         List<Map<String, Object>> processedInfoItems = new ArrayList<>();
 
         for (Map<String, Object> infoItem : infoItems) {
+            // Normalize: if LLM returned "defaultValue" instead of "fieldValue", treat it as fieldValue
+            if (infoItem.containsKey("defaultValue") && !infoItem.containsKey("fieldValue")) {
+                Object defaultValue = infoItem.remove("defaultValue");
+                infoItem.put("fieldValue", defaultValue);
+                LOGGER.info("Normalized defaultValue to fieldValue: {}", defaultValue);
+            }
+
             // CRITICAL VALIDATION: Detect and ignore dot notation with List variables
             String variableName = getStringValue(infoItem, "variableName");
             if (variableName != null && variableName.contains(".")) {
@@ -169,7 +179,7 @@ public class InfoItemProcessor {
                     }
 
                     LOGGER.info("Processing Entity field with identified entities: {}", entityInfoItem);
-                    String processedJson = processEntityInfoItem(entityInfoItem, identifiedEntities, entityBuilder, optionsSettings, contextVariables);
+                    String processedJson = processEntityInfoItem(entityInfoItem, identifiedEntities, entityBuilder, optionsSettings, contextVariables, query);
 
                     if (processedJson != null && !processedJson.isEmpty() && !processedJson.equals("{}")) {
                         try {
@@ -219,7 +229,8 @@ public class InfoItemProcessor {
             List<Map<String, String>> identifiedEntities,
             EntityInfoItemBuilder entityBuilder,
             Map<String, Object> optionsSettings,
-            List<AIContextVariable> contextVariables) {
+            List<AIContextVariable> contextVariables,
+            String query) {
 
         try {
             String operationType = getStringValue(infoItem, "operationType");
@@ -239,28 +250,32 @@ public class InfoItemProcessor {
                 return result;
             }
 
-            // For CREATE/DELETE operations: Need entityName from identifiedEntities
+            // BI-DIRECTIONAL APPROACH: For CREATE operations, get entityName from LLM response
+            // LLM in Phase 2 returns entity name, we extract metadata from optionsSettings
             String entityName = getStringValue(infoItem, ENTITY_NAME);
 
             if (entityName == null || entityName.isEmpty()) {
-                LOGGER.info("No entityName in LLM response for {} operation, extracting from identified entities", operationType);
+                LOGGER.warn("No entityName in LLM response for {} operation: {}", operationType, infoItem);
+                return "{}";
+            }
 
-                if (identifiedEntities != null && !identifiedEntities.isEmpty()) {
-                    Map<String, String> firstEntity = identifiedEntities.get(0);
-                    entityName = firstEntity.get(ENTITY_NAME);
-                    LOGGER.info("Extracted entityName from identified entities: {}", entityName);
-                }
+            // Use entityId from LLM response for precise matching when multiple entities share the same name
+            String entityId = getStringValue(infoItem, "entityId");
 
-                if (entityName == null || entityName.isEmpty()) {
-                    LOGGER.warn("No entityName found in Entity infoItem and no identified entities: {}", infoItem);
-                    return "{}";
+            // Fallback: if LLM didn't return entityId, extract it from the query string
+            // Query format: "CREATE <EntityName> entity (<entityId>) with fields: ..."
+            if ((entityId == null || entityId.isEmpty()) && query != null) {
+                entityId = extractEntityIdFromQuery(query);
+                if (entityId != null) {
+                    LOGGER.info("LLM did not return entityId, extracted from query: {}", entityId);
                 }
             }
 
-            Map<String, String> matchedEntity = EntityService.findEntityInIdentifiedList(entityName, identifiedEntities);
+            // Build matchedEntity map from optionsSettings.workspaceEntitiesMetaData
+            Map<String, String> matchedEntity = buildEntityMapFromOptionsSettings(entityName, entityId, optionsSettings);
 
             if (matchedEntity == null) {
-                LOGGER.warn("Entity '{}' not found in identified entities list - skipping this Entity infoItem.", entityName);
+                LOGGER.warn("Entity '{}' not found in workspaceEntitiesMetaData - skipping this Entity infoItem.", entityName);
                 return "{}";
             }
 
@@ -278,5 +293,111 @@ public class InfoItemProcessor {
             return "{}";
         }
     }
+
+    /**
+     * Builds entity map from optionsSettings.workspaceEntitiesMetaData by entity ID or name.
+     * Uses entityId for precise matching when available (critical for disambiguation when
+     * multiple entities share the same name across different ecosystems/domains).
+     * Falls back to name-based matching when entityId is not provided.
+     *
+     * @param entityName Entity name from LLM response
+     * @param entityId   Entity ID from LLM response (extracted from query), may be null
+     * @param optionsSettings Options settings containing workspaceEntitiesMetaData
+     * @return Map with entity metadata (entityName, catalogType, ecosystemName, domainName, etc.)
+     */
+    @SuppressWarnings("unchecked")
+    private static Map<String, String> buildEntityMapFromOptionsSettings(String entityName, String entityId, Map<String, Object> optionsSettings) {
+
+        if (entityName == null || optionsSettings == null) {
+            return null;
+        }
+
+        try {
+            List<Map<String, Object>> entities = ManageInfoUtils.extractWorkspaceEntitiesMetaData(optionsSettings);
+            if (entities == null || entities.isEmpty()) {
+                LOGGER.warn("No workspaceEntitiesMetaData found in optionsSettings");
+                return null;
+            }
+
+            // Pass 1: If entityId is available, match by entityId first (precise match)
+            if (entityId != null && !entityId.trim().isEmpty()) {
+                String trimmedEntityId = entityId.trim();
+                for (Map<String, Object> entity : entities) {
+                    String currentEntityId = (String) entity.get("entityId");
+                    if (trimmedEntityId.equals(currentEntityId)) {
+                        LOGGER.info("Found entity '{}' in workspaceEntitiesMetaData by entityId: {}", entityName, trimmedEntityId);
+                        return buildEntityMap(entity);
+                    }
+                }
+
+                LOGGER.warn("Entity with entityId '{}' not found in workspaceEntitiesMetaData, falling back to name match", trimmedEntityId);
+            }
+
+            // Pass 2: Fallback - find matching entity by name (case-insensitive, trim whitespace)
+            String trimmedEntityName = entityName.trim();
+            for (Map<String, Object> entity : entities) {
+                String currentEntityName = (String) entity.get("entityName");
+                if (currentEntityName != null && trimmedEntityName.equalsIgnoreCase(currentEntityName.trim())) {
+                    LOGGER.info("Found entity '{}' in workspaceEntitiesMetaData by name (matched '{}')", entityName, currentEntityName);
+                    return buildEntityMap(entity);
+                }
+            }
+
+            LOGGER.warn("Entity '{}' not found in workspaceEntitiesMetaData", entityName);
+            return null;
+
+        } catch (Exception e) {
+            LOGGER.error("Error building entity map from optionsSettings: {}", e.getMessage(), e);
+            return null;
+        }
+    }
+
+    /**
+     * Builds entity map with required and optional fields from workspace entity metadata.
+     */
+    private static Map<String, String> buildEntityMap(Map<String, Object> entity) {
+        Map<String, String> entityMap = new HashMap<>();
+        entityMap.put("entityName", (String) entity.get("entityName"));
+        entityMap.put("catalogType", (String) entity.get("catalogType"));
+        entityMap.put("ecosystemName", (String) entity.get("ecosystemName"));
+        entityMap.put("domainName", (String) entity.get("domainName"));
+
+        if (entity.get("entityId") != null) {
+            entityMap.put("entityId", (String) entity.get("entityId"));
+        }
+        if (entity.get("catalogId") != null) {
+            entityMap.put("catalogId", (String) entity.get("catalogId"));
+        }
+
+        return entityMap;
+    }
+
+    /**
+     * Extracts entityId from the query string as a fallback when LLM doesn't return it.
+     * Looks for pattern: "entity (localDomainEntity_...)" in the query.
+     *
+     * @param query The original query string from Phase 1
+     * @return The entityId if found, null otherwise
+     */
+    private static String extractEntityIdFromQuery(String query) {
+
+        if (query == null || query.isEmpty()) {
+            return null;
+        }
+
+        // Pattern: "entity (<entityId>)" where entityId starts with "localDomainEntity_"
+        Pattern pattern = Pattern.compile("entity\\s*\\((localDomainEntity_[a-f0-9\\-]+)\\)", Pattern.CASE_INSENSITIVE);
+        Matcher matcher = pattern.matcher(query);
+
+        if (matcher.find()) {
+            String entityId = matcher.group(1);
+            LOGGER.info("Extracted entityId from query: {}", entityId);
+            return entityId;
+        }
+
+        LOGGER.debug("No entityId found in query: {}", query);
+        return null;
+    }
+
 }
 

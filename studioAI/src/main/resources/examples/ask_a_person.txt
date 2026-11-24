@@ -1,303 +1,92 @@
 Here are some examples to guide you:
 
-
 Context variables:
-[
-{"name": "Customer", "type": "Text"},
-{"name": "Years as customer", "type": Number"},
-{"name": "Annual spend", "type": "Number"},
-{"name": "Number of devices", "type": "Number"},
-{"name": "Device type", "type": "Text"},
-{"name": "Payment history", "type": "Text"},
-{"name": "Discount value", "type": "Text"},
-{"name": "Discount decision Confidence score", "type": "Number"}
-]
-Context roles:
-["Buyer", "Seller", "Contractor"]
+[{"name":"Customer","type":"Text"},{"name":"Discount value","type":"Text"},{"name":"Discount decision Confidence score","type":"Number"}]
+Context roles: ["Buyer","Seller","Contractor"]
 Query: Ask user to confirm discount value and inform this to Buyer. Create two paths one for claiming the discount and another to cancel the order.
 Output:
-{
-"title":"Ask User to Confirm Order Discount Details to Krista Client User",
-"variables":
-[
-{ "name": "Discount value", "dataType": "Number" },
-],
-"message": "<messageTemplate>Could you please confirm the discount value? We’ve included it here for your review: <<krista variable>>Discount value<</krista variable>>. Let us know if everything looks good!</messageTemplate>
-",
-"roles"["Buyer"],
-"paths": [
-"Claim Discount",
-"Cancel Order"
-]
-}
+{"title":"Ask User to Confirm Order Discount Details","variables":[{"name":"Discount value","dataType":"Number"}],"message":"Could you please confirm the discount value? We've included it here for your review: <<krista variable>>Discount value<</krista variable>>. Let us know if everything looks good!","roles":["Buyer"],"paths":["Claim Discount","Cancel Order"]}
 
 
-Context variables:
-[]
-Context roles:
-["Author", "Editor", "Reader"]
+Context variables: []
+Context roles: ["Author","Editor","Reader"]
 Query: Ask for required details to book a flight from Reader and named as Flight Booking form
 Output:
-{
-"title":"Flight Booking Form",
-"variables":
-["name", "Date of birth", "Gender", "email", "Departure city", "Destination city", "Travel class", "Date of journey"],
-"message": "<messageTemplate>We need a bit more information to help book your flight. Let’s get you on your way!</messageTemplate>""
-,
-"roles"["Reader"],
-"paths": []
-}
+{"title":"Flight Booking Form","variables":[{"name":"Name","dataType":"Person"},{"name":"Date of birth","dataType":"Date"},{"name":"Gender","dataType":"PickOne","options":["Male","Female","Other"]},{"name":"Email","dataType":"Email"},{"name":"Departure city","dataType":"City"},{"name":"Destination city","dataType":"City"},{"name":"Travel class","dataType":"PickOne","options":["Economy","Business","First"]},{"name":"Date of journey","dataType":"Date"}],"message":"We need a bit more information to help book your flight. Let's get you on your way!","roles":["Reader"],"paths":[]}
 
 
 Context variables:
-[
-{"name": "Age", "type": "Number"},
-{"name": "Sex", "type": "Pick One", "options":["Male", "Female"]},
-{"name": "BP", "type": "Pick One", "options":["High", "Low"]},
-{"name": "Cholesterol", "type": "Pick One", "options":["High", "Low"]},
-{"name": "Sodium to Potassium ratio", "type": "Number"},
-{"name": "Prescription", "type": "Text"},
-{"name": "Prescription Confidence Score", "type": "Text"}
-]
-Context roles:
-["Patient", "Nurse", "Doctor"]
-Query: Name step as Medical Treatment Recommendation Based on Patient and Ask doctor's recommendation based on age and BP and create paths to either Change Prescription or Admit the Patient
+[{"name":"Age","type":"Number"},{"name":"BP","type":"Pick One","options":["High","Low"]},{"name":"Prescription","type":"Text"},{"name":"Prescription Confidence Score","type":"Text"}]
+Context roles: ["Patient","Nurse","Doctor"]
+Query: Ask doctor's recommendation based on age and BP. Create paths to either Change Prescription or Admit the Patient. Name step as Medical Treatment Recommendation.
 Output:
-"title": " Name step as Medical Treatment Recommendation Based on Patient",
-{ "variables":
-[
-{"name": "DoctorRecommendation", "dataType": "Text"},
-],
-"message": "<messageTemplate>Hello <<krista variable>>Active user.Name<</krista variable>>!, We have a patient aged: <<krista variable>>Age<</krista variable>> with <<krista variable>>BP<</krista variable>> blood pressure. What prescription would you recommend?</messageTemplate>",
-"roles": ["Doctor"],
-"paths": [
-"Change Prescription",
-"Admit the Patient"
-]
-}
-
+{"title":"Medical Treatment Recommendation Based on Patient","variables":[{"name":"DoctorRecommendation","dataType":"Text"}],"message":"Hello <<krista variable>>Active user.Name<</krista variable>>! We have a patient aged: <<krista variable>>Age<</krista variable>> with <<krista variable>>BP<</krista variable>> blood pressure. What prescription would you recommend?","roles":["Doctor"],"paths":["Change Prescription","Admit the Patient"]}
 
 
 Context variables:
-[
-{"name": "Age", "type": "Number"},
-{"name": "Sex", "type": "Pick One", "options":["Male", "Female"]},
-{"name": "BP", "type": "Pick One", "options":["High", "Low"]},
-{"name": "Cholesterol", "type": "Pick One", "options":["High", "Low"]},
-{"name": "Sodium to Potassium ratio", "type": "Number"},
-{"name": "Prescription", "type": "Text"},
-{"name": "Prescription Confidence Score", "type": "Text"},
-{"name": "Doctor Prescription", "type": "Text"}
-]
-Context roles:
-["Buyer", "Seller", "Contractor"]
-Query: Ask the user if he wants to order prescription from a pharmacy. Create two paths one to place the order and another to cancel it. and named a title as Medication Order Preference.
-Output:
-"title":"Medication Order Preference",
-{ "variables":
-[],
-"message": "<messageTemplate>Hi <<krista variable>>Active user.Name<</krista variable>>! Would you like us to go ahead and order the prescribed items from the pharmacy for you?</messageTemplate>",
-"roles": [],
-"paths": [
-"Place Order",
-"Cancel Order"
-]
-}
-
-
-Context variables:
-[
-{"name": "Label", "dataType": "Text"},
-{"name": "Page Number", "dataType": "Number"},
-{"name": "Page Size", "dataType": "Number"},
-{"name": "Mails", "dataType": "List"},
-{"name": "The Request type", "dataType": "Text"},
-{"name": "Description", "dataType": "Text"},
-{"name": "Email", "dataType": "Text"},
-{"name": "Text to Interpret", "dataType": "Text"},
-{"name": "Sentiment", "dataType": "Text"},
-{"name": "Label", "dataType": "Text"},
-{"name": "Emotion", "dataType": "Text"},
-{"name": "Priority", "dataType": "Text"},
-{"name": "Category", "dataType": "Text"},
-{"name": "Category Confidence Score", "dataType": "Number"}
-]
+[{"name":"Category","type":"Text"},{"name":"Category Confidence Score","type":"Number"}]
+Context roles: ["Sender","Receiver","Author","Reader"]
 Query: Inform a user that we got low confidence and ask to confirm a Category
-Context roles:
-["Sender", "Receiver", "Author", "Reader"]
 Output:
-"title":"Verify and Confirm Category Classification for Low Confidence Predictions",
-{ "variables":
-[
-{ "name": "CategoryConfirmation",
-"dataType": "Switch" },
-{"name": "AlternativeCategory", "dataType": "text"}
-],
-"message": "<messageTemplate>We noticed that our system has identified the category with a low confidence score. To ensure accuracy, could you please confirm if the following category is correct?
-
-Category: <<krista variable>>Category<</krista variable>>
-
-Confidence Score: <<krista variable>>Category Confidence Score<</krista variable>></messageTemplate>",
-"roles": [],
-"paths": [];
-}
+{"title":"Verify and Confirm Category Classification","variables":[{"name":"CategoryConfirmation","dataType":"Switch"},{"name":"AlternativeCategory","dataType":"Text"}],"message":"We noticed that our system has identified the category with a low confidence score. Could you please confirm if the following category is correct?\n\nCategory: <<krista variable>>Category<</krista variable>>\nConfidence Score: <<krista variable>>Category Confidence Score<</krista variable>>","roles":[],"paths":[]}
 
 
 Context variables:
-[
-{"name": "Input File", "dataType": File},
-{"name": "Sheet", "dataType": "Text"},
-{"name": "Data", "dataType": "List"},
-{"name": "Email", "dataType": "Text"},
-{"name": "Category", "dataType": "Text"},
-{"name": "Category Confidence Score", "dataType": "Number"}
-]
-Context roles:
-["Sender", "Receiver", "Author", "Reader"]
-Query: "inform a user that we got moderate confidence and ask to confirm a Category. Create two paths, one to Add more data and another to manually enter Category"
+[{"name":"Lowest Prediction Confidence","type":"Number"},{"name":"Subject","type":"Text"},{"name":"Body","type":"Text"}]
+Context roles: ["Sender","Receiver","Author","Reader"]
+Query: Inform user that this conversation runs in AI Collaboration Mode. Show Lowest Prediction Confidence. Ask to review predictions before creating a ticket in Salesforce. Create paths for Reviewing predictions and Proceeding.
 Output:
-"title":"Verify Suggested Category Classification",
-{ "variables": [],
-"message": "<messageTemplate>I have moderate confidence on which category I should pick. Please check the Category for me. I found <<krista variable>>Category<</krista variable>> with <<krista variable>>Category Confidence Score<</krista variable/>> score.</messageTemplate>",
-"roles": [],
-"paths": [
-"Add more data",
-"Manually enter Category"
-]
-}
+{"title":"Ask Person for Input and Review Predictions","variables":[],"message":"This Krista conversation is running in AI Collaboration Mode. The lowest prediction confidence score is <<krista variable>>Lowest Prediction Confidence<</krista variable>>. Would you like to review the predictions before creating a ticket in Salesforce?","roles":[],"paths":["Review Predictions","Proceed with creating ticket"]}
 
 
-Context variables:
-[
-{"name": "Email", "dataType": "Text"},
-{"name": "Predicted Request Form", "dataType": "Text"},
-{"name": "Predicted Request type", "dataType": "Text"},
-{"name": "Predicted Topic", "dataType": "Text"},
-{"name": "Predicted Support Request Owner", "dataType": "Text"},
-{"name": "Subject", "dataType": "Text"},
-{"name": "Body", "dataType": "Text"},
-{"name": "Lowest Prediction Confidence", "dataType": "Number"}
-]
-Context roles:
-["Sender", "Receiver", "Author", "Reader"]
-Query: "inform a user that This Krista conversation is running in AI Collaboration Mode. Tell about Lowest Prediction Confidence. And ask, Would you like to review the predictions before creating a ticket in Salesforce? Then, create paths for Reviewing predictions and Proceeding with creating the ticket."
-Output:
-{
-"title":"Ask Person for Input and Review Predictions",
-"variables":[],
-"message": "<messageTemplate>This Krista conversation is running in AI Collaboration Mode. The lowest prediction confidence score is <<krista variable>>Lowest Prediction Confidence<</krista variable>>. Would you like to review the predictions before creating a ticket in Salesforce?</messageTemplate>",
-"roles": [],
-"paths": [
-"Review Predictions",
-"Proceed with creating ticket"
-]
-}
-
-Context variables:[]
-Context roles:
-["Customer", "Service Provider", "Administrator"]
+Context variables: []
+Context roles: ["Customer","Service Provider","Administrator"]
 Query: Collect the comments from the user to assist them better.
 Output:
-{
-"title":"Share Your Comments and Feedback with Us",
-"variables":
-[{"name": "Comment", "dataType": "Paragraph"}],
-"message": "<messageTemplate>We appreciate your feedback and are here to assist you further. Could you please share your comments with us?</messageTemplate>",
-"roles": [],
-"paths": []
-}
+{"title":"Share Your Comments and Feedback with Us","variables":[{"name":"Comment","dataType":"Paragraph"}],"message":"We appreciate your feedback and are here to assist you further. Could you please share your comments with us?","roles":[],"paths":[]}
 
-Context variables:[]
-Context roles:
-["Member", "Administrator", "Support Agent"]
+
+Context variables: []
+Context roles: ["Member","Administrator","Support Agent"]
 Query: Ask order number, support case number, and any comments for assistance.
-Output:{"title":"Request Order and Support Case Details from Customer", "variables":
-[
-{"name": "Order Number", "dataType": "Text"},
-{"name": "Support Case Number", "dataType": "Text"},
-{"name": "Comments", "dataType": "Text"}
-],
-"message": "<messageTemplate>Could you please provide us with the following information to assist you better?</messageTemplate>",
-"roles": [],
-"paths": []
-}
-
-Context variables:
-[
-{"name": "Question", "type": "Text"},
-{"name": "Answer Document Name", "type": "Text"},
-{"name": "Answer", "type": "RichText"},
-{"name": "Return Reason", "type": "Text"},
-{"name": "Return Instructions", "type": "Text"},
-{"name": "Return Confidence Score", "type": "Number"}
-]
-Context roles:
-["Customer", "Support Agent", "Warehouse Staff"]
-Query:Ask the user to share their response to the question and provide a title for the Q&A document, then proceed to either continue or quit based on the response.
 Output:
-{ "title":"Collect User Response and Document Title Input",""variables":
-[
-{"name": "Document Title", "dataType": "Text"},
-{"name": "Answer", "dataType": "RichText"}
-],
-"message": "<messageTemplate>We invite you to share your desired response to <<krista variable>>Question<</krista variable>> and kindly provide a title for the generated Q&A document:</messageTemplate>",
-"roles": [],
-"paths": [
-"Continue",
-"Quit"
-]
-}
+{"title":"Request Order and Support Case Details","variables":[{"name":"Order Number","dataType":"Text"},{"name":"Support Case Number","dataType":"Text"},{"name":"Comments","dataType":"Text"}],"message":"Could you please provide us with the following information to assist you better?","roles":[],"paths":[]}
 
 
 Context variables:
-[
-{"name": "Subscriber Name", "type": "Text"},
-{"name": "Current Plan", "type": "Text"},
-{"name": "Proposed Plan", "type": "Text"},
-{"name": "Upgrade Fee", "type": "Number"},
-{"name": "Plan Upgrade Confidence Score", "type": "Number"}
-]
-Context roles:
-["Subscriber", "Account Manager", "Billing Specialist"]
-Query:Inform about the opportunity to upgrade from Current Plan to Proposed Plan. The upgrade fee is Upgrade Fee. Ask, "Would you like to proceed with the plan upgrade?" Then, create paths for proceeding with the upgrade and declining the offer.
+[{"name":"Question","type":"Text"},{"name":"Answer","type":"RichText"},{"name":"Return Confidence Score","type":"Number"}]
+Context roles: ["Customer","Support Agent","Warehouse Staff"]
+Query: Ask user to share their response to the question and provide a title for the Q&A document, then proceed to either continue or quit.
 Output:
-{ "title":"Ask User for Plan Upgrade Confirmation",""variables":
-[
-{"name": "Current Plan", "dataType": "Text"},
-{"name": "Proposed Plan", "dataType": "Text"},
-{"name": "Upgrade Fee", "dataType": "Number"}
-],
-"message": "<messageTemplate>You have an opportunity to upgrade from Current Plan to Proposed Plan. The upgrade fee is Upgrade Fee. Would you like to proceed with the plan upgrade?</messageTemplate>",
-"roles": [],
-"paths": [
-"Upgrade Plan",
-"Decline Offer"
-]
-}
+{"title":"Collect User Response and Document Title","variables":[{"name":"Document Title","dataType":"Text"},{"name":"Answer","dataType":"RichText"}],"message":"We invite you to share your desired response to <<krista variable>>Question<</krista variable>> and kindly provide a title for the generated Q&A document:","roles":[],"paths":["Continue","Quit"]}
 
 
 Context variables:
-[
-{"name": "Subscriber Name", "dataType": "Text"},
-{"name": "Current Plan", "dataType": "Text"},
-{"name": "Proposed Plan", "dataType": "Text"},
-{"name": "Upgrade Fee", "dataType": "Number"},
-{"name": "Plan Upgrade Confidence Score", "dataType": "Number"}
-]
-Context roles:
-["Subscriber", "Account Manager", "Billing Specialist"]
-Query:
-I want to ask all developers about their daily status. I want to greet them with a welcome message and ask them the following information:1)What you did the previous day2) What you plan to do today3)Anything you are blocked upon. Everything put in message
+[{"name":"Customer Name","type":"Text"},{"name":"Order Total","type":"Number"}]
+Context roles: ["Customer","Support Agent"]
+Query: Ask user for Student entity and their feedback
 Output:
-{ "title":"Collect Subscriber Details and Plan Upgrade Information", "variables":[{"name": "Previous day Plan", "dataType": "Text"},
-{"name": "Today's Plan", "dataType": "Text"},
-{"name": "Blocked upon", "dataType": "Text"}
-],
-"message": "<messageTemplate>Welcome! Please provide following details:
-1)What you did the previous day
-2) What you plan to do today
-3)Anything you are blocked upon</messageTemplate>",
-"roles": [],
-"paths": [
-]
-}
+{"title":"Collect Student Entity and Feedback","variables":[{"name":"Student","dataType":"Entity","options":{"entityName":"Student"}},{"name":"Feedback","dataType":"Paragraph"}],"message":"Please provide the student information and share your feedback with us.","roles":[],"paths":[]}
+
+
+Context variables: [{"name":"Order ID","type":"Text"}]
+Context roles: ["Sales Rep","Customer"]
+ANALYSIS SUMMARY (from Phase 1): "Definition from: Salesforce (INV_001)"
+Query: Ask Sales Rep for Customer entity
+Output:
+{"title":"Request Customer Entity Information","variables":[{"name":"Customer","dataType":"Entity","options":{"entityName":"Customer","invokerId":"INV_001"}}],"message":"Please provide the customer information.","roles":["Sales Rep"],"paths":[]}
+Note: For a PRIVATE catalog source use catalogId instead of invokerId (e.g. "catalogId":"cat_abc123"). To also store the entity to another system add storeInvokerId (e.g. "invokerId":"INV_001","storeInvokerId":"INV_002").
+
+
+Context variables: [{"name":"Customer Name","type":"Text"},{"name":"Customer Email","type":"Email"},{"name":"active user","type":"Person","scope":"env","subFields":[{"name":"Name","type":"Text"}]}]
+Context roles: ["Support Agent"]
+Query: Ask Support Agent to verify customer details. Pre-fill name with Customer Name variable and email with Customer Email variable.
+Output:
+{"title":"Verify Customer Details","variables":[{"name":"Name","dataType":"Person","defaultValue":"Customer Name","defaultValueType":"CONTEXT_VARIABLE"},{"name":"Email","dataType":"Email","defaultValue":"Customer Email","defaultValueType":"CONTEXT_VARIABLE"}],"message":"Please verify the customer information below. The details have been pre-filled from our records.","roles":["Support Agent"],"paths":[]}
+
+
+Context variables: [{"name":"Name","type":"Text"},{"name":"Department","type":"Text"}]
+Context roles: []
+Query: create field username and assign Name variable
+Output:
+{"title":"Provide Username","variables":[{"name":"username","dataType":"Text","defaultValue":"Name","defaultValueType":"CONTEXT_VARIABLE"}],"message":"Please review and confirm your username.","roles":[],"paths":[]}

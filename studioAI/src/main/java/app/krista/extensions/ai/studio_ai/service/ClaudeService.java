@@ -13,13 +13,18 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.service;
 
 import app.krista.extensions.ai.studio_ai.constants.Constants;
+import app.krista.extensions.ai.studio_ai.cost.LLMCallRecord;
+import app.krista.extensions.ai.studio_ai.cost.LLMCallType;
+import app.krista.extensions.ai.studio_ai.cost.LLMCostTracker;
+import app.krista.extensions.ai.studio_ai.dto.ConversationMessage;
 import app.krista.extensions.ai.studio_ai.utils.ImageUtils;
+import app.krista.extensions.ai.studio_ai.utils.LLMRetryHelper;
 import app.krista.extensions.ai.studio_ai.utils.LLMValidationUtils;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -47,14 +52,30 @@ public class ClaudeService {
     public static final Logger LOGGER = LoggerFactory.getLogger(ClaudeService.class);
 
     /**
+     * ThreadLocal to store current query context for token usage logging.
+     * This avoids changing method signatures while providing query context in logs.
+     */
+    private static final ThreadLocal<String> CURRENT_QUERY_CONTEXT = new ThreadLocal<>();
+
+    /**
+     * ThreadLocal to capture the wall-clock start time immediately before an HTTP call is
+     * dispatched to the Claude API.  Read by {@link #logTokenUsage} to compute call duration
+     * without altering any method signatures.
+     */
+    private static final ThreadLocal<Long> CALL_START_MS = new ThreadLocal<>();
+
+    private static final int MAX_QUERY_LOG_LENGTH = 60;
+
+    /**
      * Anthropic API version header value
      */
     private static final String ANTHROPIC_VERSION = "2023-06-01";
 
     /**
-     * Anthropic beta features header value for PDF support
+     * Anthropic beta features header value for PDF support and prompt caching.
+     * prompt-caching-2024-07-31 enables explicit cache_control blocks on system prompts.
      */
-    private static final String ANTHROPIC_BETA = "pdfs-2024-09-25";
+    private static final String ANTHROPIC_BETA = "pdfs-2024-09-25,prompt-caching-2024-07-31";
 
     /**
      * Shared HTTP client for connection pooling and resource efficiency
@@ -121,6 +142,7 @@ public class ClaudeService {
      * @throws RuntimeException if the API call fails
      */
     public String getAnswerFromClaude(String userPrompt, String systemPrompt, Double temperature, Double topK, Integer maxTokens) {
+        setQueryContext(userPrompt);
         try {
             // Use provided values or defaults
             Double finalTemperature = temperature != null ? temperature : LlmConstants.temperature;
@@ -130,12 +152,17 @@ public class ClaudeService {
             String requestBody = createCustomSettingsRequestBody(userPrompt, systemPrompt, finalTemperature, finalTopK, finalMaxTokens);
             Request request = buildRequest(requestBody);
 
-            String llmResponse;
-            try (Response response = HTTP_CLIENT.newCall(request).execute()) {
-                llmResponse = handleResponse(response);
-            }
+            String llmResponse = LLMRetryHelper.executeWithRetry(() -> {
+                CALL_START_MS.set(System.currentTimeMillis());
+                LLMCostTracker.markCallStart();
+                // Recorded before the call so a rejected request is still attributable
+                LLMCostTracker.recordAttempt("CLAUDE", DEFAULT_MODEL);
+                try (Response response = HTTP_CLIENT.newCall(request).execute()) {
+                    return handleResponse(response);
+                }
+            }, "getAnswerFromClaude");
 
-            if (llmResponse == null || llmResponse.trim().isEmpty()) {
+            if (llmResponse.trim().isEmpty()) {
                 throw new RuntimeException("Claude API returned empty response. Please check your API key and try again.");
             }
 
@@ -143,6 +170,62 @@ public class ClaudeService {
         } catch (IOException cause) {
             LOGGER.error("Claude API request failed", cause);
             throw new RuntimeException("Claude API call failed: " + cause.getMessage());
+        } finally {
+            clearQueryContext();
+        }
+    }
+
+    /**
+     * Sends a multi-turn conversation to Claude with custom settings.
+     * Uses the native conversation format that Claude API expects.
+     *
+     * @param systemPrompt the system context or instructions
+     * @param messages     list of conversation messages (user and assistant exchanges)
+     * @param temperature  controls randomness (0.0 = deterministic, 1.0 = creative), null uses default
+     * @param topK         limits vocabulary selection to top K tokens, null uses default
+     * @param maxTokens    maximum tokens in response, null uses default
+     * @return the LLM's response as a string
+     * @throws RuntimeException if the API call fails
+     */
+    public String getAnswerFromClaudeWithConversation(String systemPrompt, List<ConversationMessage> messages,
+                                                      Double temperature, Double topK, Integer maxTokens) {
+        return getAnswerFromClaudeWithConversation(systemPrompt, null, messages, temperature, topK, maxTokens);
+    }
+
+    public String getAnswerFromClaudeWithConversation(String systemPrompt, String dynamicContext,
+                                                      List<ConversationMessage> messages,
+                                                      Double temperature, Double topK, Integer maxTokens) {
+        try {
+            // Use provided values or defaults
+            Double finalTemperature = temperature != null ? temperature : LlmConstants.temperature;
+            Double finalTopK = topK != null ? topK : LlmConstants.top_k;
+            Integer finalMaxTokens = maxTokens != null ? maxTokens : DEFAULT_MAX_TOKENS;
+
+            String requestBody = createConversationRequestBody(systemPrompt, dynamicContext, messages, finalTemperature, finalTopK, finalMaxTokens);
+            Request request = buildRequest(requestBody);
+
+            LOGGER.debug("Sending {} messages to Claude", messages != null ? messages.size() : 0);
+
+            String llmResponse = LLMRetryHelper.executeWithRetry(() -> {
+                CALL_START_MS.set(System.currentTimeMillis());
+                LLMCostTracker.markCallStart();
+                // Recorded before the call so a rejected request is still attributable
+                LLMCostTracker.recordAttempt("CLAUDE", DEFAULT_MODEL);
+                try (Response response = HTTP_CLIENT.newCall(request).execute()) {
+                    return handleResponse(response);
+                }
+            }, "getAnswerFromClaudeWithConversation");
+
+            if (llmResponse.trim().isEmpty()) {
+                throw new RuntimeException("Claude API returned empty response. Please check your API key and try again.");
+            }
+
+            return llmResponse;
+        } catch (IOException cause) {
+            LOGGER.error("Claude API request failed", cause);
+            throw new RuntimeException("Claude API call failed: " + cause.getMessage());
+        } finally {
+            clearQueryContext();
         }
     }
 
@@ -221,9 +304,8 @@ public class ClaudeService {
                     throw new IOException("Rate limited: " + errorBody);
                 default:
                     LOGGER.error("Request failed: Status Code {} - {}", response.code(), errorBody);
+                    throw new IOException("Request failed with status " + response.code() + ": " + errorBody);
             }
-            LOGGER.error("Response Body: {}", errorBody);
-            return "";
         }
     }
 
@@ -263,6 +345,7 @@ public class ClaudeService {
     private String extractResponseText(String responseBody) {
         try {
             JsonNode responseJson = Constants.OBJECT_MAPPER.readTree(responseBody);
+            logTokenUsage(responseJson);
             JsonNode contentNode = responseJson.get("content");
 
             if (contentNode == null || !contentNode.isArray() || contentNode.isEmpty()) {
@@ -274,7 +357,7 @@ public class ClaudeService {
             StringBuilder textBuilder = new StringBuilder();
             for (JsonNode block : contentNode) {
                 if (block.has("type") && "text".equals(block.get("type").asText()) && block.has("text")) {
-                    if (textBuilder.length() > 0) {
+                    if (!textBuilder.isEmpty()) {
                         textBuilder.append("\n");
                     }
                     textBuilder.append(block.get("text").asText());
@@ -300,7 +383,7 @@ public class ClaudeService {
      * @return the configured HTTP request
      */
     private Request buildRequest(String requestBody) {
-        return new Request.Builder().url(DEFAULT_API_URL).addHeader("x-api-key", apiKey).addHeader("Content-Type", "application/json").addHeader("anthropic-version", ANTHROPIC_VERSION).addHeader("anthropic-beta", ANTHROPIC_BETA).post(RequestBody.create(MediaType.parse("application/json"), requestBody)).build();
+        return new Request.Builder().url(DEFAULT_API_URL).addHeader("x-api-key", apiKey).addHeader("Content-Type", "application/json").addHeader("anthropic-version", ANTHROPIC_VERSION).addHeader("anthropic-beta", ANTHROPIC_BETA).post(RequestBody.create(requestBody, MediaType.parse("application/json"))).build();
     }
 
     /**
@@ -322,7 +405,18 @@ public class ClaudeService {
         rootNode.put("max_tokens", maxTokens);
         rootNode.put("temperature", temperature);
         rootNode.put("top_k", topK.intValue());
-        rootNode.put("system", systemPrompt);
+
+        if (systemPrompt != null && !systemPrompt.isBlank()
+                && LLMCostTracker.getCurrentCallType() == LLMCallType.SOLVE_A_PROBLEM) {
+            ArrayNode systemArray = rootNode.putArray("system");
+            ObjectNode staticBlock = Constants.OBJECT_MAPPER.createObjectNode();
+            staticBlock.put("type", "text");
+            staticBlock.put("text", systemPrompt);
+            staticBlock.putObject("cache_control").put("type", "ephemeral");
+            systemArray.add(staticBlock);
+        } else {
+            rootNode.put("system", systemPrompt != null ? systemPrompt : "");
+        }
 
         // Create messages array with user prompt
         ArrayNode messagesArray = rootNode.putArray("messages");
@@ -340,6 +434,67 @@ public class ClaudeService {
     }
 
     /**
+     * Creates a JSON request body for Claude API with multi-turn conversation.
+     * Includes model, max_tokens, temperature, top_k, system prompt, and conversation messages.
+     *
+     * @param systemPrompt the system context or instructions
+     * @param messages     list of conversation messages (user and assistant exchanges)
+     * @param temperature  controls randomness (0.0 = deterministic, 1.0 = creative)
+     * @param topK         limits vocabulary selection to top K tokens
+     * @param maxTokens    maximum tokens in response
+     * @return the JSON request body as a string
+     * @throws RuntimeException if JSON serialization fails
+     */
+    private String createConversationRequestBody(String systemPrompt, String dynamicContext,
+                                                 List<ConversationMessage> messages,
+                                                 Double temperature, Double topK, Integer maxTokens) {
+        ObjectNode rootNode = Constants.OBJECT_MAPPER.createObjectNode();
+        rootNode.put("model", DEFAULT_MODEL);
+        rootNode.put("max_tokens", maxTokens);
+        rootNode.put("temperature", temperature);
+        rootNode.put("top_k", topK.intValue());
+
+        // System prompt as array: static block (cached) + optional dynamic block (not cached)
+        if (systemPrompt != null && !systemPrompt.isBlank()) {
+            ArrayNode systemArray = rootNode.putArray("system");
+
+            // Block 1: Static instructions (cached across conversation turns)
+            ObjectNode staticBlock = Constants.OBJECT_MAPPER.createObjectNode();
+            staticBlock.put("type", "text");
+            staticBlock.put("text", systemPrompt);
+            ObjectNode cacheControl = staticBlock.putObject("cache_control");
+            cacheControl.put("type", "ephemeral");
+            systemArray.add(staticBlock);
+
+            // Block 2: Dynamic context (entities, requests) - NOT cached, changes between turns
+            if (dynamicContext != null && !dynamicContext.isBlank()) {
+                ObjectNode dynamicBlock = Constants.OBJECT_MAPPER.createObjectNode();
+                dynamicBlock.put("type", "text");
+                dynamicBlock.put("text", dynamicContext);
+                systemArray.add(dynamicBlock);
+            }
+        }
+
+        // Create messages array from conversation messages
+        ArrayNode messagesArray = rootNode.putArray("messages");
+        if (messages != null && !messages.isEmpty()) {
+            for (ConversationMessage msg : messages) {
+                ObjectNode messageObject = Constants.OBJECT_MAPPER.createObjectNode();
+                messageObject.put("role", msg.getRole());
+                messageObject.put("content", msg.getContent() != null ? msg.getContent() : "");
+                messagesArray.add(messageObject);
+            }
+        }
+
+        try {
+            return Constants.OBJECT_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(rootNode);
+        } catch (JsonProcessingException cause) {
+            LOGGER.error("Failed to create conversation request body: {}", cause.getMessage());
+            throw new RuntimeException("Failed to create conversation request body", cause);
+        }
+    }
+
+    /**
      * Queries Claude API with images and text.
      * Constructs a multi-modal request with images, context, and a question.
      *
@@ -353,63 +508,72 @@ public class ClaudeService {
      * @throws RuntimeException if the API call fails
      */
     public String queryWithImages(List<Map<String, Object>> base64Images, String question, String context, Double temperature, Double topK, Double maxTokens) {
-        ObjectNode rootNode = Constants.OBJECT_MAPPER.createObjectNode();
-        rootNode.put("model", DEFAULT_MODEL);
-        rootNode.put("max_tokens", DEFAULT_MAX_TOKENS);
-
-        // Set max_tokens - use provided value or default
-        int maxTokensValue = (maxTokens != null && maxTokens > 0) ? maxTokens.intValue() : DEFAULT_MAX_TOKENS;
-        LOGGER.info("Setting max_tokens to {}", maxTokensValue);
-        rootNode.put("max_tokens", maxTokensValue);
-
-        // Set temperature if provided (Claude accepts 0.0 to 1.0)
-        if (temperature != null && temperature >= 0.0 && temperature <= 1.0) {
-            LOGGER.info("Setting temperature to {}", temperature);
-            rootNode.put("temperature", temperature);
-        }
-
-        // Set top_k if provided (Claude accepts positive integers)
-        if (topK != null && topK > 0) {
-            LOGGER.info("Setting top_k to {}", topK);
-            rootNode.put("top_k", topK.intValue());
-        }
-
-        ArrayNode messagesArray = rootNode.putArray("messages");
-        ObjectNode userMessage = Constants.OBJECT_MAPPER.createObjectNode();
-        userMessage.put("role", "user");
-        ArrayNode contentArray = userMessage.putArray("content");
-
-        // Add context if present
-        if (context != null && !context.isBlank()) {
-            contentArray.add(createTextNode("Context:\n" + context.trim()));
-        }
-
-        //  Add each image
-        int index = 1;
-        for (Map<String, Object> imageEntry : base64Images) {
-            String fileName = (String) imageEntry.get("File Name");
-            String base64 = (String) imageEntry.get("Base 64 Encoded Image String");
-
-            contentArray.add(createTextNode("Image " + index + ": " + fileName));
-            contentArray.add(createImageNode(base64));
-
-            index++;
-        }
-
-        // Add user question
-        contentArray.add(createTextNode(question));
-        messagesArray.add(userMessage);
-
+        setQueryContext(question);
         try {
+            ObjectNode rootNode = Constants.OBJECT_MAPPER.createObjectNode();
+            rootNode.put("model", DEFAULT_MODEL);
+            rootNode.put("max_tokens", DEFAULT_MAX_TOKENS);
+
+            // Set max_tokens - use provided value or default
+            int maxTokensValue = (maxTokens != null && maxTokens > 0) ? maxTokens.intValue() : DEFAULT_MAX_TOKENS;
+            LOGGER.info("Setting max_tokens to {}", maxTokensValue);
+            rootNode.put("max_tokens", maxTokensValue);
+
+            // Set temperature if provided (Claude accepts 0.0 to 1.0)
+            if (temperature != null && temperature >= 0.0 && temperature <= 1.0) {
+                LOGGER.info("Setting temperature to {}", temperature);
+                rootNode.put("temperature", temperature);
+            }
+
+            // Set top_k if provided (Claude accepts positive integers)
+            if (topK != null && topK > 0) {
+                LOGGER.info("Setting top_k to {}", topK);
+                rootNode.put("top_k", topK.intValue());
+            }
+
+            ArrayNode messagesArray = rootNode.putArray("messages");
+            ObjectNode userMessage = Constants.OBJECT_MAPPER.createObjectNode();
+            userMessage.put("role", "user");
+            ArrayNode contentArray = userMessage.putArray("content");
+
+            // Add context if present
+            if (context != null && !context.isBlank()) {
+                contentArray.add(createTextNode("Context:\n" + context.trim()));
+            }
+
+            //  Add each image
+            int index = 1;
+            for (Map<String, Object> imageEntry : base64Images) {
+                String fileName = (String) imageEntry.get("File Name");
+                String base64 = (String) imageEntry.get("Base 64 Encoded Image String");
+
+                contentArray.add(createTextNode("Image " + index + ": " + fileName));
+                contentArray.add(createImageNode(base64));
+
+                index++;
+            }
+
+            // Add user question
+            contentArray.add(createTextNode(question));
+            messagesArray.add(userMessage);
+
             String requestBody = Constants.OBJECT_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(rootNode);
             Request request = buildRequest(requestBody);
 
-            try (Response response = HTTP_CLIENT.newCall(request).execute()) {
-                return handleResponse(response);
-            }
+            return LLMRetryHelper.executeWithRetry(() -> {
+                CALL_START_MS.set(System.currentTimeMillis());
+                LLMCostTracker.markCallStart();
+                // Recorded before the call so a rejected request is still attributable
+                LLMCostTracker.recordAttempt("CLAUDE", DEFAULT_MODEL);
+                try (Response response = HTTP_CLIENT.newCall(request).execute()) {
+                    return handleResponse(response);
+                }
+            }, "queryWithImages");
         } catch (Exception cause) {
             LOGGER.error("Failed to query Claude with images", cause);
             throw new RuntimeException("Failed to query Claude with images: " + cause.getMessage());
+        } finally {
+            clearQueryContext();
         }
     }
 
@@ -491,5 +655,96 @@ public class ClaudeService {
     private String getClaudeCompatibleMimeType(String base64Data) {
         String detected = detectMimeType(base64Data);
         return isSupportedByClaudeAPI(detected) ? detected : "image/jpeg";
+    }
+
+    /**
+     * Logs token usage from Claude API response and records the call with {@link LLMCostTracker}.
+     * Safely handles null or missing usage data to prevent any disruption to existing functionality.
+     *
+     * @param responseJson the parsed JSON response from Claude API
+     */
+    private void logTokenUsage(JsonNode responseJson) {
+        try {
+            JsonNode usageNode = responseJson.get("usage");
+            if (usageNode != null) {
+                Integer inputTokens = usageNode.has("input_tokens") ? usageNode.get("input_tokens").asInt() : null;
+                Integer outputTokens = usageNode.has("output_tokens") ? usageNode.get("output_tokens").asInt() : null;
+                Integer totalTokens = (inputTokens != null && outputTokens != null) ? inputTokens + outputTokens : null;
+                Integer cacheCreationTokens = usageNode.has("cache_creation_input_tokens") ? usageNode.get("cache_creation_input_tokens").asInt() : null;
+                Integer cacheReadTokens = usageNode.has("cache_read_input_tokens") ? usageNode.get("cache_read_input_tokens").asInt() : null;
+                String queryPreview = getQueryPreview();
+                LOGGER.info("[CLAUDE] Query: \"{}\" | Input: {}, Output: {}, Total: {}, Cache Write: {}, Cache Read: {}",
+                        queryPreview, inputTokens, outputTokens, totalTokens, cacheCreationTokens, cacheReadTokens);
+
+                // Compute call duration from thread-local start time
+                long durationMs = 0L;
+                Long callStart = CALL_START_MS.get();
+                if (callStart != null) {
+                    durationMs = System.currentTimeMillis() - callStart;
+                    CALL_START_MS.remove();
+                }
+
+                LLMCostTracker.recordCall(new LLMCallRecord(
+                        LLMCostTracker.getCurrentCallType(),
+                        "CLAUDE",
+                        DEFAULT_MODEL,
+                        inputTokens != null ? inputTokens : 0,
+                        outputTokens != null ? outputTokens : 0,
+                        cacheCreationTokens != null ? cacheCreationTokens : 0,
+                        cacheReadTokens != null ? cacheReadTokens : 0,
+                        durationMs,
+                        System.currentTimeMillis(),
+                        LLMCostTracker.getCurrentStepType(),
+                        LLMCostTracker.getAndIncrementCallIndex()
+                ));
+            }
+        } catch (Exception e) {
+            LOGGER.debug("Could not log Claude token usage: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * Sets the current query context for token usage logging.
+     *
+     * @param query the user query to store
+     */
+    private void setQueryContext(String query) {
+        try {
+            CURRENT_QUERY_CONTEXT.set(query);
+        } catch (Exception e) {
+            LOGGER.debug("Could not set query context: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * Clears the current query context after use.
+     */
+    private void clearQueryContext() {
+        try {
+            CURRENT_QUERY_CONTEXT.remove();
+        } catch (Exception e) {
+            LOGGER.debug("Could not clear query context: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * Gets a truncated preview of the current query for logging.
+     *
+     * @return truncated query string or "N/A" if not available
+     */
+    private String getQueryPreview() {
+        try {
+            String query = CURRENT_QUERY_CONTEXT.get();
+            if (query == null || query.isBlank()) {
+                return "N/A";
+            }
+            String cleaned = query.replaceAll("[\\r\\n]+", " ").trim();
+            if (cleaned.length() <= MAX_QUERY_LOG_LENGTH) {
+                return cleaned;
+            }
+            return cleaned.substring(0, MAX_QUERY_LOG_LENGTH) + "...";
+        } catch (Exception e) {
+            return "N/A";
+        }
     }
 }

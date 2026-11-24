@@ -13,25 +13,53 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.service;
 
+import com.google.gson.annotations.SerializedName;
+
 /**
  * DTO for OpenAI Image Generation API response metadata.
  * Contains information about a single generated image.
+ *
+ * <p>The OpenAI image-generation API returns one of two payload shapes per item depending on
+ * the model and {@code response_format}:</p>
+ * <ul>
+ *   <li>{@code "url": "https://..."} — DALL-E models and gpt-image-* when {@code response_format=url}</li>
+ *   <li>{@code "b64_json": "<base64>"} — gpt-image-* family (always for the GPT image models,
+ *       which do not support {@code response_format=url} despite what some docs suggest)</li>
+ * </ul>
+ *
+ * <p>Both fields are deserialised so callers can handle whichever shape the active model
+ * actually emits.</p>
  */
 public class ImageMetaData {
+
     private String url;
 
+    @SerializedName("b64_json")
+    private String b64Json;
+
     public String getUrl() {
+
         return url;
     }
 
     public void setUrl(String url) {
+
         this.url = url;
     }
 
+    public String getB64Json() {
+
+        return b64Json;
+    }
+
+    public void setB64Json(String b64Json) {
+
+        this.b64Json = b64Json;
+    }
 }
 

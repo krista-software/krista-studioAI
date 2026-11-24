@@ -165,8 +165,7 @@ This is ideal for complex step generation that may take longer to complete, prev
 {
   "result": "SUCCESS",
   "outputs": {
-    "Status": "PENDING",
-    "Generated result": "{original step JSON}"
+    "Status": "PENDING"
   }
 }
 ```
@@ -195,8 +194,8 @@ This is ideal for complex step generation that may take longer to complete, prev
 
 ## Limitations
 
-- **No Job Expiration**: Jobs do not automatically expire (manual cleanup may be needed)
-- **No Progress Updates**: Job status is binary (PENDING, COMPLETE, or FAILED) with no progress percentage
+- **Job Expiration**: Jobs expire after 7 days
+- **No Progress Updates**: No percentage-based progress tracking
 - **Single Retrieval**: Completed/failed jobs are deleted after first retrieval
 - **No Job Cancellation**: Once created, jobs cannot be cancelled
 - **Thread Pool Size**: Limited to 10 concurrent jobs (configured in ExecutorService)
@@ -205,7 +204,7 @@ This is ideal for complex step generation that may take longer to complete, prev
 ## Best Practices
 
 1. **Poll Responsibly**: Don't poll too frequently; wait 2-5 seconds between polls
-2. **Handle All Statuses**: Implement logic for PENDING, COMPLETE, and FAILED statuses
+2. **Handle All Statuses**: Implement logic for PENDING, AWAITING_INPUT, COMPLETE, and FAILED statuses
 3. **Store Job IDs**: Save Job IDs for later retrieval, especially for long-running operations
 4. **Timeout Logic**: Implement client-side timeout if job doesn't complete within expected time
 5. **Error Handling**: Always check job status and handle FAILED status appropriately
@@ -223,8 +222,9 @@ This is ideal for complex step generation that may take longer to complete, prev
 ## Related Catalog Requests
 
 - [Get Job Result](pages/GetJobResult.md) - Retrieve results from this job
+- [Submit Answer to LLM Question](pages/SubmitAnswerToLLMQuestion.md) - Respond to AI questions during generation
 - [Generate Step JSON](pages/GenerateStepJSON.md) - Synchronous version of this request
-- [Generate Step Title](pages/GenerateStepTitle.md) - Generate titles for existing steps
+- [Generate Step Info](pages/GenerateStepInfo.md) - Generate titles and descriptions for existing steps
 
 ## Technical Implementation
 
@@ -236,9 +236,10 @@ This is ideal for complex step generation that may take longer to complete, prev
 ### Key Components
 1. **ExecutorService**: Thread pool with 10 threads for concurrent job execution
 2. **AsyncDbService**: Manages job storage and retrieval using KeyValueStore
-3. **AIAsyncJob**: Data structure containing job status and result
+3. **AIAsyncJob**: Data structure containing job status, result, conversation history, and phase tracking
 4. **ThreadLocalProxy**: Preserves thread-local context across async boundaries
 5. **StepJSONService**: Performs actual step generation
+6. **BiDirectionalStepGenerationHandler**: Manages the two-phase analysis and generation flow with user interaction
 
 ### Processing Flow
 1. Validate Text-Centric LLM is configured
@@ -250,15 +251,22 @@ This is ideal for complex step generation that may take longer to complete, prev
 7. Return Job ID immediately
 8. **Async Execution**:
    - Preserve thread-local context
-   - Generate step JSON using StepJSONService
+   - Generate step JSON using StepJSONService (bi-directional: Analysis phase validates requirements, then Generation phase produces final JSON)
    - Update job status to COMPLETE with generated JSON
    - On error, update job status to FAILED with original JSON
    - Restore thread-local context
 
 ### Job Status Lifecycle
 ```
-PENDING → COMPLETE (success)
+PENDING → AWAITING_INPUT (AI needs clarification or confirmation)
+        → COMPLETE (success, no questions needed)
         → FAILED (error during generation)
+
+AWAITING_INPUT → PENDING (after answer submitted via Submit Answer to LLM Question)
+
+PENDING (after answer) → AWAITING_INPUT (AI asks another question)
+                        → COMPLETE (generation finished)
+                        → FAILED (error)
 ```
 
 ## Troubleshooting

@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.prompts;
@@ -21,4 +21,13 @@ package app.krista.extensions.ai.studio_ai.prompts;
 public interface PromptBuilder {
 
     String build();
+
+    /**
+     * Returns dynamic context data (entities, requests) that changes between conversation turns.
+     * This is placed in a separate system block WITHOUT cache_control, so the static prompt
+     * (from build()) can be cached across turns.
+     *
+     * @return dynamic context string, or null if no dynamic context
+     */
+    default String getDynamicContext() { return null; }
 }

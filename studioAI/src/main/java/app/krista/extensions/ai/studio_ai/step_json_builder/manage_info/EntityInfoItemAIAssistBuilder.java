@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder.manage_info;
@@ -26,7 +26,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -62,6 +61,10 @@ public class EntityInfoItemAIAssistBuilder {
     private static final Logger LOGGER = LoggerFactory.getLogger(EntityInfoItemAIAssistBuilder.class);
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
+    private EntityInfoItemAIAssistBuilder() {
+        // Utility class - prevent instantiation
+    }
+
     /**
      * Enriches an Entity field object with complete entity metadata.
      *
@@ -79,13 +82,20 @@ public class EntityInfoItemAIAssistBuilder {
      * @param entityName         The entity name from LLM response
      * @param identifiedEntities List of identified entities with metadata
      * @param optionsSettings    The optionsSettings Map containing entity metadata (not used currently, metadata comes from identifiedEntities)
+     * @param llmInvokerId       InvokerId from LLM response (definition source) - takes priority over identifiedEntity
+     * @param llmCatalogId       CatalogId from LLM response (definition source) - takes priority over identifiedEntity
+     * @param llmStoreInvokerId  StoreInvokerId from LLM response (store source) - takes priority over identifiedEntity
      */
     public static void enrichEntityField(
             ObjectNode field,
             String entityName,
             List<Map<String, String>> identifiedEntities,
-            Map<String, Object> optionsSettings) {
+            Map<String, Object> optionsSettings,
+            String llmInvokerId,
+            String llmCatalogId,
+            String llmStoreInvokerId) {
         LOGGER.info("Enriching Entity field with metadata for entity: {}", entityName);
+        LOGGER.info("LLM provided - invokerId: {}, catalogId: {}, storeInvokerId: {}", llmInvokerId, llmCatalogId, llmStoreInvokerId);
 
         try {
             // Find basic entity info from identified entities using EntityService common utility
@@ -95,26 +105,39 @@ public class EntityInfoItemAIAssistBuilder {
                 return;
             }
 
-            // Get invokerId (definition source) and storeInvokerId (store source) from identified entity
-            String preferredInvokerId = identifiedEntity.get(INVOKER_ID);
-            String storeInvokerId = identifiedEntity.get(STORE_INVOKER_ID);
+            String preferredInvokerId = null;
+            String preferredCatalogId = null;
+
+            if (llmInvokerId != null) {
+                preferredInvokerId = llmInvokerId;
+            } else if (llmCatalogId != null) {
+                preferredCatalogId = llmCatalogId;
+            } else {
+                preferredInvokerId = identifiedEntity.get(INVOKER_ID);
+                preferredCatalogId = identifiedEntity.get(CATALOG_ID);
+            }
+
+            String storeInvokerId = llmStoreInvokerId != null ? llmStoreInvokerId : identifiedEntity.get(STORE_INVOKER_ID);
 
             if (preferredInvokerId != null) {
                 LOGGER.info("Using LLM-identified invokerId (definition source): {} for entity: {}", preferredInvokerId, entityName);
+            } else if (preferredCatalogId != null) {
+                LOGGER.info("Using LLM-identified catalogId (definition source): {} for entity: {}", preferredCatalogId, entityName);
             }
             if (storeInvokerId != null) {
                 LOGGER.info("Using LLM-identified storeInvokerId (store source): {} for entity: {}", storeInvokerId, entityName);
             }
 
             // Extract FULL entity metadata from optionsSettings (includes entityId, registry, etc.)
-            // Pass preferredInvokerId to ensure correct definition source is used in registry
+            // Pass preferredInvokerId and preferredCatalogId to ensure correct definition source is used in registry
             Map<String, Object> fullEntityMetadata = EntityMetadataUtils.extractEntityMetadata(
                     identifiedEntity.get(ENTITY_NAME),
                     identifiedEntity.get(CATALOG_TYPE),
                     identifiedEntity.get(ECOSYSTEM_NAME),
                     identifiedEntity.get(DOMAIN_NAME),
                     optionsSettings,
-                    preferredInvokerId  // Pass the LLM-identified invokerId (definition source)
+                    preferredInvokerId,  // Pass the LLM-identified invokerId (definition source)
+                    preferredCatalogId   // Pass the LLM-identified catalogId (definition source)
             );
 
             if (fullEntityMetadata == null) {
@@ -142,7 +165,7 @@ public class EntityInfoItemAIAssistBuilder {
             LOGGER.error("Error enriching Entity field: {}", e.getMessage(), e);
         }
     }
-    
+
     /**
      * Adds Entity structure to inputVariablesTypeMap for Update operations.
      *
@@ -185,27 +208,9 @@ public class EntityInfoItemAIAssistBuilder {
 
             // Add metaData with entityTypeDomain
             ObjectNode metaDataNode = entityNode.putObject("metaData");
-            ObjectNode entityTypeDomainNode = metaDataNode.putObject(ENTITY_TYPE_DOMAIN);
 
-            // Add entityId, entityName, and registry
-            entityTypeDomainNode.put(ENTITY_ID, (String) entityMetadata.get(ENTITY_ID));
-            entityTypeDomainNode.put(ENTITY_NAME, (String) entityMetadata.get(ENTITY_NAME));
-
-            // Build registry
-            @SuppressWarnings("unchecked")
-            Map<String, String> registry = (Map<String, String>) entityMetadata.get(REGISTRY);
-            if (registry != null) {
-                ObjectNode registryNode = entityTypeDomainNode.putObject(REGISTRY);
-                registryNode.put(ECOSYSTEM_ID, registry.get(ECOSYSTEM_ID));
-                registryNode.put(DOMAIN_ID, registry.get(DOMAIN_ID));
-
-                // Use invokerId for workspace entities, catalogId for catalog entities
-                if (registry.containsKey(INVOKER_ID)) {
-                    registryNode.put(INVOKER_ID, registry.get(INVOKER_ID));
-                } else if (registry.containsKey(CATALOG_ID)) {
-                    registryNode.put(CATALOG_ID, registry.get(CATALOG_ID));
-                }
-            }
+            // Build entityTypeDomain and registry using utility method
+            ManageInfoUtils.buildEntityTypeDomainAndRegistry(metaDataNode, entityMetadata, false);
 
             LOGGER.info("Successfully built Entity inputVariablesTypeMap entry with metaData");
             return entityNode;
@@ -300,47 +305,32 @@ public class EntityInfoItemAIAssistBuilder {
      * @param entityMetadata The entity metadata containing entityId, entityName, registry, and optionally storeInvokerId
      */
     public static void buildEntityAttributes(ObjectNode attributes, Map<String, Object> entityMetadata) {
+        buildEntityAttributes(attributes, entityMetadata, true);
+    }
+
+    /**
+     * Builds Entity attributes with control over invokerId null behavior.
+     *
+     * @param attributes       The attributes ObjectNode to populate
+     * @param entityMetadata   The entity metadata
+     * @param addNullInvokerId If true, adds invokerId:null when storeInvokerId is absent (for entity creation).
+     *                         If false, omits invokerId entirely when absent (for parentMap reference entries).
+     */
+    public static void buildEntityAttributes(ObjectNode attributes, Map<String, Object> entityMetadata, boolean addNullInvokerId) {
         // Standard Entity attributes
         attributes.put(INVOKE_AS_USER, true);
         attributes.put(ALWAYS_SYNTHESIZE_IN_TEST_MODE, true);
         attributes.put("visualWidth", "M");
 
-        // Build entityTypeDomain
-        ObjectNode entityTypeDomain = attributes.putObject(ENTITY_TYPE_DOMAIN);
+        // Build entityTypeDomain and registry using utility method
+        ManageInfoUtils.buildEntityTypeDomainAndRegistry(attributes, entityMetadata, true);
 
-        String entityId = (String) entityMetadata.get(ENTITY_ID);
-        String entityName = (String) entityMetadata.get(ENTITY_NAME);
-
-        entityTypeDomain.put(ENTITY_ID, entityId);
-        entityTypeDomain.put(ENTITY_NAME, entityName);
-
-        // Build registry - check if this is from workspaceEntities (has invokerId) or entities (has catalogId)
-        @SuppressWarnings("unchecked")
-        Map<String, String> registry = (Map<String, String>) entityMetadata.get(REGISTRY);
-        if (registry != null) {
-            ObjectNode registryNode = entityTypeDomain.putObject(REGISTRY);
-            registryNode.put(ECOSYSTEM_ID, registry.get(ECOSYSTEM_ID));
-            registryNode.put(DOMAIN_ID, registry.get(DOMAIN_ID));
-
-            // registry.invokerId = DEFINITION SOURCE (which invoker defines the entity)
-            // Use invokerId for workspaceEntities, catalogId for catalog entities
-            if (registry.containsKey(INVOKER_ID)) {
-                registryNode.put(INVOKER_ID, registry.get(INVOKER_ID));
-            } else {
-                registryNode.put(CATALOG_ID, registry.get(CATALOG_ID));
+        // For entity creation, set invokerId to null if not present (instead of not setting it)
+        if (addNullInvokerId) {
+            String storeInvokerId = ManageInfoUtils.getStringValue(entityMetadata, STORE_INVOKER_ID);
+            if (storeInvokerId == null) {
+                attributes.putNull(INVOKER_ID);
             }
-        }
-
-        // Outer invokerId = STORE SOURCE (where to store the entity)
-        // ONLY set if user explicitly asked to store in a specific extension (storeInvokerId is set)
-        // By default, this is null
-        String storeInvokerId = (String) entityMetadata.get(STORE_INVOKER_ID);
-        if (storeInvokerId != null) {
-            attributes.put(INVOKER_ID, storeInvokerId);
-            LOGGER.info("Added store source invokerId: {} for entity: {}", storeInvokerId, entityName);
-        } else {
-            attributes.putNull(INVOKER_ID);
-            LOGGER.debug("No store source specified for entity: {}, outer invokerId set to null", entityName);
         }
     }
 

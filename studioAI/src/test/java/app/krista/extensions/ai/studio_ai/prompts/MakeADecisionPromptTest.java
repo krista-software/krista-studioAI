@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.prompts;
@@ -121,6 +121,7 @@ class MakeADecisionPromptTest {
             }""";
 
     @Test
+    @SuppressWarnings("unchecked")
     void testMakeADecisionPrompt() throws Exception {
         List<AIContextVariable> variables = List.of(
                 new AIContextVariable("Input File", "File", "current", Map.of(), new ArrayList<>()),
@@ -141,6 +142,7 @@ class MakeADecisionPromptTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testMakeADecisionPrompt2() throws Exception {
         List<AIContextVariable> variables = List.of(
                 new AIContextVariable("Inbound Invoice", "File", "current", Map.of(), new ArrayList<>()),
@@ -166,6 +168,7 @@ class MakeADecisionPromptTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testMakeADecisionPrompt3() throws Exception {
         List<AIContextVariable> variables = List.of(
                 new AIContextVariable("Input File", "File", "current", Map.of(), new ArrayList<>()),
@@ -188,6 +191,7 @@ class MakeADecisionPromptTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testMakeADecisionPrompt4() throws Exception {
         List<AIContextVariable> variables = List.of(
                 new AIContextVariable("Sentiment", "Text", "current", Map.of(), new ArrayList<>()),
@@ -206,6 +210,7 @@ class MakeADecisionPromptTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testMakeADecisionPrompt5() throws Exception {
         String query = "I want to take decision based on age is 30, 40 or 50";
         List<AIContextVariable> variables = List.of(
@@ -224,6 +229,7 @@ class MakeADecisionPromptTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testMakeADecisionPrompt6() throws Exception {
         List<AIContextVariable> variables = List.of(
                 new AIContextVariable("Age", "Number", "current", Map.of(), new ArrayList<>()),
@@ -355,6 +361,7 @@ class MakeADecisionPromptTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testMakeADecisionWithNumericComparison() throws Exception {
         List<AIContextVariable> variables = List.of(
                 new AIContextVariable("Temperature", "Number", "current", Map.of(), new ArrayList<>()),
@@ -373,6 +380,7 @@ class MakeADecisionPromptTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testMakeADecisionWithDateComparison() throws Exception {
         List<AIContextVariable> variables = List.of(
                 new AIContextVariable("Order Date", "Date", "current", Map.of(), new ArrayList<>()),
@@ -391,6 +399,7 @@ class MakeADecisionPromptTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testMakeADecisionWithBooleanVariable() throws Exception {
         List<AIContextVariable> variables = List.of(
                 new AIContextVariable("Is Premium User", "Boolean", "current", Map.of(), new ArrayList<>()),
@@ -409,6 +418,7 @@ class MakeADecisionPromptTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testMakeADecisionWithStringContains() throws Exception {
         List<AIContextVariable> variables = List.of(
                 new AIContextVariable("Product Name", "Text", "current", Map.of(), new ArrayList<>()),
@@ -427,6 +437,7 @@ class MakeADecisionPromptTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testMakeADecisionWithMultiplePaths() throws Exception {
         List<AIContextVariable> variables = List.of(
                 new AIContextVariable("Order Status", "Text", "current", Map.of(), new ArrayList<>()));
@@ -445,6 +456,7 @@ class MakeADecisionPromptTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testMakeADecisionWithRangeCheck() throws Exception {
         List<AIContextVariable> variables = List.of(
                 new AIContextVariable("Score", "Number", "current", Map.of(), new ArrayList<>()));
@@ -462,6 +474,7 @@ class MakeADecisionPromptTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void testMakeADecisionWithNullCheck() throws Exception {
         List<AIContextVariable> variables = List.of(
                 new AIContextVariable("Email", "Text", "current", Map.of(), new ArrayList<>()),

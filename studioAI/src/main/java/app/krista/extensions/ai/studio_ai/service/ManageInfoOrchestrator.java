@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.service;
@@ -53,12 +53,12 @@ public final class ManageInfoOrchestrator {
     /**
      * Execute the three-prompt architecture for ManageInfo
      *
-     * @param contextVariables Available context variables
-     * @param query User query
-     * @param llmService LLM service for making calls
-     * @param routerResponse Router LLM response (already obtained from StepJSONService)
+     * @param contextVariables   Available context variables
+     * @param query              User query
+     * @param llmService         LLM service for making calls
+     * @param routerResponse     Router LLM response (already obtained from StepJSONService)
      * @param identifiedEntities List of identified entities (from entity detection/identification)
-     * @param optionsSettings Options settings containing entity metadata
+     * @param optionsSettings    Options settings containing entity metadata
      * @return List of InfoItems (combined from all prompts)
      */
     public static List<Map<String, Object>> execute(
@@ -93,14 +93,15 @@ public final class ManageInfoOrchestrator {
             // Step 2: Call appropriate prompts based on router decision
             if (routerDecision.hasFieldContextOperation()) {
                 LOGGER.info("Step 2a: Calling Field Operations prompt");
-                List<Map<String, Object>> fieldInfoItems = callFieldOperations(contextVariables, query, llmService, optionsSettings);
+                List<Map<String, Object>> fieldInfoItems = callFieldOperations(
+                        contextVariables, query, llmService, optionsSettings);
                 allInfoItems.addAll(fieldInfoItems);
             }
 
             if (routerDecision.hasAIAssistOperation()) {
                 LOGGER.info("Step 2b: Calling AI Assist prompt");
                 List<Map<String, Object>> aiAssistInfoItems = callAIAssist(
-                    contextVariables, query, llmService, identifiedEntities, optionsSettings);
+                        contextVariables, query, llmService, identifiedEntities, optionsSettings);
                 allInfoItems.addAll(aiAssistInfoItems);
             }
 
@@ -114,9 +115,10 @@ public final class ManageInfoOrchestrator {
     }
 
 
-
     /**
-     * Call Field Operations prompt (uses EXISTING manage_info.txt prompt)
+     * Call Field Operations prompt (uses EXISTING manage_info.txt prompt).
+     * Note: optionsSettings should already be enriched with hasEntityReference and entityMetadataSummary
+     * by the caller (ManageInfoStepBuilder or InlineManageInfoService).
      */
     @SuppressWarnings("unchecked")
     private static List<Map<String, Object>> callFieldOperations(
@@ -127,6 +129,33 @@ public final class ManageInfoOrchestrator {
 
         try {
             // Build field operations prompt using EXISTING ManageInfoPrompt
+            // optionsSettings should already contain hasEntityReference and entityMetadataSummary if needed
+            LOGGER.info("Field Operations - optionsSettings keys: {}", optionsSettings != null ? optionsSettings.keySet() : "null");
+            if (optionsSettings != null) {
+                LOGGER.info("Field Operations - hasEntityReference: {}", optionsSettings.get("hasEntityReference"));
+                String summary = (String) optionsSettings.get("entityMetadataSummary");
+                if (summary != null) {
+                    LOGGER.info("Field Operations - entityMetadataSummary length: {} chars", summary.length());
+                    LOGGER.info("Field Operations - entityMetadataSummary preview: {}",
+                            summary.length() > 200 ? summary.substring(0, 200) + "..." : summary);
+                } else {
+                    LOGGER.warn("Field Operations - entityMetadataSummary is NULL!");
+                }
+            }
+
+
+            // Log entity metadata summary if present
+            if (optionsSettings != null) {
+                Object hasEntityRef = optionsSettings.get("hasEntityReference");
+                Object entityMetadata = optionsSettings.get("entityMetadataSummary");
+                LOGGER.info("[FIELD-OPS] hasEntityReference: {}", hasEntityRef);
+                if (entityMetadata != null) {
+                    LOGGER.info("[FIELD-OPS] Entity metadata summary present in optionsSettings:\n{}", entityMetadata);
+                } else {
+                    LOGGER.warn("[FIELD-OPS] Entity metadata summary is NULL in optionsSettings - LLM won't see entity structure!");
+                }
+            }
+
             String fieldOpsPrompt = ManageInfoPrompt.get(contextVariables, optionsSettings, query);
             LOGGER.debug("Field Operations prompt (existing manage_info.txt): {}", fieldOpsPrompt);
 
@@ -192,7 +221,7 @@ public final class ManageInfoOrchestrator {
             // Build complete InfoItems using AI Assist Builder
             for (Map<String, Object> llmInfoItem : llmInfoItems) {
                 Map<String, Object> builtInfoItem = ManageInfoAIAssistBuilder.buildInfoItem(
-                    llmInfoItem, contextVariables, identifiedEntities, optionsSettings);
+                        llmInfoItem, contextVariables, identifiedEntities, optionsSettings);
                 builtInfoItems.add(builtInfoItem);
             }
 

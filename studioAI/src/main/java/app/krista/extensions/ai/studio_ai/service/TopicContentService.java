@@ -13,12 +13,14 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.service;
 
 import app.krista.extensions.ai.studio_ai.constants.Constants;
+import app.krista.extensions.ai.studio_ai.cost.ContentGenerationContext;
+import app.krista.extensions.ai.studio_ai.cost.ContentGenerationTelemetryHelper;
 import app.krista.extensions.ai.studio_ai.topic_content.TopicContentGenerator;
 import app.krista.extensions.ai.studio_ai.utils.StepUtils;
 
@@ -28,27 +30,85 @@ import java.util.Map;
 @SuppressWarnings("unchecked")
 public class TopicContentService {
 
-
     /**
-     * Generates topic content based on the provided parameters.
+     * Generates topic content (title, description, and/or icon) and emits one
+     * telemetry event per individual generation call.
      *
-     * @param contentGenerationTypeMap A map indicating which content types to generate (title, description, icon).
-     * @param conversationsMap         A map containing conversation data.
-     * @param optionsSettings          A map containing options settings.
-     * @param llmService               The service used for interacting with the language model (LLM).
-     * @return A map containing the generated topic content (title, description, icon URL).
+     * @param contentGenerationTypeMap flags indicating which content types to generate
+     * @param conversationsMap         map containing conversation data
+     * @param optionsSettings          additional generation options
+     * @param llmService               LLM service instance
+     * @param ctx                      workspace/invoker identity for telemetry; may be {@code null}
+     * @return map with keys "Generated Title", "Generated Description", "Generated Icon URL"
      */
     public Map<String, Object> generateTopicContent(Map<String, Object> contentGenerationTypeMap,
-                                                    Map<String, Object> conversationsMap, Map<String,
-            Object> optionsSettings, LLMService llmService) {
-        TopicContentGenerator topicContentGenerator = new TopicContentGenerator((List<Map<String, Object>>) conversationsMap.get(Constants.CONVERSATIONS),
-                optionsSettings, llmService);
-        String conversationContext = topicContentGenerator.getConversationTitleDescriptionContext();
+                                                    Map<String, Object> conversationsMap,
+                                                    Map<String, Object> optionsSettings,
+                                                    LLMService llmService,
+                                                    ContentGenerationContext ctx) {
 
-        String title = (boolean) contentGenerationTypeMap.get(Constants.TITLE) ? topicContentGenerator.getTitleTopic(conversationContext) : null;
-        String description = (boolean) contentGenerationTypeMap.get(Constants.DESCRIPTION) ? topicContentGenerator.getDescriptionOfTopic(conversationContext) : null;
-        String iconUrl = (boolean) contentGenerationTypeMap.get(Constants.ICON) ? topicContentGenerator.getIconOfTopic() : null;
+        TopicContentGenerator generator = new TopicContentGenerator(
+                (List<Map<String, Object>>) conversationsMap.get(Constants.CONVERSATIONS),
+                optionsSettings, llmService);
+
+        String conversationContext = generator.getConversationTitleDescriptionContext();
+
+        String title = generateTitle(contentGenerationTypeMap, generator, conversationContext, ctx);
+        String description = generateDescription(contentGenerationTypeMap, generator, conversationContext, ctx);
+        String iconUrl = generateIcon(contentGenerationTypeMap, generator, ctx);
+
         return StepUtils.prepareResponse(title, description, iconUrl);
+    }
+
+    // ---------------------------------------------------------------------------
+    // Private per-item generators with telemetry wrappers
+    // ---------------------------------------------------------------------------
+
+    private String generateTitle(Map<String, Object> typeMap,
+                                  TopicContentGenerator generator,
+                                  String conversationContext,
+                                  ContentGenerationContext ctx) {
+
+        if (!(boolean) typeMap.get(Constants.TITLE)) {
+            return null;
+        }
+        return ContentGenerationTelemetryHelper.timed(
+                "TOPIC_TITLE",
+                ctx,
+                conversationContext.length(),
+                () -> generator.getTitleTopic(conversationContext));
+    }
+
+    private String generateDescription(Map<String, Object> typeMap,
+                                        TopicContentGenerator generator,
+                                        String conversationContext,
+                                        ContentGenerationContext ctx) {
+
+        if (!(boolean) typeMap.get(Constants.DESCRIPTION)) {
+            return null;
+        }
+        return ContentGenerationTelemetryHelper.timed(
+                "TOPIC_DESCRIPTION",
+                ctx,
+                conversationContext.length(),
+                () -> generator.getDescriptionOfTopic(conversationContext));
+    }
+
+    private String generateIcon(Map<String, Object> typeMap,
+                                 TopicContentGenerator generator,
+                                 ContentGenerationContext ctx) {
+
+        if (!(boolean) typeMap.get(Constants.ICON)) {
+            return null;
+        }
+        // Prompt length for the icon is approximated as the topic name / description chars
+        // since the exact prompt is assembled inside the generator.
+        int approxPromptLength = 250;
+        return ContentGenerationTelemetryHelper.timedIcon(
+                "TOPIC_ICON",
+                ctx,
+                approxPromptLength,
+                generator::getIconOfTopic);
     }
 }
 

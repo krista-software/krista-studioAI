@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder.manage_info;
@@ -28,7 +28,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static app.krista.extensions.ai.studio_ai.step_json_builder.manage_info.ManageInfoUtils.*;
+import static app.krista.extensions.ai.studio_ai.step_json_builder.manage_info.ManageInfoUtils.getStringValue;
+import static app.krista.extensions.ai.studio_ai.step_json_builder.manage_info.ManageInfoUtils.isComplexFieldType;
 
 /**
  * Handles nested field structure processing and reconstruction.
@@ -42,6 +43,7 @@ public class NestedFieldProcessor {
 
     private final FieldValueProcessor fieldValueProcessor;
     private final MultiFieldValueBuilder multiFieldValueBuilder;
+    private List<Map<String, Object>> fieldDefinitions; // Field definitions for looking up inner types
 
     /**
      * Creates a new NestedFieldProcessor with required dependencies.
@@ -70,10 +72,20 @@ public class NestedFieldProcessor {
      * @param fieldValues        List of field value maps from AI response
      */
     public void processFieldValuesList(ObjectNode itemSubFieldValues, List<Map<String, Object>> fieldValues) {
+        processFieldValuesList(itemSubFieldValues, fieldValues, null);
+    }
+
+    /**
+     * Process field values with field definitions for looking up inner types.
+     */
+    public void processFieldValuesList(ObjectNode itemSubFieldValues, List<Map<String, Object>> fieldValues, List<Map<String, Object>> fieldDefinitions) {
         if (fieldValues == null || fieldValues.isEmpty()) {
             LOGGER.debug("Empty or null field values list");
             return;
         }
+
+        // Store field definitions for looking up inner types of List fields
+        this.fieldDefinitions = fieldDefinitions;
 
         LOGGER.debug("Processing {} field values from List format", fieldValues.size());
 
@@ -147,7 +159,12 @@ public class NestedFieldProcessor {
         if ("List".equalsIgnoreCase(type)) {
             String stringValue = valueObj != null ? valueObj.toString() : null;
             LOGGER.debug("Processing List field '{}' with value '{}' in MultiField", fieldName, stringValue);
-            fieldValueProcessor.processListFieldValue(itemSubFieldValues, fieldName, stringValue);
+
+            // Look up the inner field type from field definitions
+            String innerFieldType = lookupInnerFieldType(fieldName);
+            LOGGER.debug("Found inner field type '{}' for List field '{}'", innerFieldType, fieldName);
+
+            fieldValueProcessor.processListFieldValue(itemSubFieldValues, fieldName, stringValue, innerFieldType);
             return;
         }
 
@@ -160,7 +177,12 @@ public class NestedFieldProcessor {
 
         // Handle regular fields (non-MultiField, non-List, non-Complex)
         String stringValue = valueObj != null ? valueObj.toString() : null;
-        fieldValueProcessor.processRegularFieldValue(itemSubFieldValues, fieldName, stringValue, type);
+        // Extract fieldValueType for CONTEXT_VARIABLE support
+        String fieldValueType = getStringValue(fieldValue, "fieldValueType");
+        if (fieldValueType == null) {
+            fieldValueType = getStringValue(fieldValue, "valueType");
+        }
+        fieldValueProcessor.processRegularFieldValue(itemSubFieldValues, fieldName, stringValue, type, fieldValueType);
     }
 
     /**
@@ -272,16 +294,22 @@ public class NestedFieldProcessor {
     }
 
     /**
-     * Process JSON string values (old format fallback): "{\"fruits\": [\"apple\", \"banana\"]}"
-     * This provides backward compatibility with the old AI response format.
+     * Process JSON string values with field definitions for type information.
+     * Used for List of Complex fields (DateTimeRange, DateRange, etc.) where we need to know field types.
+     *
+     * @param itemSubFieldValues ObjectNode to populate
+     * @param jsonValue JSON string to parse
+     * @param fieldDefinitions List of field definitions with name and fieldType (can be null for backward compatibility)
      */
-    public void processJsonStringValue(ObjectNode itemSubFieldValues, String jsonValue) {
+    @SuppressWarnings("unchecked")
+    public void processJsonStringValue(ObjectNode itemSubFieldValues, String jsonValue, List<Map<String, Object>> fieldDefinitions) {
         if (jsonValue == null || jsonValue.trim().isEmpty()) {
             LOGGER.debug("Empty or null JSON string value");
             return;
         }
 
-        LOGGER.debug("Processing JSON string value for backward compatibility: {}", jsonValue);
+        LOGGER.debug("Processing JSON string value{}: {}",
+                fieldDefinitions != null ? " with field definitions" : " (backward compatibility)", jsonValue);
 
         try {
             Map<String, Object> parsedValue = GSON.fromJson(jsonValue, Map.class);
@@ -294,7 +322,7 @@ public class NestedFieldProcessor {
 
             for (Map.Entry<String, Object> entry : parsedValue.entrySet()) {
                 try {
-                    processJsonFieldEntry(itemSubFieldValues, entry);
+                    processJsonFieldEntry(itemSubFieldValues, entry, fieldDefinitions);
                 } catch (Exception e) {
                     LOGGER.error("Error processing JSON field '{}': {}. Skipping this field.",
                             entry.getKey(), e.getMessage(), e);
@@ -308,7 +336,7 @@ public class NestedFieldProcessor {
     /**
      * Process a single JSON field entry.
      */
-    private void processJsonFieldEntry(ObjectNode itemSubFieldValues, Map.Entry<String, Object> entry) {
+    private void processJsonFieldEntry(ObjectNode itemSubFieldValues, Map.Entry<String, Object> entry, List<Map<String, Object>> fieldDefinitions) {
         String fieldName = entry.getKey();
         Object fieldValue = entry.getValue();
 
@@ -326,9 +354,57 @@ public class NestedFieldProcessor {
             fieldValueProcessor.processListFieldFromJsonArray(itemSubFieldValues, fieldName, listValue);
         } else {
             String stringValue = fieldValue != null ? fieldValue.toString() : "";
-            LOGGER.debug("Processing regular field '{}' from JSON format", fieldName);
-            fieldValueProcessor.processRegularFieldValue(itemSubFieldValues, fieldName, stringValue, "Text");
+
+            // Determine field type from field definitions if available
+            String fieldType = "Text"; // default
+            if (fieldDefinitions != null) {
+                for (Map<String, Object> fieldDef : fieldDefinitions) {
+                    String defName = getStringValue(fieldDef, "name");
+                    if (fieldName.equalsIgnoreCase(defName)) {
+                        fieldType = getStringValue(fieldDef, "fieldType");
+                        LOGGER.debug("Found field type '{}' for field '{}' from definitions", fieldType, fieldName);
+                        break;
+                    }
+                }
+            }
+
+            LOGGER.debug("Processing regular field '{}' from JSON format with type '{}'", fieldName, fieldType);
+            fieldValueProcessor.processRegularFieldValue(itemSubFieldValues, fieldName, stringValue, fieldType);
         }
+    }
+
+    /**
+     * Looks up the inner field type for a List field from field definitions.
+     * Returns null if not found or if the field is not a List.
+     */
+    @SuppressWarnings("unchecked")
+    private String lookupInnerFieldType(String fieldName) {
+        if (fieldDefinitions == null || fieldName == null) {
+            return null;
+        }
+
+        for (Map<String, Object> fieldDef : fieldDefinitions) {
+            String defName = getStringValue(fieldDef, "name");
+            if (fieldName.equalsIgnoreCase(defName)) {
+                String fieldType = getStringValue(fieldDef, "fieldType");
+                if ("List".equalsIgnoreCase(fieldType)) {
+                    // Get the innerFieldType
+                    Object innerFieldTypeObj = fieldDef.get("innerFieldType");
+                    if (innerFieldTypeObj instanceof Map) {
+                        Map<String, Object> innerFieldTypeMap = (Map<String, Object>) innerFieldTypeObj;
+                        String innerType = getStringValue(innerFieldTypeMap, "fieldType");
+                        LOGGER.debug("Found inner field type '{}' for List field '{}'", innerType, fieldName);
+                        return innerType;
+                    } else if (innerFieldTypeObj instanceof String) {
+                        LOGGER.debug("Found inner field type '{}' for List field '{}'", innerFieldTypeObj, fieldName);
+                        return (String) innerFieldTypeObj;
+                    }
+                }
+                break;
+            }
+        }
+
+        return null;
     }
 }
 

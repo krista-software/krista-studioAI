@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder.manage_info;
@@ -35,16 +35,19 @@ import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static app.krista.extensions.ai.studio_ai.constants.Constants.*;
+import static app.krista.extensions.ai.studio_ai.constants.Constants.DEFAULT_ZONE;
+import static app.krista.extensions.ai.studio_ai.constants.Constants.GSON;
 import static app.krista.extensions.ai.studio_ai.constants.KristaFieldTypeMap.KRISTA_FIELD_MAP;
 import static app.krista.extensions.ai.studio_ai.step_json_builder.MakeADecisionStepBuilder.getArgumentExpression;
 import static app.krista.extensions.ai.studio_ai.step_json_builder.MakeADecisionStepBuilder.getCategory;
-import static app.krista.extensions.ai.studio_ai.step_json_builder.manage_info.EntityFieldBuilder.*;
+import static app.krista.extensions.ai.studio_ai.step_json_builder.manage_info.EntityFieldBuilder.buildNestedParentMap;
+import static app.krista.extensions.ai.studio_ai.step_json_builder.manage_info.EntityFieldBuilder.findContextVariableByPath;
 import static app.krista.extensions.ai.studio_ai.step_json_builder.manage_info.ManageInfoUtils.*;
 
 public class ManageInfoStepBuilder implements StepJSONBuilder {
@@ -75,6 +78,34 @@ public class ManageInfoStepBuilder implements StepJSONBuilder {
     }
 
     /**
+     * Processes raw InfoItems produced by the ManageInfo orchestration into the final
+     * structure expected by preProcessingItems. This is a thin wrapper around
+     * InfoItemProcessor that allows external services (e.g., InlineManageInfoService)
+     * to reuse ManageInfoStepBuilder's processing pipeline without duplicating logic.
+     *
+     * @param infoItems           Raw info items from LLM/orchestrator
+     * @param contextVariables    Context variables
+     * @param optionsSettings     Options/settings (may include entity metadata flags/summary)
+     * @param llmService          LLM service
+     * @param query               Original query
+     * @param identifiedEntities  Identified entities metadata (if any)
+     * @param entityBuilder       Entity info item builder
+     * @return List of processed info items as Maps
+     */
+    public List<Map<String, Object>> processRawInfoItems(
+            List<Map<String, Object>> infoItems,
+            List<AIContextVariable> contextVariables,
+            Map<String, Object> optionsSettings,
+            LLMService llmService,
+            String query,
+            List<Map<String, String>> identifiedEntities,
+            EntityInfoItemBuilder entityBuilder) {
+
+        return infoItemProcessor.processInfoItems(
+                infoItems, contextVariables, optionsSettings, llmService, query, identifiedEntities, entityBuilder);
+    }
+
+    /**
      * Creates the callback implementation for ListFieldBuilder.
      * This allows ListFieldBuilder to call back to methods in this class.
      */
@@ -91,13 +122,13 @@ public class ManageInfoStepBuilder implements StepJSONBuilder {
             }
 
             @Override
-            public void buildListOfEntityActions(ObjectNode jsonNode, Map<String, Object> infoItem, List<Map<String, Object>> entitySubFields) {
-                listActionBuilder.buildListOfEntityActions(jsonNode, infoItem, entitySubFields);
+            public void buildListOfEntityActions(ObjectNode jsonNode, Map<String, Object> infoItem, List<Map<String, Object>> entitySubFields, Map<String, Object> optionsSettings) {
+                listActionBuilder.buildListOfEntityActions(jsonNode, infoItem, entitySubFields, optionsSettings);
             }
 
             @Override
-            public void buildListActions(ObjectNode jsonNode, Map<String, Object> infoItem, String innerFieldType) {
-                listActionBuilder.buildListActions(jsonNode, infoItem, innerFieldType);
+            public void buildListActions(ObjectNode jsonNode, Map<String, Object> infoItem, String innerFieldType, Map<String, Object> optionsSettings) {
+                listActionBuilder.buildListActions(jsonNode, infoItem, innerFieldType, optionsSettings);
             }
 
             @Override
@@ -144,8 +175,13 @@ public class ManageInfoStepBuilder implements StepJSONBuilder {
             }
 
             @Override
-            public void processJsonStringValue(ObjectNode itemSubFieldValues, String jsonValue) {
-                nestedFieldProcessor.processJsonStringValue(itemSubFieldValues, jsonValue);
+            public void processFieldValuesList(ObjectNode itemSubFieldValues, List<Map<String, Object>> fieldValues, List<Map<String, Object>> fieldDefinitions) {
+                nestedFieldProcessor.processFieldValuesList(itemSubFieldValues, fieldValues, fieldDefinitions);
+            }
+
+            @Override
+            public void processJsonStringValue(ObjectNode itemSubFieldValues, String jsonValue, List<Map<String, Object>> fieldDefinitions) {
+                nestedFieldProcessor.processJsonStringValue(itemSubFieldValues, jsonValue, fieldDefinitions);
             }
         };
     }
@@ -206,6 +242,11 @@ public class ManageInfoStepBuilder implements StepJSONBuilder {
             public void processRegularFieldValue(ObjectNode itemSubFieldValues, String fieldName, String value, String type) {
                 fieldValueProcessor.processRegularFieldValue(itemSubFieldValues, fieldName, value, type);
             }
+
+            @Override
+            public void processRegularFieldValue(ObjectNode itemSubFieldValues, String fieldName, String value, String type, String fieldValueType) {
+                fieldValueProcessor.processRegularFieldValue(itemSubFieldValues, fieldName, value, type, fieldValueType);
+            }
         };
     }
 
@@ -232,47 +273,56 @@ public class ManageInfoStepBuilder implements StepJSONBuilder {
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public String get(Map<String, Object> context, List<AIContextVariable> contextVariables, Map<String, Object> optionsSettings, String query, LLMService llmService, Entities registry) {
         Gson gson = new GsonBuilder()
                 .registerTypeAdapter(ConversationStep.class, new ConversationStepDeserializer())
+                .disableHtmlEscaping()
                 .create();
         ConversationStep step = gson.fromJson(stepJson, ConversationStep.class);
         try {
+            // Set timezone for date/time conversion
+            String zone = optionsSettings != null ? (String) optionsSettings.get("KristaTimeZone") : null;
+            ZoneId zoneId = zone == null ? DEFAULT_ZONE : ZoneId.of(zone);
+            LOGGER.info("[DATE-CONVERSION] Extracted timezone from optionsSettings: '{}' → ZoneId: {}", zone, zoneId);
+            fieldValueProcessor.setZoneId(zoneId);
+            LOGGER.info("[DATE-CONVERSION] Timezone configured for FieldValueProcessor: {}", zoneId);
+
             // Create EntityService for common entity operations
             EntityService entityService = new EntityService(registry);
             EntityInfoItemBuilder entityBuilder = new EntityInfoItemBuilder();
+            entityBuilder.setZoneId(zoneId);
+            LOGGER.info("[DATE-CONVERSION] Timezone configured for EntityInfoItemBuilder: {}", zoneId);
 
-            // Step 1: Detect entity reference in query
-            boolean hasEntityReference = entityService.detectEntityReference(query);
-
-            // Step 2-5: If entity detected, identify and enrich via EntityService
+            // Extract identified entities from optionsSettings.workspaceEntitiesMetaData if available
+            // This is populated by the Analysis phase in bi-directional flow
             List<Map<String, String>> identifiedEntities = new ArrayList<>();
-            if (hasEntityReference) {
-                LOGGER.info("Entity reference detected - using EntityService for identification and enrichment");
 
-                // Step 2: Extract full entity data
-                List<Map<String, Object>> fullEntityData = entityService.extractFullEntityData(optionsSettings);
-
-                // Step 3: Identify entities via LLM
-                List<Map<String, String>> llmIdentifiedEntities = entityService.identifyEntitiesInQuery(query, fullEntityData, llmService);
-
-                // Step 4: Enrich with field definitions from KSDK
-                identifiedEntities = entityService.enrichEntitiesWithDefinitions(llmIdentifiedEntities, optionsSettings);
-                LOGGER.info("EntityService enriched {} entities with field definitions", identifiedEntities.size());
-            }
-
-            // Step 5: Build entity metadata summary for LLM prompt
             Map<String, Object> effectiveOptionsSettings = optionsSettings;
             if (effectiveOptionsSettings == null) {
                 effectiveOptionsSettings = new HashMap<>();
             }
-            effectiveOptionsSettings.put(HAS_ENTITY_REFERENCE, hasEntityReference);
 
-            if (hasEntityReference && optionsSettings != null && !identifiedEntities.isEmpty()) {
-                String entityMetadataSummary = entityService.buildEntityMetadataSummary(identifiedEntities, optionsSettings);
-                if (entityMetadataSummary != null && !entityMetadataSummary.isEmpty()) {
-                    effectiveOptionsSettings.put(ENTITY_METADATA_SUMMARY, entityMetadataSummary);
+            // Check if workspaceEntitiesMetaData is available (from Analysis phase or platform)
+            Object workspaceEntitiesObj = effectiveOptionsSettings.get("workspaceEntitiesMetaData");
+            if (workspaceEntitiesObj instanceof List) {
+                List<Map<String, Object>> workspaceEntities = (List<Map<String, Object>>) workspaceEntitiesObj;
+                LOGGER.info("Found {} entities in workspaceEntitiesMetaData, converting to identifiedEntities format", workspaceEntities.size());
+
+                // Convert workspaceEntitiesMetaData to identifiedEntities format (Map<String, String>)
+                for (Map<String, Object> entity : workspaceEntities) {
+                    Map<String, String> identifiedEntity = new HashMap<>();
+                    // Copy all fields as strings
+                    for (Map.Entry<String, Object> entry : entity.entrySet()) {
+                        if (entry.getValue() != null) {
+                            identifiedEntity.put(entry.getKey(), entry.getValue().toString());
+                        }
+                    }
+                    identifiedEntities.add(identifiedEntity);
                 }
+                LOGGER.info("Converted {} entities to identifiedEntities format", identifiedEntities.size());
+            } else {
+                LOGGER.info("No workspaceEntitiesMetaData found in optionsSettings, identifiedEntities will be empty");
             }
 
             // EXISTING FUNCTIONALITY - UNCHANGED
@@ -337,183 +387,128 @@ public class ManageInfoStepBuilder implements StepJSONBuilder {
         }
 
         // Build standard fields
-        buildStandardFields(jsonNode, infoItem, fieldType);
+        InfoItemFieldBuilder.buildStandardFields(jsonNode, infoItem, fieldType, contextVariables);
 
-        // Handle the 'value' field dynamically (Map instead of String) - but not for MultiField
-        if (!fieldType.equalsIgnoreCase("MultiField")) {
-            buildValueField(jsonNode, infoItem, query, contextVariables, optionsSettings, llmService, objectMapper);
+        // Convert fieldValue to actions array for List fields when LLM returns Simple infoType
+        if (fieldType != null && fieldType.equalsIgnoreCase("List")) {
+            InfoItemFieldBuilder.convertFieldValueToActionsForList(infoItem);
+        }
+
+        // Handle the 'value' field dynamically (Map instead of String) - but not for MultiField and List
+        if (!fieldType.equalsIgnoreCase("MultiField") && !fieldType.equalsIgnoreCase("List")) {
+            InfoItemFieldBuilder.buildValueField(jsonNode, infoItem, query, contextVariables, optionsSettings, llmService, objectMapper);
         }
 
         // Handle the `field` section replacements
-        buildFieldSection(jsonNode, infoItem, fieldType, contextVariables, optionsSettings,
-                identifiedEntities != null ? identifiedEntities : new ArrayList<>());
+        FieldSectionBuilder.buildFieldSection(jsonNode, infoItem, fieldType, contextVariables, optionsSettings,
+                identifiedEntities != null ? identifiedEntities : new ArrayList<>(),
+                listFieldBuilder, multiFieldBuilder);
+
+        // Add displayLabel at root level if present in infoItem
+        String displayLabel = getStringValue(infoItem, "displayLabel");
+        if (displayLabel != null && !displayLabel.isEmpty()) {
+            jsonNode.put("displayLabel", displayLabel);
+            LOGGER.debug("Added displayLabel: {}", displayLabel);
+        }
 
         return jsonNode.toString();
     }
 
-    // isEntitySubfieldPath, findContextVariableByPath moved to EntityFieldBuilder
 
-    private void buildStandardFields(ObjectNode jsonNode, Map<String, Object> infoItem, String fieldType) {
-        // Set standard fields
-        String infoType = getStringValue(infoItem, "infoType");
-        if (infoType != null && infoType.equalsIgnoreCase("Field")) {
-            jsonNode.put("infoType", getInfoType(fieldType));
-        } else if (infoType != null && infoType.equalsIgnoreCase("Simple")) {
-            // Preserve "Simple" infoType (used for Entity subfield operations)
-            jsonNode.put("infoType", "Simple");
-        } else {
-            jsonNode.put("infoType", "Context");
-        }
 
-        jsonNode.put("operationType", StringUtils.capitalize(getStringValue(infoItem, "operationType").toLowerCase()));
+    /**
+     * Add attributes for Complex field types (DateRange, DateTimeRange, Address, Location).
+     * Tries to get attributes from entity field definition in optionsSettings, falls back to defaults.
+     */
+    private void addComplexFieldAttributes(ObjectNode attributesNode, String fieldType, String variableName,
+                                           Map<String, Object> optionsSettings) {
+        // Try to get attributes from entity field definition
+        Map<String, Object> entityFieldAttributes = getEntityFieldAttributes(variableName, optionsSettings);
 
-        String frameValue = getStringValue(infoItem, "frame");
-        if (frameValue != null && !frameValue.isEmpty()) {
-            jsonNode.put("frame", frameValue);
-        }
-
-        String variableName = getStringValue(infoItem, "variableName");
-        String operationType = getStringValue(infoItem, "operationType");
-
-        // For Update operations, set variable to current.fieldName if variableName is null
-        if ("Update".equalsIgnoreCase(operationType) && variableName == null) {
-            String fieldName = getStringValue(infoItem, "fieldName");
-            if (fieldName != null) {
-                jsonNode.put("variable", "current." + fieldName);
-            } else {
-                jsonNode.put("variable", getVariable(variableName));
+        if (entityFieldAttributes != null && !entityFieldAttributes.isEmpty()) {
+            // Use attributes from entity field definition
+            LOGGER.info("Using entity field attributes for '{}': {}", variableName, entityFieldAttributes);
+            for (Map.Entry<String, Object> entry : entityFieldAttributes.entrySet()) {
+                String key = entry.getKey();
+                Object value = entry.getValue();
+                if (value instanceof Boolean) {
+                    attributesNode.put(key, (Boolean) value);
+                } else if (value instanceof Integer) {
+                    attributesNode.put(key, (Integer) value);
+                } else if (value instanceof String) {
+                    attributesNode.put(key, (String) value);
+                }
             }
         } else {
-            jsonNode.put("variable", getVariable(variableName));
-        }
-    }
-
-    private void buildValueField(ObjectNode jsonNode, Map<String, Object> infoItem, String query, List<AIContextVariable> contextVariables, Map<String, Object> optionsSettings, LLMService llmService, ObjectMapper objectMapper) {
-        Map<String, Object> processedValueMap = ExpressionFormatUtils.processValue(
-                infoItem, query, contextVariables, optionsSettings, llmService, GSON,
-                (q, cv) -> getCategory(q, cv, llmService),
-                (cat, arg, cv, os, lm) -> getArgumentExpression(cat, arg, cv, os, lm));
-        if (processedValueMap != null && !processedValueMap.isEmpty()) {
-            jsonNode.set("value", objectMapper.convertValue(processedValueMap, JsonNode.class));
-        }
-    }
-
-    private void buildFieldSection(ObjectNode jsonNode, Map<String, Object> infoItem, String fieldType,
-                                   List<AIContextVariable> contextVariables, Map<String, Object> optionsSettings,
-                                   List<Map<String, Object>> identifiedEntities) {
-        ObjectNode fieldNode = jsonNode.putObject("field");
-        String fieldName = getStringValue(infoItem, "fieldName");
-        fieldNode.put("name", fieldName != null ? fieldName : "defaultFieldName");
-        fieldNode.put("fieldType", fieldType != null ? KRISTA_FIELD_MAP.get(fieldType) : "Text");
-
-        // Check if this is a subfield operation (variableName contains dot)
-        String variableName = getStringValue(infoItem, "variableName");
-        boolean isSubfieldOperation = false;
-        String fullVariablePath = variableName;
-
-        if (variableName != null && variableName.contains(".")) {
-            isSubfieldOperation = true;
-            LOGGER.info("Building subfield structure: variableName='{}', fieldType='{}'", variableName, fieldType);
-        } else if (variableName != null && contextVariables != null) {
-            // Auto-detect if this field is actually a subfield of an Entity/MultiField
-            // This handles cases where LLM returns just "Hobies" instead of "StudentEntity.Hobies"
-            String detectedFullPath = ContextVariableUtils.detectSubfieldFullPath(variableName, contextVariables);
-            if (detectedFullPath != null) {
-                isSubfieldOperation = true;
-                fullVariablePath = detectedFullPath;
-                LOGGER.info("Auto-detected subfield: '{}' → '{}'", variableName, fullVariablePath);
-
-                // Update the variable in jsonNode to use the full path
-                jsonNode.put("variable", "current." + fullVariablePath);
-            }
-        }
-
-        if (isSubfieldOperation) {
-            // Build field attributes from context variable
-            buildSubfieldAttributes(fieldNode, fullVariablePath, fieldName, contextVariables, optionsSettings);
-
-            // Build parentMap with nested structure
-            buildNestedParentMap(jsonNode, fullVariablePath, contextVariables, optionsSettings, identifiedEntities);
-        }
-
-        // Build field structure based on type
-        // For Complex fields (Address, Location, etc.), always build subFieldValues even for subfield operations
-        // For List fields, always build actions even for subfield operations (e.g., StudentEntity.Hobies)
-        // For other types, only build if not a subfield operation
-        if (isComplexFieldType(fieldType)) {
-            // Complex fields need subFieldValues built from innerFieldType
-            FieldValueProcessor.buildComplexField(fieldNode, jsonNode, infoItem);
-        } else if (fieldType.equalsIgnoreCase("List")) {
-            // List fields need actions array built, even when they are subfields
-            // Example: StudentEntity.Hobies (List is a subfield of Entity)
-            listFieldBuilder.buildListField(fieldNode, jsonNode, infoItem, identifiedEntities, optionsSettings, contextVariables);
-        } else if (!isSubfieldOperation) {
-            // For non-complex, non-List fields, only build structure if not a subfield operation
-            if (fieldType.equalsIgnoreCase("MultiField")) {
-                multiFieldBuilder.buildMultiField(fieldNode, jsonNode, infoItem, identifiedEntities, optionsSettings);
-            } else {
-                // Pass infoItem and fieldType to handle PickOne/PickList/Checkboxes options
-                buildStandardField(fieldNode, infoItem, fieldType);
+            // Fall back to default attributes based on field type
+            LOGGER.info("No entity field attributes found for '{}', using defaults for type '{}'", variableName, fieldType);
+            switch (fieldType) {
+                case "DateTimeRange":
+                    attributesNode.put("allowPast", true);
+                    attributesNode.put("allowFuture", true);
+                    attributesNode.put("defaultTimeSpan", 1);
+                    attributesNode.put("visualWidth", "M");
+                    break;
+                case "DateRange":
+                    attributesNode.put("allowPast", true);
+                    attributesNode.put("allowToday", true);
+                    attributesNode.put("allowFuture", true);
+                    attributesNode.put("defaultTimeSpan", 1);
+                    break;
+                case "Address", "Location":
+                    attributesNode.put("visualWidth", "M");
+                    break;
             }
         }
     }
 
     /**
-     * Build field attributes for a subfield operation.
-     * Extracts attributes from the context variable's subfield definition.
+     * Get entity field attributes from optionsSettings for a subfield.
+     * Extracts attributes from the identified entity's field definition.
      */
-    private void buildSubfieldAttributes(ObjectNode fieldNode, String variableName, String fieldName,
-                                         List<AIContextVariable> contextVariables, Map<String, Object> optionsSettings) {
-        // Find the subfield in context to get its attributes
-        AIContextVariable subfieldVar = findContextVariableByPath(variableName, contextVariables);
-
-        if (subfieldVar != null) {
-            LOGGER.info("Found subfield in context: name='{}', fieldType='{}'", subfieldVar.getName(), subfieldVar.getFieldType());
-
-            // Build attributes based on field type
-            ObjectNode attributesNode = fieldNode.putObject("attributes");
-
-            // For EntityReference subfields, add entityTypeDomain
-            if ("EntityReference".equalsIgnoreCase(subfieldVar.getFieldType()) && subfieldVar.getMetaData() != null) {
-                Map<String, Object> entityMetadata = EntityInfoItemAIAssistBuilder.extractEntityMetadataFromContext(subfieldVar);
-                if (entityMetadata != null) {
-                    EntityInfoItemAIAssistBuilder.buildEntityAttributes(attributesNode, entityMetadata);
-                }
-            } else if (isComplexFieldType(subfieldVar.getFieldType())) {
-                // For Complex fields (Address, Location, DateRange, etc.), leave attributes empty
-                // The subFieldValues will be populated separately
-                LOGGER.debug("Complex field '{}' - leaving attributes empty", subfieldVar.getFieldType());
-            } else {
-                // Add visualWidth for simple fields (Text, Number, etc.)
-                attributesNode.put("visualWidth", "S");
-
-                // For Text fields, add trim attribute
-                if ("Text".equalsIgnoreCase(subfieldVar.getFieldType())) {
-                    attributesNode.put("trim", true);
-                }
-            }
-
-            // Add field options using utility method
-            ManageInfoUtils.addFieldOptions(fieldNode);
-
-            // Add includeInSummary option for Text and Complex fields
-            if ("Text".equalsIgnoreCase(subfieldVar.getFieldType()) || isComplexFieldType(subfieldVar.getFieldType())) {
-                ObjectNode optionsNode = (ObjectNode) fieldNode.get("options");
-                ObjectNode includeInSummaryNode = optionsNode.putObject("includeInSummary");
-                includeInSummaryNode.put("fieldType", "Boolean");
-                includeInSummaryNode.put("value", false);
-            }
-        } else {
-            LOGGER.warn("Subfield not found in context: {}", variableName);
-            // Add default attributes
-            ObjectNode attributesNode = fieldNode.putObject("attributes");
-            attributesNode.put("visualWidth", "S");
-
-            // Add field options using utility method
-            ManageInfoUtils.addFieldOptions(fieldNode);
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> getEntityFieldAttributes(String variableName, Map<String, Object> optionsSettings) {
+        if (optionsSettings == null || !variableName.contains(".")) {
+            return null;
         }
-    }
 
+        // Parse variableName: "customerInfo.Date range" → entity="customerInfo", field="Date range"
+        String[] parts = variableName.split("\\.", 2);
+        if (parts.length != 2) {
+            return null;
+        }
+        String fieldName = parts[1];
+
+        // Get identified entities from optionsSettings
+        Object identifiedEntitiesObj = optionsSettings.get("identifiedEntities");
+        if (!(identifiedEntitiesObj instanceof List)) {
+            return null;
+        }
+
+        List<Map<String, Object>> identifiedEntities = (List<Map<String, Object>>) identifiedEntitiesObj;
+        for (Map<String, Object> entity : identifiedEntities) {
+            // Check if this is the right entity (match by checking if it has the field)
+            Object fieldsObj = entity.get("fields");
+            if (!(fieldsObj instanceof List)) {
+                continue;
+            }
+
+            List<Map<String, Object>> fields = (List<Map<String, Object>>) fieldsObj;
+            for (Map<String, Object> field : fields) {
+                String name = (String) field.get("name");
+                if (fieldName.equalsIgnoreCase(name)) {
+                    // Found the field! Get its attributeValues
+                    Object attributeValuesObj = field.get("attributeValues");
+                    if (attributeValuesObj instanceof Map) {
+                        LOGGER.info("Found entity field attributes for '{}': {}", variableName, attributeValuesObj);
+                        return (Map<String, Object>) attributeValuesObj;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
 
     private boolean isComplexFieldType(String fieldType) {
         return fieldType != null && (

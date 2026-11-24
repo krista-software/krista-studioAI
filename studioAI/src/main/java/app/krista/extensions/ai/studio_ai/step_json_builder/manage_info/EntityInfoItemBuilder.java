@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder.manage_info;
@@ -26,14 +26,14 @@ import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.ZoneId;
 import java.util.*;
 
 import static app.krista.extensions.ai.studio_ai.constants.Constants.*;
-import static app.krista.extensions.ai.studio_ai.constants.KristaFieldTypeMap.YIELD_MAP;
 import static app.krista.extensions.ai.studio_ai.step_json_builder.manage_info.EntityMetadataUtils.extractEntityMetadata;
-import static app.krista.extensions.ai.studio_ai.step_json_builder.manage_info.ExpressionFormatUtils.*;
 import static app.krista.extensions.ai.studio_ai.step_json_builder.manage_info.ManageInfoUtils.getStringValue;
 import static app.krista.extensions.ai.studio_ai.utils.StepUtils.findVariableInContext;
+import static app.krista.extensions.ai.studio_ai.utils.StepUtils.findVariableInNestedContext;
 import static app.krista.extensions.ai.studio_ai.utils.StepUtils.getBooleanValue;
 
 /**
@@ -45,9 +45,14 @@ public class EntityInfoItemBuilder {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(EntityInfoItemBuilder.class);
     private static final Gson GSON = new Gson();
-    private static final String RANDOM_VALUE_MARKER = "randomValue";
     private final EntitySubFieldValueBuilder subFieldValueBuilder = new EntitySubFieldValueBuilder();
 
+    /**
+     * Set the timezone for date/time parsing in entity fields.
+     */
+    public void setZoneId(ZoneId zoneId) {
+        subFieldValueBuilder.setZoneId(zoneId != null ? zoneId : DEFAULT_ZONE);
+    }
 
     /**
      * Builds a complete Entity infoItem from LLM response data.
@@ -59,6 +64,7 @@ public class EntityInfoItemBuilder {
      * @param contextVariables Context variables (for extracting entity metadata from context for Update operations)
      * @return Complete entity infoItem as JSON string, or null if error
      */
+    @SuppressWarnings("unchecked")
     public String buildEntityInfoItem(
             Map<String, Object> infoItem,
             Map<String, String> identifiedEntity,
@@ -117,7 +123,13 @@ public class EntityInfoItemBuilder {
                         if (contextVar != null) {
                             LOGGER.info("Found context variable '{}' with fieldType: {}", lookupPath, contextVar.getFieldType());
                         } else {
-                            LOGGER.warn("Context variable '{}' NOT FOUND in context", lookupPath);
+                            // Fallback: search nested subfields (e.g., entity inside MultiField)
+                            contextVar = findVariableInNestedContext(lookupPath, contextVariables);
+                            if (contextVar != null) {
+                                LOGGER.info("Found context variable '{}' as nested subfield with fieldType: {}", lookupPath, contextVar.getFieldType());
+                            } else {
+                                LOGGER.warn("Context variable '{}' NOT FOUND in context", lookupPath);
+                            }
                         }
                     }
 
@@ -158,12 +170,12 @@ public class EntityInfoItemBuilder {
             // For CREATE operations or fallback: Use identifiedEntities
             LOGGER.info("CREATE operation or fallback: Extracting entity metadata from identifiedEntities");
 
-            // Get invokerId or catalogId from identified entity (from LLM response - definition source)
-            String preferredInvokerId = identifiedEntity.get(INVOKER_ID);
-            String preferredCatalogId = identifiedEntity.get(CATALOG_ID);
+            // Get invokerId or catalogId from LLM infoItem (definition source)
+            String preferredInvokerId = getStringValue(infoItem, INVOKER_ID);
+            String preferredCatalogId = getStringValue(infoItem, CATALOG_ID);
 
-            // Get storeInvokerId from identified entity (from LLM response - store source, optional)
-            String storeInvokerId = identifiedEntity.get(STORE_INVOKER_ID);
+            // Get storeInvokerId from LLM infoItem (store source, optional)
+            String storeInvokerId = getStringValue(infoItem, STORE_INVOKER_ID);
 
             if (preferredInvokerId != null) {
                 LOGGER.info("Using LLM-identified invokerId (definition source): {} for entity: {}", preferredInvokerId, identifiedEntity.get(ENTITY_NAME));
@@ -173,6 +185,8 @@ public class EntityInfoItemBuilder {
 
             if (storeInvokerId != null) {
                 LOGGER.info("Using LLM-identified storeInvokerId (store source): {} for entity: {}", storeInvokerId, identifiedEntity.get(ENTITY_NAME));
+            } else {
+                LOGGER.info("No storeInvokerId provided by LLM for entity: {}", identifiedEntity.get(ENTITY_NAME));
             }
 
             // Check if identifiedEntity already has enriched fields (from KSDK)
@@ -215,7 +229,7 @@ public class EntityInfoItemBuilder {
                 }
 
             } else {
-                // Fallback: Extract entity metadata from optionsSettings with preferred invokerId
+                // Fallback: Extract entity metadata from optionsSettings with preferred invokerId/catalogId
                 LOGGER.info("Enriched fields not available, extracting metadata from optionsSettings");
                 entityMetadata = extractEntityMetadata(
                         identifiedEntity.get(ENTITY_NAME),
@@ -223,7 +237,8 @@ public class EntityInfoItemBuilder {
                         identifiedEntity.get(ECOSYSTEM_NAME),
                         identifiedEntity.get(DOMAIN_NAME),
                         optionsSettings,
-                        preferredInvokerId  // Pass the LLM-identified invokerId (definition source)
+                        preferredInvokerId,  // Pass the LLM-identified invokerId (definition source)
+                        preferredCatalogId   // Pass the LLM-identified catalogId (definition source)
                 );
 
                 if (entityMetadata == null) {
@@ -260,6 +275,44 @@ public class EntityInfoItemBuilder {
     private String buildEntityInfoItemFromMetadata(Map<String, Object> infoItem, Map<String, Object> entityMetadata,
                                                    String operationType, List<AIContextVariable> contextVariables, Map<String, Object> optionsSettings) {
 
+        // ========== COMPREHENSIVE ENTITY METADATA LOGGING ==========
+        LOGGER.info("========== ENTITY METADATA RECEIVED ==========");
+        LOGGER.info("Entity Name: {}", entityMetadata.get(ENTITY_NAME));
+        LOGGER.info("Entity ID: {}", entityMetadata.get(ENTITY_ID));
+        LOGGER.info("Operation Type: {}", operationType);
+
+        // Log all fields with their types and check for subfield information
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> fields = (List<Map<String, Object>>) entityMetadata.get("fields");
+        if (fields != null && !fields.isEmpty()) {
+            LOGGER.info("Entity has {} fields:", fields.size());
+            for (int i = 0; i < fields.size(); i++) {
+                Map<String, Object> field = fields.get(i);
+                String fieldName = (String) field.get(NAME);
+                String fieldType = (String) field.get(FIELD_TYPE);
+
+                LOGGER.info("  Field {}: name='{}', type='{}'", i + 1, fieldName, fieldType);
+
+                // CRITICAL: Check if subfield information is available for complex fields
+                if (isComplexFieldType(fieldType)) {
+                    LOGGER.warn("    ⚠️  COMPLEX FIELD DETECTED: {}", fieldType);
+
+                    // Check if subfield definitions are available
+                    if (field.containsKey("subFields") || field.containsKey("fields") || field.containsKey("innerFields")) {
+                        LOGGER.info("    ✅ Subfield definitions AVAILABLE: {}", field.keySet());
+                        LOGGER.info("    Subfield data: {}", field);
+                    } else {
+                        LOGGER.error("    ❌ NO SUBFIELD DEFINITIONS - LLM will have to guess subfield names!");
+                        LOGGER.error("    Available keys in field metadata: {}", field.keySet());
+                        LOGGER.error("    This will cause incorrect subfield names like 'sampleField1', 'sampleField2'");
+                    }
+                }
+            }
+        } else {
+            LOGGER.warn("⚠️  Entity has NO fields metadata!");
+        }
+        LOGGER.info("==============================================");
+
         try {
             ObjectMapper objectMapper = new ObjectMapper();
             ObjectNode jsonNode = objectMapper.createObjectNode();
@@ -277,10 +330,13 @@ public class EntityInfoItemBuilder {
                 String fieldName = getStringValue(infoItem, "fieldName");
 
                 // Use variableName if available (handles dot notation for subfields), otherwise use fieldName
+                // Resolve scope from contextVariables (e.g., "env" for env-scoped variables, "current" otherwise)
                 if (variableName != null && !variableName.isEmpty()) {
-                    jsonNode.put("variable", "current." + variableName);
+                    String scope = ManageInfoUtils.resolveScope(variableName, contextVariables);
+                    jsonNode.put("variable", scope + "." + variableName);
                 } else if (fieldName != null && !fieldName.isEmpty()) {
-                    jsonNode.put("variable", "current." + fieldName);
+                    String scope = ManageInfoUtils.resolveScope(fieldName, contextVariables);
+                    jsonNode.put("variable", scope + "." + fieldName);
                 } else {
                     jsonNode.put("variable", "current.Entity1");
                 }
@@ -309,7 +365,24 @@ public class EntityInfoItemBuilder {
             buildEntityValueField(jsonNode, infoItem);
             subFieldValueBuilder.buildSubFieldValues(jsonNode, infoItem, entityMetadata, operationType);
 
-            return jsonNode.toString();
+            String finalJson = jsonNode.toString();
+
+            // ========== FINAL STRUCTURE COMPARISON LOGGING ==========
+            LOGGER.info("========== GENERATED ENTITY STEP JSON ==========");
+            LOGGER.info("Operation: {}", operationType);
+            LOGGER.info("Entity: {}", entityMetadata.get(ENTITY_NAME));
+            try {
+                // Pretty print for easy comparison
+                ObjectMapper prettyMapper = new ObjectMapper();
+                Object jsonObject = prettyMapper.readValue(finalJson, Object.class);
+                String prettyJson = prettyMapper.writerWithDefaultPrettyPrinter().writeValueAsString(jsonObject);
+                LOGGER.info("Generated JSON Structure:\n{}", prettyJson);
+            } catch (Exception e) {
+                LOGGER.warn("Could not pretty-print JSON, showing raw: {}", finalJson);
+            }
+            LOGGER.info("================================================");
+
+            return finalJson;
 
         } catch (Exception e) {
             LOGGER.error("Error building entity infoItem from metadata: {}", e.getMessage(), e);
@@ -351,8 +424,8 @@ public class EntityInfoItemBuilder {
 
         // Determine expression and language based on fieldValueType
         if ("CONTEXT_VARIABLE".equalsIgnoreCase(fieldValueType) || "Variable".equalsIgnoreCase(fieldValueType)) {
-            // Reference to existing entity variable
-            expression = "vars.inScope(\"current\").get(\"" + fieldValue + "\")";
+            // Reference to existing entity variable - use getScopeVariable for correct scope and chained .get()
+            expression = ManageInfoUtils.getScopeVariable(fieldValue);
             language = "Variable";
             LOGGER.info("Entity value: referencing variable '{}'", fieldValue);
         } else {
@@ -399,5 +472,23 @@ public class EntityInfoItemBuilder {
         // Build options using shared method
         ObjectNode optionsNode = fieldNode.putObject("options");
         EntityInfoItemAIAssistBuilder.buildEntityOptions(optionsNode);
+    }
+
+    /**
+     * Checks if a field type is a complex field that contains subfields.
+     * Complex fields include: MultiField, Address, DateRange, DateTimeRange, etc.
+     *
+     * @param fieldType The field type to check
+     * @return true if the field type is complex and should have subfield definitions
+     */
+    private boolean isComplexFieldType(String fieldType) {
+        if (fieldType == null) return false;
+
+        String normalizedType = fieldType.toLowerCase();
+        return normalizedType.contains("multifield") ||
+               normalizedType.contains("address") ||
+               normalizedType.contains("daterange") ||
+               normalizedType.contains("datetimerange") ||
+               normalizedType.contains("timerange");
     }
 }

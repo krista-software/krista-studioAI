@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.prompts;
@@ -77,7 +77,7 @@ class ManageInfoAIAssistPromptTest {
      * Helper method to get LLM response (works with both OpenAI and Claude)
      */
     private JsonNode getLLMResponse(List<AIContextVariable> contextVariables, String query) throws Exception {
-        String systemPrompt = ManageInfoAIAssistPrompt.get(contextVariables, query,null);
+        String systemPrompt = ManageInfoAIAssistPrompt.get(contextVariables, query, null);
 
         LOGGER.info("QUERY: {}", query);
         LOGGER.info("CONTEXT VARIABLES COUNT: {}", contextVariables.size());

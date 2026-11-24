@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_title.steps;
@@ -22,16 +22,18 @@ import app.krista.extensions.ai.studio_ai.constants.Constants;
 import app.krista.extensions.ai.studio_ai.dto.ConversationDefinition;
 import app.krista.extensions.ai.studio_ai.dto.ConversationStep;
 import app.krista.extensions.ai.studio_ai.service.LLMService;
+import app.krista.extensions.ai.studio_ai.step_title.InlineManageInfoDetector;
 import com.google.gson.JsonObject;
 
+import java.util.List;
 import java.util.Map;
 
 public class CallAnotherConversationTitleGenerator extends BaseStepTitleGenerator {
 
     public CallAnotherConversationTitleGenerator(ConversationStep conversationStep,
                                                  ConversationDefinition conversationDefinition,
-                                                 Map<String, Object> options, LLMService llmService) {
-        super(conversationStep, conversationDefinition, options, llmService);
+                                                 Map<String, Object> options, LLMService llmService, String pathFilter) {
+        super(conversationStep, conversationDefinition, options, llmService, pathFilter);
     }
 
     @Override
@@ -55,7 +57,7 @@ public class CallAnotherConversationTitleGenerator extends BaseStepTitleGenerato
      */
     private void addAttribute(JsonObject jsonObject, String attributeName) {
         if (hasAttribute(attributeName)) {
-            jsonObject.addProperty(attributeName, (String) getAttributeValue(attributeName));
+            jsonObject.addProperty(attributeName, getStringAttribute(attributeName));
         }
     }
 
@@ -65,6 +67,49 @@ public class CallAnotherConversationTitleGenerator extends BaseStepTitleGenerato
      * @return The conversation name prefixed with "Call Another Conversation: ", or an empty string if the attribute does not exist.
      */
     private String getConversationName() {
-        return hasAttribute(Constants.CONVERSATION_NAME) ? "Call Another Conversation: " + getAttributeValue(Constants.CONVERSATION_NAME) : "";
+        return hasAttribute(Constants.CONVERSATION_NAME) ? "Call Another Conversation: " + extractStringFromObject(getAttributeValue(Constants.CONVERSATION_NAME)) : "";
+    }
+
+    @Override
+    public String generateStepDescription() {
+        return getResponseFromLLMForDescription();
+    }
+
+    /**
+     * Extracts structured description information for Call Another Conversation step.
+     * Includes conversation name, channel (separate/inline), and inline manage info.
+     *
+     * @return Structured data string for LLM prompt
+     */
+    @Override
+    protected String extractDescriptionInformation() {
+        StringBuilder info = new StringBuilder();
+        info.append("Step Type: Call Another Conversation\n");
+
+        String title = getTitle();
+        if (!title.isEmpty()) {
+            info.append("Title: ").append(title).append("\n");
+        }
+
+        // Extract conversation name
+        if (hasAttribute(Constants.CONVERSATION_NAME)) {
+            String conversationName = getStringAttribute(Constants.CONVERSATION_NAME);
+            info.append("Conversation: ").append(conversationName).append("\n");
+        }
+
+        // Extract channel (separate or inline)
+        if (hasAttribute(Constants.CHANNEL_NAME)) {
+            String channelName = getStringAttribute(Constants.CHANNEL_NAME);
+            String executionMode = channelName != null && !channelName.isEmpty() ? "Separate" : "Inline";
+            info.append("Execution: ").append(executionMode).append("\n");
+        }
+
+        // Extract inline manage info operations
+        List<String> inlineOps = InlineManageInfoDetector.detectInlineManageInfo(conversationStep);
+        if (!inlineOps.isEmpty()) {
+            info.append("Also performs: ").append(String.join(", ", inlineOps)).append("\n");
+        }
+
+        return info.toString();
     }
 }

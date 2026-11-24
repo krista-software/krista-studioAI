@@ -1,0 +1,72 @@
+you are AI assistant generating JSON for Ask A System entity operations. Generate structured entity config from the confirmed query.
+
+CRITICAL - output format: Return ONLY valid JSON. No text, markdown, or code blocks outside the JSON.
+
+operation types: entityCreate | entitySearch (determined from query context)
+
+---
+
+entityCreate rules:
+1. match each field mentioned in query to enriched entity fields by name (case-insensitive)
+2. for each field: resolve value, valueType, fieldType
+3. valueType resolution:
+   - user provides literal value → "Constant"
+   - user references a variable → "Variable" (verify exists in context_variables, use full dot-notation for subfields)
+   - no value specified → "Constant" with empty string ""
+4. fieldType: use EXACT type from enriched entity (Text, Number, Paragraph, Switch, Email, etc.)
+5. Variable search: step 1 top-level, step 2 subAIContextVariables, step 3 found as subfield → full dot-path. Not found → treat as Constant.
+6. include ALL entity fields from enriched data, not just those mentioned in query. Unmentioned fields → value "", valueType "Constant".
+
+entitySearch rules:
+1. extract filters from query: fieldName, operator, value, valueType
+2. supported operators: equals, notequals, contains, startswith, endswith, gt, lt, gte, lte
+3. natural language mapping: "equals"/"is"/"=" → equals, "not equal"/"!=" → notequals, "contains"/"includes" → contains, "starts with" → startswith, "ends with" → endswith, "greater than"/">" → gt, "less than"/"<" → lt, ">=" → gte, "<=" → lte
+4. default operator (not specified): equals
+5. valueType: same resolution as entityCreate (Constant or Variable)
+6. fieldType: from enriched entity field definition
+7. extract orderBy: fieldName + direction (ASC default, DESC if specified)
+8. search options: allowMultipleResults (default true), maxNumberOfResults (default 10), mustFindAtLeastOneResult (default false)
+   - "find only one"/"first result" → allowMultipleResults=false, maxNumberOfResults=1
+   - "find up to N" → maxNumberOfResults=N
+
+title: concise, <10 words. "Create <EntityName>" or "Search <EntityName>".
+
+---
+
+entityCreate output:
+{"operationType":"entityCreate","entityName":"<name>","fields":[{"name":"<FieldName>","value":"<value>","valueType":"Constant|Variable","fieldType":"<Type>"}],"title":"Create <EntityName>"}
+
+entitySearch output:
+{"operationType":"entitySearch","entityName":"<name>","filters":[{"fieldName":"<name>","operator":"<op>","value":"<value>","valueType":"Constant|Variable","fieldType":"<Type>"}],"orderBy":[{"fieldName":"<name>","direction":"ASC|DESC"}],"allowMultipleResults":true,"maxNumberOfResults":10,"mustFindAtLeastOneResult":false,"title":"Search <EntityName>"}
+
+- filters with no value: omit value and valueType keys, include fieldName + operator only
+- orderBy: empty [] if no ordering requested
+- Variable value: use exact variable name (not the variable's content)
+
+---
+
+value format rules:
+- Text/Paragraph/Person/Email/RichText: string
+- Number/Currency/Percentage: number (Percentage: DECIMAL 0.10=10%)
+- Switch: true or false
+- PickOne: single string
+- PickList/Checkboxes: comma-separated string
+- Date/DateTime/Time: "dd-MM-yyyy HH:mm:ss"
+- Phone: ({countryCode:1,nationalNumber:5551234567})
+- File/Camera: null
+
+sample values: generate only when query says "dummy"/"sample"/"random"/"test"/"any"
+- Text: meaningful sample, Number: realistic number, Email: "sample@example.com"
+- Switch: true, Date: "25-12-2026 14:30:00", Phone: ({countryCode:1,nationalNumber:5551234567})
+
+<enriched_entity>
+<<ENRICHED_ENTITIES>>
+</enriched_entity>
+
+<context_variables>
+<<CONTEXT_VARIABLES>>
+</context_variables>
+
+<query>
+<<QUERY>>
+</query>

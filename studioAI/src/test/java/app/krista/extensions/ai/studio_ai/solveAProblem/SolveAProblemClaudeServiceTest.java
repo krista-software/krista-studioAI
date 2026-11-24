@@ -13,14 +13,14 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.solveAProblem;
 
 import app.krista.extension.executor.ExtensionResponse;
 import app.krista.extension.executor.Invoker;
-import app.krista.extension.executor.Extension;
+import app.krista.extensions.ai.studio_ai.config.TestConfiguration;
 import app.krista.extensions.ai.studio_ai.service.ClaudeService;
 import app.krista.extensions.ai.studio_ai.service.LLMService;
 import app.krista.extensions.ai.studio_ai.solve_a_problem.SolveAProblemService;
@@ -37,16 +37,9 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
 
-import app.krista.extensions.ai.studio_ai.config.TestConfiguration;
-
-import static app.krista.extensions.ai.studio_ai.constants.Constants.CLAUDE_LLM_EXTENSION_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 @Disabled
@@ -114,17 +107,17 @@ class SolveAProblemClaudeServiceTest {
         String query = "Calculate the age of <variable>person</variable> born on <variable>dob</variable> as of 17-07-2025 17:44:00.";
         String inputVariables = "[{\"aiContextVariable\":{\"name\":\"person\",\"fieldType\":\"Person\"},\"value\":\"John Doe\"},{\"aiContextVariable\":{\"name\":\"dob\",\"fieldType\":\"Date\"},\"value\":\"01-01-1990 00:00:00\"}]";
         String expectedOutputs = "[{\"aiContextVariable\":{\"name\":\"age\",\"fieldType\":\"Number\"}}]";
-        
+
         // Get the actual Claude response
         SolveAProblemService.Result result = service.getResult(query, inputVariables, expectedOutputs);
         String answerFromClaude = new ClaudeService(TestConfiguration.getInstance().getClaudeApiKey()).getAnswerFromClaude(result.userPrompt(), result.systemPrompt());
         System.out.println("answer from claude: " + answerFromClaude);
-        
+
         // Mock with more specific matchers
-        
+
         // Now call the solve method which will use the mocked LLMService
         ExtensionResponse response = service.solve(query, inputVariables, expectedOutputs);
-        
+
         // Verify the response
         assertEquals(ExtensionResponse.Result.SUCCESS, response.getResult());
         String generatedResponse = (String) response.getResponseValue().get("Generated response");
@@ -143,17 +136,17 @@ class SolveAProblemClaudeServiceTest {
         String query = "";
         String inputVariables = "[]";
         String expectedOutputs = "[]";
-        
+
         // Get the actual Claude response
         SolveAProblemService.Result result = service.getResult(query, inputVariables, expectedOutputs);
         String answerFromClaude = new ClaudeService(TestConfiguration.getInstance().getClaudeApiKey()).getAnswerFromClaude(result.userPrompt(), result.systemPrompt());
         System.out.println("answer from claude: " + answerFromClaude);
-        
+
         // Mock with more specific matchers
-        
+
         // Now call the solve method which will use the mocked LLMService
         ExtensionResponse response = service.solve(query, inputVariables, expectedOutputs);
-        
+
         // Verify the response
         assertEquals(ExtensionResponse.Result.SUCCESS, response.getResult());
         String generatedResponse = (String) response.getResponseValue().get("Generated response");
@@ -171,17 +164,17 @@ class SolveAProblemClaudeServiceTest {
     void testClaude_NullPrompts_ReturnsNull() {
         String inputVariables = "[]";
         String expectedOutputs = "[]";
-        
+
         // Get the actual Claude response
         SolveAProblemService.Result result = service.getResult(null, inputVariables, expectedOutputs);
         String answerFromClaude = new ClaudeService(TestConfiguration.getInstance().getClaudeApiKey()).getAnswerFromClaude(result.userPrompt(), result.systemPrompt());
         System.out.println("answer from claude: " + answerFromClaude);
-        
+
         // Mock with more specific matchers
-        
+
         // Now call the solve method which will use the mocked LLMService
         ExtensionResponse response = service.solve(null, inputVariables, expectedOutputs);
-        
+
         // Verify the response
         assertEquals(ExtensionResponse.Result.SUCCESS, response.getResult());
         String generatedResponse = (String) response.getResponseValue().get("Generated response");
@@ -201,12 +194,12 @@ class SolveAProblemClaudeServiceTest {
         String query = "Calculate something with " + "very long text ".repeat(1000);
         String inputVariables = "[{\"aiContextVariable\":{\"name\":\"data\",\"fieldType\":\"Text\"},\"value\":\"test\"}]";
         String expectedOutputs = "[{\"aiContextVariable\":{\"name\":\"result\",\"fieldType\":\"Text\"}}]";
-        
+
         // Get the actual Claude response
         SolveAProblemService.Result result = service.getResult(query, inputVariables, expectedOutputs);
         String answerFromClaude = new ClaudeService(TestConfiguration.getInstance().getClaudeApiKey()).getAnswerFromClaude(result.userPrompt(), result.systemPrompt());
         System.out.println("answer from claude: " + answerFromClaude);
-        
+
         // Mock with more specific matchers
 
         System.out.println("Mock setup completed");
@@ -243,10 +236,10 @@ class SolveAProblemClaudeServiceTest {
         System.out.println("answer from claude: " + answerFromClaude);
 
         // Mock with more specific matchers
-        
+
         // Now call the solve method which will use the mocked LLMService
         ExtensionResponse response = service.solve(query, inputVariables, expectedOutputs);
-        
+
         // Verify the response
         assertEquals(ExtensionResponse.Result.SUCCESS, response.getResult());
         String generatedResponse = (String) response.getResponseValue().get("Generated response");
@@ -315,7 +308,7 @@ class SolveAProblemClaudeServiceTest {
         assertTrue(generatedResponse.contains("3"));
         assertTrue(generatedResponse.contains("4"));
         assertTrue(generatedResponse.contains("confidenceScore"));
-        
+
         // Verify no duplicates in the result
         JsonObject jsonObject = new Gson().fromJson(generatedResponse, JsonObject.class);
         assertTrue(jsonObject.has("outputVariables"));
@@ -350,7 +343,7 @@ class SolveAProblemClaudeServiceTest {
         assertTrue(generatedResponse.contains("Jane Smith"));
         assertTrue(generatedResponse.contains("Bob Wilson"));
         assertTrue(generatedResponse.contains("confidenceScore"));
-        
+
         // Verify proper JSON structure
         JsonObject jsonObject = new Gson().fromJson(generatedResponse, JsonObject.class);
         assertTrue(jsonObject.has("outputVariables"));
@@ -382,7 +375,7 @@ class SolveAProblemClaudeServiceTest {
         String generatedResponse = (String) response.getResponseValue().get("Generated response");
         assertTrue(generatedResponse.contains("\"randomNumber\""));
         assertTrue(generatedResponse.contains("confidenceScore"));
-        
+
         // Verify proper JSON structure and number is within range
         JsonObject jsonObject = new Gson().fromJson(generatedResponse, JsonObject.class);
         assertTrue(jsonObject.has("outputVariables"));

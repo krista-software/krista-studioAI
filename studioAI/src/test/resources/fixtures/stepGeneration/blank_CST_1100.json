@@ -1,0 +1,25 @@
+{
+"id": "CS_00000010-test-test-test-000000000010",
+    "title": "Repeat Steps in a Loop",
+    "branch": [
+        "main"
+    ],
+    "type": "CST_1100",
+    "branchingGroups": {
+        "tasks": {}
+    },
+    "variables": [],
+    "attributes": {
+        "loopingType": "collection",
+        "maxLoopCount": 500
+    },
+    "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+    },
+    "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+    }
+}

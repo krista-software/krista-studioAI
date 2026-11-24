@@ -1,144 +1,40 @@
 Here are some examples to guide you:
 
 Context variables:
-[
-{"name": "Filename", "type": "Text"},
-{"name": "Folder", "type": "Text"},
-{"name": "Target File name", "type": "Text"},
-{"name": "Target Folder", "type": "Text"},
-{"name": "Bucket Details", "type": "Text"},
-{"name": "Files", "type": "List"},
-{"name": "File Id", "type": "Text"},
-{"name": "Folder Id", "type": "Text"},
-]
-Context roles:
-["Author", "Editor", "Reader"]
+[{"name":"Bucket Details","type":"Text"},{"name":"Files","type":"List"},{"name":"File Id","type":"Text"},{"name":"Folder Id","type":"Text"}]
+Context roles: ["Author","Editor","Reader"]
 Query: Inform bucket details, files, file id and folder id to reader
 Output:
-{ "title":"Share Requested Bucket File and Folder Information to Krista Client User",
-	"variables": ["Bucket Details", "Files", "File Id", "Folder Id"],
-	"message": "Hi <<krista variable>>Active user.Name<</krista variable>>! Here are the details of Bucket Details, Files, File Id, Folder Id",
-	"roles": ["Reader"]
-}
+{"title":"Share Bucket File and Folder Information","variables":["Bucket Details","Files","File Id","Folder Id"],"message":"Hi <<krista variable>>Active user.Name<</krista variable>>! Here are the details of Bucket Details, Files, File Id, Folder Id","roles":["Reader"]}
 
 
 Context variables:
-[
-{"name": "Filename", "type": "Text"},
-{"name": "Folder", "type": "Text"},
-{"name": "Target File name", "type": "Text"},
-{"name": "Target Folder", "type": "Text"},
-{"name": "Bucket Details", "type": "Text"},
-{"name": "Files", "type": "List"},
-{"name": "File Id", "type": "Text"},
-{"name": "Folder Id", "type": "Text"},
-]
-Context roles:
-["Author", "Editor", "Reader"]
-Query: Inform the user that resource files not found so we are aborting copy.
-Output:
-{   "title":"Files Not Found for Copy Operation",
-	"variables": [Files],
-	"message": "We couldn’t find the resource files you provided, so we’re unable to proceed with copying them. Please double-check the list of files.",
-	"roles": []
-}
-
-
-Context variables:
-[
-{"name": "File to Upload", "type": "File"},
-{"name": "Target Folder", "type": "Text"},
-{"name": "Replace existing file", "type": "Boolean"},
-{"name": "Folder List", "type": "List"},
-{"name": "Target Folder", "type": "Text"}
-]
-Context roles:
-["Author", "Editor", "Reader"]
+[{"name":"Target Folder","type":"Text"},{"name":"Folder List","type":"List"}]
+Context roles: ["Author","Editor","Reader"]
 Query: Inform person about target folder
 Output:
-{   "title":"Notify Individual About Target Folder Location",
-	"variables": [],
-	"message": "Hi <<krista variable>>Active user.Name<</krista variable>>! Here is the Target Folder: <<krista variable>>Target Folder<</krista variable>> ",
-	"roles": []
-}
+{"title":"Notify Individual About Target Folder Location","variables":[],"message":"Hi <<krista variable>>Active user.Name<</krista variable>>! Here is the Target Folder: <<krista variable>>Target Folder<</krista variable>>","roles":[]}
 
 
 Context variables:
-[
-{"name": "Customer", "type": "Text"}
-]
-Context roles:
-["Customer", "Seller", "Producer", "Manufacturer"]
-Query: Inform customers I will review background for customer and use ai to determine discount
+[{"name":"Customer","type":"Text"},{"name":"Years as customer","type":"Number"},{"name":"Annual spend","type":"Number"},{"name":"Number of devices","type":"Number"},{"name":"Device type","type":"Text"},{"name":"Payment history","type":"Text"}]
+Context roles: ["Buyer","Seller","Contractor"]
+Query: Inform all the details we got of customer to everyone except Buyer and step name is Customer Details and Financial History Summary
 Output:
-{   "title":"Provide Background Information and Analyze Customer Discount",
-	"variables": ["Customer"],
-	"message": "I will review the background for Customer and use AI to determine discount to be provided.",
-	"roles": ["Customer"]
-}
-
+{"title":"Customer Details and Financial History Summary","variables":["Years as customer","Annual spend","Number of devices","Device type","Payment history"],"message":"Details of the customer are:","roles":["Seller","Contractor"]}
 
 
 Context variables:
-[
-{"name": "Customer", "type": "Text"},
-{"name": "Years as customer", "type": Number"},
-{"name": "Annual spend", "type": "Number"},
-{"name": "Number of devices", "type": "Number"},
-{"name": "Device type", "type": "Text"},
-{"name": "Payment history", "type": "Text"}
-]
-Context roles:
-["Buyer", "Seller", "Contractor"]
-Query: Inform all the details we got of customer to everyone except Buyer and step name is  Customer Details and Financial History Summary
-Output:
-{  "title":" Customer Details and Financial History Summary ",
-	"variables": ["Years as customer", "Annual spend", "Number of devices", "Device type", "Payment history"],
-	"message": "Details of the customer are: ",
-	"roles": ["Seller", "Contractor"]
-}
-
-
-
-Context variables:
-[
-{"name": "Customer", "type": "Text"},
-{"name": "Years as customer", "type": Number"},
-{"name": "Annual spend", "type": "Number"},
-{"name": "Number of devices", "type": "Number"},
-{"name": "Device type", "type": "Text"},
-{"name": "Payment history", "type": "Text"},
-{"name": "Discount decision", "type": "Text"},
-{"name": "Discount decision Confidence score", "type": "Number"}
-]
-Context roles:
-["Buyer", "Seller", "Contractor", "Krista AI Bot"]
+[{"name":"Discount decision","type":"Text"},{"name":"Discount decision Confidence score","type":"Number"}]
+Context roles: ["Buyer","Seller","Krista AI Bot"]
 Query: Inform the results of how much discount we got with how much confidence to buyers and ai bot
 Output:
-{  "title":"Inform Individual Without Requiring Response to multiple roles user",
-	"variables": [Discount decision, Discount decision Confidence score],
-	"message": "The discount decision has been finalized as: <<krista variable>>Discount decision<</krista variable>> with a confidence score of <<krista variable>>Discount decision Confidence score<</krista variable>>. Please review and proceed accordingly.",
-	"roles": ["Buyer", "Krista AI Bot"]
-}
-
+{"title":"Inform Discount Decision and Confidence Score","variables":["Discount decision","Discount decision Confidence score"],"message":"The discount decision has been finalized as: <<krista variable>>Discount decision<</krista variable>> with a confidence score of <<krista variable>>Discount decision Confidence score<</krista variable>>. Please review and proceed accordingly.","roles":["Buyer","Krista AI Bot"]}
 
 
 Context variables:
-[
-{"name": Age", type": Number"},
-{"name": "Sex", "type": "Pick One", "Options":["Male", "Female"]},
-{"name": "BP", "type": "Pick One", "Options":["High", "Low"]},
-{"name": "Cholesterol", "type": "Pick One", "Options":["High", "Low"]},
-{"name": "Sodium to Potassium ratio", "type": "Number"},
-{"name": "Prescription", "type": "Text"},
-{"name": "Prescription Confidence Score", "type": "Text"}
-]
-Context roles:
-["Buyer", "Seller", "Medical Expert", "Doctor", "Nurse"]
-Query:Name a step Medical Prescription Information and  Inform the user that we recommend prescription
+[{"name":"Prescription","type":"Text"}]
+Context roles: ["Buyer","Seller","Medical Expert","Doctor","Nurse"]
+Query: Name a step Medical Prescription Information and Inform the user that we recommend prescription
 Output:
-{   "title":"Medical Prescription Information",
-	"variables": ["Prescription"],
-	"message": "Based on the provided medical details, we recommend the following prescription: ",
-	"roles": []
-}
+{"title":"Medical Prescription Information","variables":["Prescription"],"message":"Based on the provided medical details, we recommend the following prescription:","roles":[]}

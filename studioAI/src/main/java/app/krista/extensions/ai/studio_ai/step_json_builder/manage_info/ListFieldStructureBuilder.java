@@ -13,12 +13,14 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder.manage_info;
 
 import app.krista.extensions.ai.studio_ai.dto.AIContextVariable;
+import app.krista.extensions.ai.studio_ai.step_json_builder.AttributeRegistry;
+import app.krista.extensions.ai.studio_ai.step_json_builder.AttributeValueParser;
 import app.krista.extensions.ai.studio_ai.utils.StepUtils;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
@@ -132,6 +134,12 @@ public final class ListFieldStructureBuilder {
         innerFieldNode.put("required", listItemFields != null && !listItemFields.isEmpty());
         innerFieldNode.putArray("nlpHints");
 
+        // Apply inner field attributes for simple types (non-Entity, non-MultiField, non-List)
+        // Complex types (Entity, MultiField, List) build their own attributes in handleComplexListItemType
+        if (!isComplexListItemType(listItemType)) {
+            applySimpleInnerFieldAttributes(innerFieldNode, listItemType, fieldDef);
+        }
+
         // For UPDATE operations with MultiField items, extract listItemFields from context if not provided
         if ("MultiField".equalsIgnoreCase(listItemType) && (listItemFields == null || listItemFields.isEmpty())) {
             String variableName = (String) fieldDef.get("variableName");
@@ -201,7 +209,13 @@ public final class ListFieldStructureBuilder {
         // Fallback: Try to enrich from identifiedEntities (CREATE operations)
         String entityName = FieldStructureBuilder.getStringValue(fieldDef, "entityName");
         if (!FieldStructureBuilder.isNullOrEmpty(entityName)) {
-            EntityInfoItemAIAssistBuilder.enrichEntityField(innerFieldNode, entityName, identifiedEntities, optionsSettings);
+            // Extract invokerId/catalogId/storeInvokerId from LLM response (fieldDef)
+            String llmInvokerId = FieldStructureBuilder.getStringValue(fieldDef, "invokerId");
+            String llmCatalogId = FieldStructureBuilder.getStringValue(fieldDef, "catalogId");
+            String llmStoreInvokerId = FieldStructureBuilder.getStringValue(fieldDef, "storeInvokerId");
+
+            EntityInfoItemAIAssistBuilder.enrichEntityField(innerFieldNode, entityName, identifiedEntities, optionsSettings,
+                    llmInvokerId, llmCatalogId, llmStoreInvokerId);
         } else {
             LOGGER.warn("List of Entity missing entityName in fieldDef");
         }
@@ -281,6 +295,21 @@ public final class ListFieldStructureBuilder {
         if (!FieldStructureBuilder.isNullOrEmpty(nestedEntityName)) {
             innerListDef.put("entityName", nestedEntityName);
             LOGGER.info("Propagating entityName for nested List of Entity: {}", nestedEntityName);
+
+            // Also propagate invokerId/catalogId/storeInvokerId for nested List of Entity
+            String invokerId = FieldStructureBuilder.getStringValue(firstField, "invokerId");
+            String catalogId = FieldStructureBuilder.getStringValue(firstField, "catalogId");
+            String storeInvokerId = FieldStructureBuilder.getStringValue(firstField, "storeInvokerId");
+
+            if (!FieldStructureBuilder.isNullOrEmpty(invokerId)) {
+                innerListDef.put("invokerId", invokerId);
+            }
+            if (!FieldStructureBuilder.isNullOrEmpty(catalogId)) {
+                innerListDef.put("catalogId", catalogId);
+            }
+            if (!FieldStructureBuilder.isNullOrEmpty(storeInvokerId)) {
+                innerListDef.put("storeInvokerId", storeInvokerId);
+            }
         }
     }
 
@@ -307,6 +336,25 @@ public final class ListFieldStructureBuilder {
         } else {
             LOGGER.warn("Entity item missing entityName in nested List");
         }
+
+        // Propagate invokerId/catalogId/storeInvokerId from LLM response
+        String invokerId = FieldStructureBuilder.getStringValue(firstField, "invokerId");
+        String catalogId = FieldStructureBuilder.getStringValue(firstField, "catalogId");
+        String storeInvokerId = FieldStructureBuilder.getStringValue(firstField, "storeInvokerId");
+
+        if (!FieldStructureBuilder.isNullOrEmpty(invokerId)) {
+            innerListDef.put("invokerId", invokerId);
+            LOGGER.info("Propagating invokerId for List of Entity: {}", invokerId);
+        }
+        if (!FieldStructureBuilder.isNullOrEmpty(catalogId)) {
+            innerListDef.put("catalogId", catalogId);
+            LOGGER.info("Propagating catalogId for List of Entity: {}", catalogId);
+        }
+        if (!FieldStructureBuilder.isNullOrEmpty(storeInvokerId)) {
+            innerListDef.put("storeInvokerId", storeInvokerId);
+            LOGGER.info("Propagating storeInvokerId for List of Entity: {}", storeInvokerId);
+        }
+
         innerListDef.put("listItemFields", null);
     }
 
@@ -321,6 +369,102 @@ public final class ListFieldStructureBuilder {
             if (options != null) {
                 innerListDef.put("options", options);
                 LOGGER.info("Propagating options for nested {} field", innerListItemType);
+            }
+        }
+    }
+
+    /**
+     * Checks if the list item type is a complex type that builds its own attributes.
+     */
+    private static boolean isComplexListItemType(String listItemType) {
+        return "Entity".equalsIgnoreCase(listItemType) ||
+                "EntityReference".equalsIgnoreCase(listItemType) ||
+                "MultiField".equalsIgnoreCase(listItemType) ||
+                "List".equalsIgnoreCase(listItemType);
+    }
+
+    /**
+     * Applies attributes for simple List inner field types (Text, Number, Date, etc.).
+     * Follows the same pattern as PredictionFieldBuilder.buildSimpleField() and
+     * ListFieldBuilder.buildRegularListField() in FIELD_CONTEXT mode.
+     */
+    @SuppressWarnings("unchecked")
+    private static void applySimpleInnerFieldAttributes(ObjectNode innerFieldNode, String listItemType,
+                                                         Map<String, Object> fieldDef) {
+        ObjectNode innerAttributes = innerFieldNode.putObject("attributes");
+
+        // 1. Type-specific defaults
+        innerAttributes.put("visualWidth", "S");
+        if ("Text".equalsIgnoreCase(listItemType) || "Paragraph".equalsIgnoreCase(listItemType)) {
+            innerAttributes.put("trim", true);
+        }
+
+        // Date-related type defaults
+        if (listItemType != null) {
+            switch (listItemType) {
+                case "Date":
+                    innerAttributes.put("includeTimeOfDay", true);
+                    innerAttributes.put("allowPast", true);
+                    innerAttributes.put("allowToday", true);
+                    innerAttributes.put("allowFuture", true);
+                    break;
+                case "DateRange":
+                    innerAttributes.put("allowPast", true);
+                    innerAttributes.put("allowToday", true);
+                    innerAttributes.put("allowFuture", true);
+                    innerAttributes.put("defaultTimeSpan", 1);
+                    break;
+                case "DateTimeRange":
+                    innerAttributes.put("allowPast", true);
+                    innerAttributes.put("allowFuture", true);
+                    innerAttributes.put("defaultTimeSpan", 1);
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        // 2. Extract and apply LLM-provided inner-field attributes
+        Object attrsObj = fieldDef.get("attributes");
+        if (attrsObj instanceof Map) {
+            Map<String, Object> customAttrs = (Map<String, Object>) attrsObj;
+            AttributeRegistry registry = AttributeRegistry.getInstance();
+            for (Map.Entry<String, Object> entry : customAttrs.entrySet()) {
+                if (registry.isAttributeSupported(listItemType, entry.getKey())) {
+                    String expectedType = registry.getAttributeType(listItemType, entry.getKey());
+                    Object parsed = AttributeValueParser.parseAttributeValue(entry.getKey(), entry.getValue(), expectedType);
+                    if (parsed != null) {
+                        innerAttributes.putPOJO(entry.getKey(), parsed);
+                        LOGGER.info("Applied inner-field attribute '{}' = {} for List inner type '{}'",
+                                entry.getKey(), parsed, listItemType);
+                    }
+                } else {
+                    LOGGER.warn("Inner-field attribute '{}' not supported for type '{}' - skipping",
+                            entry.getKey(), listItemType);
+                }
+            }
+        }
+
+        // 3. Apply tooltip and visualWidth overrides
+        String tooltip = FieldStructureBuilder.getStringValue(fieldDef, "tooltip");
+        if (tooltip != null && !tooltip.isBlank()) {
+            innerAttributes.put("toolTip", tooltip);
+        }
+        String visualWidth = FieldStructureBuilder.getStringValue(fieldDef, "visualWidth");
+        if (visualWidth != null && !visualWidth.isBlank()) {
+            innerAttributes.put("visualWidth", visualWidth);
+        }
+
+        // 4. Add pick options for PickOne/PickList/Checkboxes
+        if ("PickOne".equalsIgnoreCase(listItemType) ||
+                "PickList".equalsIgnoreCase(listItemType) ||
+                "Checkboxes".equalsIgnoreCase(listItemType)) {
+            Object options = fieldDef.get("options");
+            if (options instanceof List) {
+                com.fasterxml.jackson.databind.node.ArrayNode optionsArray = innerAttributes.putArray("options");
+                for (Object opt : (List<?>) options) {
+                    optionsArray.add(opt.toString());
+                }
             }
         }
     }

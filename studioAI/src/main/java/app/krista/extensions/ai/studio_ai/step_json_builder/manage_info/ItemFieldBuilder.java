@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder.manage_info;
@@ -144,34 +144,8 @@ public class ItemFieldBuilder {
         attributesNode.put(ALWAYS_SYNTHESIZE_IN_TEST_MODE, true);
         attributesNode.put("visualWidth", "M");
 
-        // Add entityTypeDomain from metadata
-        ObjectNode entityTypeDomainNode = attributesNode.putObject(ENTITY_TYPE_DOMAIN);
-        entityTypeDomainNode.put(ENTITY_ID, getStringValue(entityMetadata, ENTITY_ID));
-        entityTypeDomainNode.put(ENTITY_NAME, entityName);
-
-        // Add registry information
-        ObjectNode registryNode = entityTypeDomainNode.putObject(REGISTRY);
-        Map<String, Object> registry = (Map<String, Object>) entityMetadata.get(REGISTRY);
-        if (registry != null) {
-            registryNode.put(ECOSYSTEM_ID, getStringValue(registry, ECOSYSTEM_ID));
-            registryNode.put(DOMAIN_ID, getStringValue(registry, DOMAIN_ID));
-            // Use invokerId for workspaceEntities, catalogId for entities
-            if (registry.containsKey(INVOKER_ID)) {
-                registryNode.put(INVOKER_ID, getStringValue(registry, INVOKER_ID));
-            } else {
-                registryNode.put(CATALOG_ID, getStringValue(registry, CATALOG_ID));
-            }
-        }
-
-        // Outer invokerId = STORE SOURCE (where to store the entity)
-        // ONLY add if user explicitly asked to store in a specific extension (storeInvokerId is set)
-        String storeInvokerId = getStringValue(entityMetadata, STORE_INVOKER_ID);
-        if (storeInvokerId != null) {
-            attributesNode.put(INVOKER_ID, storeInvokerId);
-            LOGGER.info("Added store source invokerId: {} for itemField Entity: {}", storeInvokerId, entityName);
-        } else {
-            LOGGER.debug("No store source specified for itemField Entity: {}, outer invokerId not set", entityName);
-        }
+        // Build entityTypeDomain and registry using utility method
+        ManageInfoUtils.buildEntityTypeDomainAndRegistry(attributesNode, entityMetadata, true);
 
         // Build options
         callback.addFieldOptions(itemField);

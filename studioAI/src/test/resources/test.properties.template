@@ -1,9 +1,32 @@
 # Test Configuration Template
-# Copy this file to test.properties and fill in your actual API keys
-# DO NOT commit test.properties - it contains sensitive data
+#
+# FIRST-TIME SETUP:
+#   1. Copy this file to test.properties in the same directory:
+#        cp test.properties.template test.properties
+#   2. Fill in your actual API keys below.
+#   3. DO NOT commit test.properties - it is gitignored and contains secrets.
+#
+# The Solve a Problem test suite reads test.properties at runtime.
 
-# OpenAI Configuration
+# ---------------------------------------------------------------------------
+# API keys (required only when test.llm.mode=real; leave placeholders for mock)
+# ---------------------------------------------------------------------------
+
+# OpenAI API key - starts with "sk-proj-..." or "sk-..."
+# Get one at: https://platform.openai.com/api-keys
 openai.api.key=your-openai-api-key-here
 
-# Claude Configuration  
+# Claude (Anthropic) API key - starts with "sk-ant-api03-..."
+# Get one at: https://console.anthropic.com/settings/keys
 claude.api.key=your-claude-api-key-here
+
+# ---------------------------------------------------------------------------
+# Solve a Problem test suite configuration
+# ---------------------------------------------------------------------------
+
+# mode: mock (default - free, fast, no API calls)
+#       real (actual API calls - costs ~$1/run, ~5.5 min)
+test.llm.mode=mock
+
+# provider: Claude | OpenAI (used for both mock and real mode)
+test.llm.provider=Claude

@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.prompts;
@@ -39,13 +39,16 @@ public class MakeADecisionPrompt {
     }
 
     public static String get(List<AIContextVariable> contextVariables, Map<String, Object> optionsSettings, String query) {
+        String prompt;
         if (INSTANCE != null) {
-            return INSTANCE.base.replace(CONTEXT_VARIABLES, contextVariables.toString()).replace(QUERY, query) + INSTANCE.examples;
+            prompt = INSTANCE.base.replace(CONTEXT_VARIABLES, contextVariables.toString()).replace(QUERY, query);
+        } else {
+            String base = ResourceLoader.getResourceFileAsString("prompts/make_a_decision.txt");
+            String examples = ResourceLoader.getResourceFileAsString("examples/make_a_decision.txt");
+            INSTANCE = new MakeADecisionPrompt(base, examples);
+            prompt = INSTANCE.base.replace(CONTEXT_VARIABLES, contextVariables.toString()).replace(QUERY, query);
         }
-        String base = ResourceLoader.getResourceFileAsString("prompts/make_a_decision.txt");
-        String examples = ResourceLoader.getResourceFileAsString("examples/make_a_decision.txt");
-        INSTANCE = new MakeADecisionPrompt(base, examples);
-        return INSTANCE.base.replace(CONTEXT_VARIABLES, contextVariables.toString()).replace(QUERY, query) + INSTANCE.examples;
 
+        return prompt + INSTANCE.examples;
     }
 }

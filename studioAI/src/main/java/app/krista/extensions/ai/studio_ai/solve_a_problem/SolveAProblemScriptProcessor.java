@@ -13,14 +13,13 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.solve_a_problem;
 
 import app.krista.extensions.ai.studio_ai.constants.Constants;
 import app.krista.extensions.ai.studio_ai.dto.InputVariable;
-import app.krista.extensions.ai.studio_ai.prompts.SolveAProblemPrompt;
 import app.krista.extensions.ai.studio_ai.service.LLMService;
 import app.krista.extensions.ai.studio_ai.utils.InputProcessor;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -52,9 +51,9 @@ import java.util.concurrent.ExecutionException;
 /**
  * Handles JavaScript script execution for large dataset processing in Solve A Problem.
  * Provides secure sandboxed execution using GraalVM with timeout, resource limits, and security validation.
- * Also handles regex-to-string-method conversion and fallback script regeneration.
+ * Also handles regex-to-string-method conversion and fallback script regeneration (via {@link ScriptFallbackHandler}).
  */
-public class SolveAProblemScriptProcessor {
+public final class SolveAProblemScriptProcessor {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SolveAProblemScriptProcessor.class);
 
@@ -62,14 +61,12 @@ public class SolveAProblemScriptProcessor {
     private static final long SCRIPT_TIMEOUT_MS = 30_000; // 30 seconds maximum execution time
     private static final int MAX_SCRIPT_SIZE_BYTES = 100_000; // 100KB maximum script size
     private static final long MAX_SCRIPT_STATEMENTS = 1_000_000; // 1M statements maximum
-    private static final double MAX_MEMORY_USAGE_PERCENT = 90.0; // 90% maximum memory usage
+    private static final double MEMORY_WARNING_PERCENT = 90.0; // Log warning and trigger GC above this
+    private static final double MEMORY_BLOCK_PERCENT = 98.0;  // Only block execution at critical level
 
     private final InputProcessor preprocessor;
-    private final LLMService llmService;
     private final RegexToStringConverter regexConverter;
-    private final Double temperature;
-    private final Double topK;
-    private final int maxToken;
+    private final ScriptFallbackHandler fallbackHandler;
 
     /**
      * Creates a new script processor with the given dependencies.
@@ -83,21 +80,67 @@ public class SolveAProblemScriptProcessor {
     public SolveAProblemScriptProcessor(InputProcessor preprocessor, LLMService llmService,
                                         Double temperature, Double topK, int maxToken) {
         this.preprocessor = preprocessor;
-        this.llmService = llmService;
-        this.temperature = temperature;
-        this.topK = topK;
-        this.maxToken = maxToken;
         this.regexConverter = new RegexToStringConverter();
+        this.fallbackHandler = new ScriptFallbackHandler(
+                llmService, temperature, topK, maxToken, this::executeJavaScript
+        );
     }
 
     /**
      * Processes LLM response to detect and execute JavaScript scripts for large datasets.
      *
      * @param rawLlmResponse The raw JSON response from LLM
-     * @param inputVariables The original input variables JSON string
+     * @param inputVariables The original input variables JSON string (list of {@link InputVariable})
      * @return Processed JSON with scripts executed and replaced with actual data
      */
     public String processResponseWithScripts(String rawLlmResponse, String inputVariables) {
+
+        try {
+            List<InputVariable> inputVariableList = Constants.LENIENT_OBJECT_MAPPER.readValue(
+                    inputVariables,
+                    new TypeReference<List<InputVariable>>() {}
+            );
+            Map<String, Object> inputVariableMap = preprocessor.buildInputVariableMap(inputVariableList, 0);
+            String inputVariablesJson = Constants.LENIENT_OBJECT_MAPPER.writeValueAsString(inputVariableMap);
+            return processResponseWithScriptsInternal(rawLlmResponse, inputVariablesJson);
+
+        } catch (Exception e) {
+            LOGGER.error("Failed to parse input variables: {}", e.getMessage(), e);
+            return rawLlmResponse;
+        }
+    }
+
+    /**
+     * Processes LLM response scripts using a pre-built input variable map.
+     * Used by the large-input handler to execute scripts (generated from samples)
+     * on the full dataset.
+     *
+     * @param rawLlmResponse       the raw JSON response from LLM (generated from sample)
+     * @param fullInputVariableMap the FULL input variable map (not the sample)
+     * @return processed JSON with scripts executed against full data
+     */
+    public String processResponseWithScripts(String rawLlmResponse, Map<String, Object> fullInputVariableMap) {
+
+        try {
+            String inputVariablesJson = Constants.LENIENT_OBJECT_MAPPER.writeValueAsString(fullInputVariableMap);
+            return processResponseWithScriptsInternal(rawLlmResponse, inputVariablesJson);
+        } catch (Exception e) {
+            LOGGER.error("Failed to serialize input variable map: {}", e.getMessage());
+            return rawLlmResponse;
+        }
+    }
+
+    /**
+     * Core script-processing logic shared by both public overloads.
+     * Parses the LLM response, locates script-typed output variables, executes each script,
+     * and returns the mutated JSON with scripts replaced by their computed values.
+     *
+     * @param rawLlmResponse     the raw JSON response from LLM
+     * @param inputVariablesJson the serialised {@code Map<String, Object>} of input variables
+     * @return processed JSON, or {@code rawLlmResponse} on parse failure
+     */
+    private String processResponseWithScriptsInternal(String rawLlmResponse, String inputVariablesJson) {
+
         long totalStartTime = System.currentTimeMillis();
         int scriptsExecuted = 0;
         int scriptsFailed = 0;
@@ -107,7 +150,6 @@ public class SolveAProblemScriptProcessor {
         long totalFallbackTime = 0;
 
         try {
-            // Parse the LLM response
             JsonNode rootNode = Constants.LENIENT_OBJECT_MAPPER.readTree(rawLlmResponse);
 
             if (!rootNode.has("outputVariables")) {
@@ -122,52 +164,31 @@ public class SolveAProblemScriptProcessor {
             }
 
             ArrayNode outputVarsArray = (ArrayNode) outputVarsNode;
-            boolean hasScripts = false;
 
-            // Check if any output variable has a script
-            for (int i = 0; i < outputVarsArray.size(); i++) {
-                JsonNode varNode = outputVarsArray.get(i);
-                if (varNode.has("responseType") && "script".equals(varNode.get("responseType").asText())) {
-                    hasScripts = true;
-                    break;
-                }
-            }
-
-            // If no scripts, return original response
-            if (!hasScripts) {
+            if (!hasScripts(outputVarsArray)) {
                 LOGGER.info("No scripts detected in LLM response");
                 return rawLlmResponse;
             }
 
             LOGGER.info("Scripts detected in LLM response. Processing...");
 
-            // Convert inputVariables to map format for script execution
-            List<InputVariable> inputVariableList = Constants.LENIENT_OBJECT_MAPPER.readValue(
-                    inputVariables,
-                    new TypeReference<List<InputVariable>>() {}
-            );
-            Map<String, Object> inputVariableMap = preprocessor.buildInputVariableMap(inputVariableList, 0);
-            String inputVariablesJson = Constants.LENIENT_OBJECT_MAPPER.writeValueAsString(inputVariableMap);
-
-            // Process each output variable
             for (int i = 0; i < outputVarsArray.size(); i++) {
                 JsonNode varNode = outputVarsArray.get(i);
 
-                if (varNode.has("responseType") && "script".equals(varNode.get("responseType").asText())) {
+                if (isScriptVariable(varNode)) {
                     ScriptExecutionResult result = processScriptVariable(
                             varNode, inputVariablesJson, scriptsExecuted, scriptsFailed,
                             fallbackAttempts, fallbackSuccesses, totalScriptExecutionTime, totalFallbackTime
                     );
-                    scriptsExecuted = result.scriptsExecuted;
-                    scriptsFailed = result.scriptsFailed;
-                    fallbackAttempts = result.fallbackAttempts;
-                    fallbackSuccesses = result.fallbackSuccesses;
-                    totalScriptExecutionTime = result.totalScriptExecutionTime;
-                    totalFallbackTime = result.totalFallbackTime;
+                    scriptsExecuted = result.scriptsExecuted();
+                    scriptsFailed = result.scriptsFailed();
+                    fallbackAttempts = result.fallbackAttempts();
+                    fallbackSuccesses = result.fallbackSuccesses();
+                    totalScriptExecutionTime = result.totalScriptExecutionTime();
+                    totalFallbackTime = result.totalFallbackTime();
                 }
             }
 
-            // Log performance summary
             logPerformanceSummary(scriptsExecuted, scriptsFailed, fallbackAttempts, fallbackSuccesses,
                     totalScriptExecutionTime, totalFallbackTime, totalStartTime);
 
@@ -179,9 +200,25 @@ public class SolveAProblemScriptProcessor {
         }
     }
 
+    private boolean hasScripts(ArrayNode outputVarsArray) {
+
+        for (int i = 0; i < outputVarsArray.size(); i++) {
+            if (isScriptVariable(outputVarsArray.get(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isScriptVariable(JsonNode varNode) {
+
+        return varNode.has("responseType") && "script".equals(varNode.get("responseType").asText());
+    }
+
     // Record to hold script execution metrics
     private record ScriptExecutionResult(int scriptsExecuted, int scriptsFailed, int fallbackAttempts,
-                                         int fallbackSuccesses, long totalScriptExecutionTime, long totalFallbackTime) {}
+                                         int fallbackSuccesses, long totalScriptExecutionTime,
+                                         long totalFallbackTime) {}
 
     /**
      * Processes a single script variable, executing the script and handling fallback if needed.
@@ -205,7 +242,6 @@ public class SolveAProblemScriptProcessor {
             totalScriptExecutionTime += scriptExecutionTime;
             scriptsExecuted++;
 
-            // Replace the script with the actual value
             ObjectNode varObjectNode = (ObjectNode) varNode;
             varObjectNode.remove("responseType");
             varObjectNode.remove("scriptLanguage");
@@ -216,14 +252,15 @@ public class SolveAProblemScriptProcessor {
 
         } catch (Exception e) {
             long scriptExecutionTime = System.currentTimeMillis() - scriptStartTime;
-            LOGGER.warn("Script execution failed for variable '{}' after {}ms: {}", varName, scriptExecutionTime, e.getMessage());
+            LOGGER.warn("Script execution failed for variable '{}' after {}ms: {}", varName, scriptExecutionTime,
+                    e.getMessage());
 
-            // Attempt fallback
-            FallbackResult fallbackResult = attemptFallback(varNode, varName, inputVariablesJson, e.getMessage());
+            ScriptFallbackHandler.FallbackResult fallbackResult =
+                    fallbackHandler.attemptFallback(varNode, varName, inputVariablesJson, e.getMessage());
             fallbackAttempts++;
-            totalFallbackTime += fallbackResult.fallbackTime;
+            totalFallbackTime += fallbackResult.fallbackTime();
 
-            if (fallbackResult.success) {
+            if (fallbackResult.success()) {
                 fallbackSuccesses++;
             } else {
                 scriptsFailed++;
@@ -232,51 +269,6 @@ public class SolveAProblemScriptProcessor {
 
         return new ScriptExecutionResult(scriptsExecuted, scriptsFailed, fallbackAttempts,
                 fallbackSuccesses, totalScriptExecutionTime, totalFallbackTime);
-    }
-
-    private record FallbackResult(boolean success, long fallbackTime) {}
-
-    /**
-     * Attempts to regenerate and execute a simpler script when the original fails.
-     */
-    private FallbackResult attemptFallback(JsonNode varNode, String varName, String inputVariablesJson, String originalError) {
-        LOGGER.info("Attempting to regenerate simpler script for variable '{}'...", varName);
-        long fallbackStartTime = System.currentTimeMillis();
-
-        try {
-            String expectedOutput = varNode.has("description")
-                    ? varNode.get("description").asText()
-                    : "Transform the input data as needed";
-
-            String simplerScript = regenerateSimplerScript(varName, inputVariablesJson, expectedOutput, originalError);
-            Object result = executeJavaScript(simplerScript, inputVariablesJson);
-
-            long fallbackTime = System.currentTimeMillis() - fallbackStartTime;
-
-            ObjectNode varObjectNode = (ObjectNode) varNode;
-            varObjectNode.remove("responseType");
-            varObjectNode.remove("scriptLanguage");
-            varObjectNode.remove("script");
-            varObjectNode.set("value", Constants.LENIENT_OBJECT_MAPPER.valueToTree(result));
-            varObjectNode.put("fallbackUsed", "SIMPLER_SCRIPT");
-            varObjectNode.put("originalError", originalError);
-            varObjectNode.put("fallbackTime", fallbackTime);
-
-            LOGGER.info("✅ Fallback successful for variable '{}' in {}ms", varName, fallbackTime);
-            return new FallbackResult(true, fallbackTime);
-
-        } catch (Exception fallbackError) {
-            long fallbackTime = System.currentTimeMillis() - fallbackStartTime;
-            LOGGER.error("❌ Fallback failed for variable '{}' after {}ms: {}", varName, fallbackTime, fallbackError.getMessage());
-
-            ObjectNode varObjectNode = (ObjectNode) varNode;
-            varObjectNode.put("scriptExecutionError", originalError);
-            varObjectNode.put("fallbackError", fallbackError.getMessage());
-            varObjectNode.put("status", "FAILED");
-            varObjectNode.put("fallbackTime", fallbackTime);
-
-            return new FallbackResult(false, fallbackTime);
-        }
     }
 
     /**
@@ -297,52 +289,12 @@ public class SolveAProblemScriptProcessor {
     }
 
     /**
-     * Regenerates a simpler script when the original script fails.
-     */
-    private String regenerateSimplerScript(String varName, String inputVariablesJson,
-                                           String expectedOutput, String errorMessage) throws Exception {
-        LOGGER.info("Regenerating simpler script for variable '{}' due to error: {}", varName, errorMessage);
-
-        String fallbackPrompt = String.format("""
-                Script for '%s' failed: %s
-                Generate SIMPLER script. NO regex - use indexOf/substring/split only.
-                Handle null/undefined/empty. Function named 'transform' taking JSON string.
-                Input: %s
-                Expected: %s
-                Return: {"outputVariables":[{"name":"%s","responseType":"script","scriptLanguage":"javascript","script":"..."}]}
-                """, varName, errorMessage, inputVariablesJson, expectedOutput, varName);
-
-        String llmResponse = llmService.getAnswerFromLLMForSolveAProblem(
-                List.of(SolveAProblemPrompt.getSystemPrompt()),
-                fallbackPrompt, temperature, null, topK, maxToken
-        );
-
-        JsonNode responseNode = Constants.LENIENT_OBJECT_MAPPER.readTree(llmResponse);
-        if (!responseNode.has("outputVariables")) {
-            throw new Exception("LLM fallback response missing 'outputVariables'");
-        }
-
-        JsonNode outputVars = responseNode.get("outputVariables");
-        if (!outputVars.isArray() || outputVars.isEmpty()) {
-            throw new Exception("LLM fallback response has empty 'outputVariables'");
-        }
-
-        JsonNode firstVar = outputVars.get(0);
-        if (!firstVar.has("script")) {
-            throw new Exception("LLM fallback response missing 'script' field");
-        }
-
-        String simplerScript = firstVar.get("script").asText();
-        LOGGER.info("Successfully regenerated simpler script for variable '{}'", varName);
-        return simplerScript;
-    }
-
-    /**
      * Executes a JavaScript function using GraalVM JavaScript engine with security measures.
      */
     public Object executeJavaScript(String script, String inputJson) throws ScriptException {
+
         validateScript(script);
-        checkMemoryUsage();
+        logMemoryUsage();
 
         ExecutorService executor = Executors.newSingleThreadExecutor();
         Future<Object> future = executor.submit(() -> executeJavaScriptSecure(script, inputJson));
@@ -385,11 +337,11 @@ public class SolveAProblemScriptProcessor {
      * Secure script execution with sandboxing and resource limits.
      */
     private Object executeJavaScriptSecure(String script, String inputJson) throws ScriptException {
+
         long totalStartTime = System.currentTimeMillis();
         Context context = null;
 
         try {
-            // Convert regex patterns to GraalVM-compatible string methods
             long regexStartTime = System.currentTimeMillis();
             String convertedScript = regexConverter.convert(script);
             long regexConversionTime = System.currentTimeMillis() - regexStartTime;
@@ -398,28 +350,10 @@ public class SolveAProblemScriptProcessor {
                 LOGGER.warn("Script contained regex patterns. Converted in {}ms", regexConversionTime);
             }
 
-            // Create secure sandboxed context
             long contextStartTime = System.currentTimeMillis();
-            context = Context.newBuilder("js")
-                    .allowIO(IOAccess.NONE)
-                    .allowNativeAccess(false)
-                    .allowCreateThread(false)
-                    .allowCreateProcess(false)
-                    .allowEnvironmentAccess(EnvironmentAccess.NONE)
-                    .allowHostAccess(HostAccess.NONE)
-                    .allowHostClassLookup(s -> false)
-                    .allowPolyglotAccess(PolyglotAccess.NONE)
-                    .resourceLimits(ResourceLimits.newBuilder()
-                            .statementLimit(MAX_SCRIPT_STATEMENTS, null)
-                            .build())
-                    .allowExperimentalOptions(true)
-                    .option("js.ecmascript-version", "2022")
-                    .option("js.syntax-extensions", "true")
-                    .option("js.strict", "false")
-                    .build();
+            context = buildSecureContext();
             long contextCreationTime = System.currentTimeMillis() - contextStartTime;
 
-            // Evaluate script
             long evalStartTime = System.currentTimeMillis();
             context.eval("js", convertedScript);
             long scriptEvaluationTime = System.currentTimeMillis() - evalStartTime;
@@ -429,12 +363,10 @@ public class SolveAProblemScriptProcessor {
                 throw new ScriptException("Script must define a function named 'transform'");
             }
 
-            // Execute function
             long execStartTime = System.currentTimeMillis();
             Value result = transformFunction.execute(inputJson);
             long functionExecutionTime = System.currentTimeMillis() - execStartTime;
 
-            // Convert result to JSON
             Value jsonStringify = context.eval("js", "JSON.stringify");
             String resultJson = jsonStringify.execute(result).asString();
 
@@ -445,22 +377,56 @@ public class SolveAProblemScriptProcessor {
             return Constants.LENIENT_OBJECT_MAPPER.readValue(resultJson, Object.class);
 
         } catch (PolyglotException e) {
-            if (e.isCancelled()) {
-                throw new ScriptException("Script execution was cancelled");
-            } else if (e.isResourceExhausted()) {
-                throw new ScriptException("Script exceeded resource limits");
-            } else {
-                throw new ScriptException("Script execution error: " + e.getMessage());
-            }
+            throwPolyglotException(e);
+            return null; // unreachable
+
         } catch (Exception e) {
             throw new ScriptException("Script execution failed: " + e.getMessage());
+
         } finally {
-            if (context != null) {
-                try {
-                    context.close();
-                } catch (Exception e) {
-                    LOGGER.warn("Error closing GraalVM context: {}", e.getMessage());
-                }
+            closeContext(context);
+        }
+    }
+
+    private Context buildSecureContext() {
+
+        return Context.newBuilder("js")
+                .allowIO(IOAccess.NONE)
+                .allowNativeAccess(false)
+                .allowCreateThread(false)
+                .allowCreateProcess(false)
+                .allowEnvironmentAccess(EnvironmentAccess.NONE)
+                .allowHostAccess(HostAccess.NONE)
+                .allowHostClassLookup(s -> false)
+                .allowPolyglotAccess(PolyglotAccess.NONE)
+                .resourceLimits(ResourceLimits.newBuilder()
+                        .statementLimit(MAX_SCRIPT_STATEMENTS, null)
+                        .build())
+                .allowExperimentalOptions(true)
+                .option("js.ecmascript-version", "2022")
+                .option("js.syntax-extensions", "true")
+                .option("js.strict", "false")
+                .build();
+    }
+
+    private void throwPolyglotException(PolyglotException e) throws ScriptException {
+
+        if (e.isCancelled()) {
+            throw new ScriptException("Script execution was cancelled");
+        } else if (e.isResourceExhausted()) {
+            throw new ScriptException("Script exceeded resource limits");
+        } else {
+            throw new ScriptException("Script execution error: " + e.getMessage());
+        }
+    }
+
+    private void closeContext(Context context) {
+
+        if (context != null) {
+            try {
+                context.close();
+            } catch (Exception e) {
+                LOGGER.warn("Error closing GraalVM context: {}", e.getMessage());
             }
         }
     }
@@ -469,6 +435,7 @@ public class SolveAProblemScriptProcessor {
      * Validates script for security issues before execution.
      */
     private void validateScript(String script) throws ScriptException {
+
         if (script == null || script.trim().isEmpty()) {
             throw new ScriptException("Script cannot be null or empty");
         }
@@ -493,17 +460,40 @@ public class SolveAProblemScriptProcessor {
     }
 
     /**
-     * Checks current memory usage to prevent memory exhaustion.
+     * Checks memory and triggers GC if needed before script execution.
+     * GraalVM CE does not support per-context heap limits, so scripts share the JVM heap.
+     * We trigger GC above 90% to reclaim LLM response buffers, and only hard-block at 98%.
      */
-    private void checkMemoryUsage() {
+    private void logMemoryUsage() {
+
         Runtime runtime = Runtime.getRuntime();
         long usedMemory = runtime.totalMemory() - runtime.freeMemory();
         long maxMemory = runtime.maxMemory();
         double usagePercent = (double) usedMemory / maxMemory * 100.0;
 
-        if (usagePercent > MAX_MEMORY_USAGE_PERCENT) {
-            throw new RuntimeException("Memory usage too high: " + String.format("%.2f", usagePercent) + "%");
+        LOGGER.info("JVM memory before script: {}/{} MB ({}%)",
+                usedMemory / (1024 * 1024), maxMemory / (1024 * 1024),
+                String.format("%.1f", usagePercent));
+
+        if (usagePercent > MEMORY_WARNING_PERCENT) {
+            triggerGcAndRecheck(runtime, maxMemory);
+        }
+    }
+
+    private void triggerGcAndRecheck(Runtime runtime, long maxMemory) {
+
+        LOGGER.info("JVM heap high — requesting GC before script execution");
+        System.gc();
+
+        long usedMemory = runtime.totalMemory() - runtime.freeMemory();
+        double usagePercent = (double) usedMemory / maxMemory * 100.0;
+        LOGGER.info("JVM memory after GC: {}/{} MB ({}%)",
+                usedMemory / (1024 * 1024), maxMemory / (1024 * 1024),
+                String.format("%.1f", usagePercent));
+
+        if (usagePercent > MEMORY_BLOCK_PERCENT) {
+            throw new RuntimeException("Memory critically low after GC: " +
+                    String.format("%.1f", usagePercent) + "% — cannot safely execute script");
         }
     }
 }
-

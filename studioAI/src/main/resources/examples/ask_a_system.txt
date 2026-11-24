@@ -1,22 +1,14 @@
 Here are some examples to guide you:
 
-
+Example 1: No input parameters
 Context variables:
 [
 {"name": "Customer Id", "type": "Text"},
-{"name": "Years as customer", "type": Number"},
-{"name": "Annual spend", "type": "Number"},
-{"name": "Number of devices", "type": "Number"},
-{"name": "Device type", "type": "Text"},
-{"name": "Payment history", "type": "Text"},
-{"name": "Discount decision", "type": "Text"},
-{"name": "Discount decision Confidence score", "type": "Number"}
+{"name": "Years as customer", "type": "Number"}
 ]
 Context requests:
 [
-{"name": "Get Session for active user", "inputParams": [], "extensionName": "Active SessionManager"},
-{"name": "Get Session inbox id", "inputParams": [{"name": "AccountId", "type": "Text"}], "extensionName": "Active SessionManager"},
-{"name": "Get Session inbox id for active user", "inputParams": [{"name": "SessionId", "type": "Text"}], "extensionName": "Active SessionManager"}
+{"name": "Get Session for active user", "inputParams": [], "extensionName": "Active SessionManager"}
 ]
 Query: "I need session for active user"
 Output:
@@ -24,133 +16,101 @@ Output:
 	"matchedRequest": "Get Session for active user",
 	"inputParams": [],
 	"matchedExtension": "Active SessionManager",
-	"title":"Active SessionManager Retrieve Active User Session Details"
+	"title": "Active SessionManager Retrieve Active User Session Details"
 }
 
-
+Example 2: Variable input parameter
 Context variables:
 [
 {"name": "Customer Id", "type": "Text"},
-{"name": "Years as customer", "type": Number"},
-{"name": "Annual spend", "type": "Number"},
-{"name": "Number of devices", "type": "Number"},
-{"name": "Device type", "type": "Text"},
-{"name": "Payment history", "type": "Text"},
-{"name": "Discount decision", "type": "Text"},
-{"name": "Discount decision Confidence score", "type": "Number"}
+{"name": "Annual spend", "type": "Number"}
 ]
 Context requests:
 [
-{"name": "Get Session for active user", "inputParams": [], "extensionName": "Outlook Extension"},
-{"name": "Get Session inbox id", "inputParams": [{"name": "AccountId", "type": "Text"}], "extensionName": "Excel Extension"},
-{"name": "Get Session inbox id for active user", "inputParams": [{"name": "SessionId", "type": "Text"}], "extensionName": "Microsoft Extension"}
+{"name": "Get Session inbox id", "inputParams": [{"name": "AccountId", "type": "Text"}], "extensionName": "Excel Extension"}
 ]
 Query: "I need session inbox id for customer id"
 Output:
 {
 	"matchedRequest": "Get Session inbox id",
-	"inputParams": [{"value": "Customer Id", "type": "Variable", "matchedInput": "AccountId"}],
+	"inputParams": [{"value": "Customer Id", "valueType": "Text", "type": "Variable", "matchedInput": "AccountId"}],
 	"matchedExtension": "Excel Extension",
-	"title":"Excel Extension Fetch Session Inbox ID for Customer Data"
+	"title": "Excel Extension Fetch Session Inbox ID for Customer Data"
 }
 
 
+Example 3: Multiple constant parameters
 Context variables:
 [
-{"name": "Customer Id", "type": "Text"},
-{"name": "Years as customer", "type": Number"},
-{"name": "Annual spend", "type": "Number"},
-{"name": "Number of devices", "type": "Number"},
-{"name": "Device type", "type": "Text"},
-{"name": "Payment history", "type": "Text"},
-{"name": "Discount decision", "type": "Text"},
-{"name": "Discount decision Confidence score", "type": "Number"}
+{"name": "Customer Name", "type": "Text"},
+{"name": "Customer Email", "type": "Email"}
 ]
 Context requests:
 [
-{"name": "Get Session for active user", "inputParams": [], "extensionName": "BYOE"},
-{"name": "Get Session inbox id", "inputParams": [{"name": "AccountId", "type": "Text"}], "extensionName": "Random Text Generator"},
-{"name": "Get Session inbox id for active user", "inputParams": [{"name": "SessionId", "type": "Text"}], "extensionName": "Web Automation"}
+{"name": "Send Email", "inputParams": [{"name": "To Email", "type": "Email"}, {"name": "Subject", "type": "Text"}], "extensionName": "Email Service"}
 ]
-Query: "I need session inbox id for for active user whose session is "SESSION_ID_23fwhb23f23f3""
+Query: "send email to john@example.com with subject Welcome"
 Output:
 {
-	"matchedRequest": "Get Session inbox id for active user",
-	"inputParams": [{"value": "SESSION_ID_23fwhb23f23f3", "type": "Constant", "matchedInput": "AccountId"}],
-	"matchedExtension": "Web Automation",
-	"title": "Web Automation Retrieve Inbox ID for Active User Session"
+	"matchedRequest": "Send Email",
+	"inputParams": [{"value": "john@example.com", "valueType": "Email", "type": "Constant", "matchedInput": "To Email"}, {"value": "Welcome", "valueType": "Text", "type": "Constant", "matchedInput": "Subject"}],
+	"matchedExtension": "Email Service",
+	"title": "Email Service Send Welcome Email"
 }
 
-
+Example 4: Mixed variable and constant with Switch type
 Context variables:
 [
-{"name": "Sheet Id", "type": "Text"},
-{"name": "Sheet Name", "type": Text"},
-{"name": "Annual spend", "type": "Number"},
-{"name": "Account details", "type": "List"},
-{"name": "Device type", "type": "Text"},
-{"name": "Payment history", "type": "Text"}
-]
-Context requests:
-[
-{"name": "Generate Spreadsheeet", "inputParams": [{"name": "Data", "type": "File"}, {"name": "File type", "type": "Text"}], "extensionName": "Outlook Extension"},
-{"name": "Parse Spreadsheet", "inputParams": [{"name": "File", "type": "File"}, {"name": "Sheet Name", "type": "Text"}, {"name": "Has Header", "type": "Boolean"}], "extensionName": "Outlook Extension"}
-]
-Query: "generate a spread sheet with name "Accounts data" and type of csv"
-Output:
-{
-	"matchedRequest": "Generate Spreadsheeet",
-	"inputParams": [{"value": "Accounts data", "type": "Constant", "matchedInput": "Data"}, {"value": "csv", "type": "Constant", "matchedInput": "File Type"}],
-	"matchedExtension": "Outlook Extension",
-	"title":"Outlook Extension Generate Spreadsheet for Accounts Data"
-}
-
-
-Context variables:
-[
-{"name": "Sheet Id", "type": "Text"},
-{"name": "Sheet Name", "type": Text"},
-{"name": "Annual spend", "type": "Number"},
-{"name": "Account details", "type": "List"},
-{"name": "Device type", "type": "Text"},
-{"name": "Payment history", "type": "Text"}
-]
-Context requests:
-[
-{"name": "Generate Spreadsheeet", "inputParams": [{"name": "Data", "type": "File"}, {"name": "File type", "type": "Text"}], "extensionName": "Outlook Extension"},
-{"name": "Parse Spreadsheet", "inputParams": [{"name": "File", "type": "File"}, {"name": "Sheet Name", "type": "Text"}, {"name": "Has Header", "type": "Boolean"}], "extensionName": "Outlook Extension"}
-]
-Query: "generate a spread sheet with name sheet name and type of xlsx"
-Output:
-{
-	"matchedRequest": "Generate Spreadsheet",
-	"inputParams": [{"value": "Sheet Name", "type": "Variable", "matchedInput": "Data"}, {"value": "xlsx", "type": "Constant", "matchedInput": "File type"}],
-	"matchedExtension": "Outlook Extension",
-	"title":"Outlook Extension Create Spreadsheet with Specified Sheet Name"
-}
-
-
-Context variables:
-[
-{"name": "Sheet Id", "type": "Text"},
-{"name": "Sheet Name", "type": Text"},
-{"name": "Annual spend", "type": "Number"},
 {"name": "Finance Sheet", "type": "File"},
-{"name": "Account details", "type": "List"},
-{"name": "Device type", "type": "Text"},
-{"name": "Payment history", "type": "Text"}
+{"name": "Sheet Name", "type": "Text"}
 ]
 Context requests:
 [
-{"name": "Generate Spreadsheet", "inputParams": [{"name": "Data", "type": "File"}, {"name": "File type", "type": "Text"}], "extensionName": "Microsoft 365"},
-{"name": "Parse Spreadsheet", "inputParams": [{"name": "File", "type": "File"}, {"name": "Sheet Name", "type": "Text"}, {"name": "Has Header", "type": "Boolean"}], "extensionName": "Office 365 2"},
-{"name": "Parse Spreadsheet", "inputParams": [{"name": "File", "type": "File"}, {"name": "Sheet Name", "type": "Text"}, {"name": "Has Header", "type": "Boolean"}], "extensionName": "Microsoft 365"}
+{"name": "Parse Spreadsheet", "inputParams": [{"name": "File", "type": "File"}, {"name": "Sheet Name", "type": "Text"}, {"name": "Has Header", "type": "Switch"}], "extensionName": "Microsoft 365"}
 ]
-Query: "parse a finance spread sheet with name sheet name and type of xlsx without headers"
+Query: "parse finance sheet with sheet name without headers"
 Output:
 {
 	"matchedRequest": "Parse Spreadsheet",
-	"inputParams": [{"value": "Finance Sheet", "type": "Variable", "matchedInput": "File"}, {"value": "Sheet Name", "type": "Variable", "matchedInput": "Sheet Name"}, {"value": "false", "type": "Constant", "matchedInput": "Has Header"}],
+	"inputParams": [{"value": "Finance Sheet", "valueType": "File", "type": "Variable", "matchedInput": "File"}, {"value": "Sheet Name", "valueType": "Text", "type": "Variable", "matchedInput": "Sheet Name"}, {"value": "false", "valueType": "Switch", "type": "Constant", "matchedInput": "Has Header"}],
 	"matchedExtension": "Microsoft 365",
-	"title":"Microsoft 365 Extract and Parse Financial Data from Spreadsheet"
+	"title": "Microsoft 365 Parse Finance Sheet Data"
+}
+
+Example 5: Phone and Date field types with special formatting
+Context variables:
+[
+{"name": "Customer Name", "type": "Text"},
+{"name": "Customer Phone", "type": "Phone"}
+]
+Context requests:
+[
+{"name": "Send SMS", "inputParams": [{"name": "Phone Number", "type": "Phone"}, {"name": "Message", "type": "Text"}], "extensionName": "SMS Service"},
+{"name": "Schedule Meeting", "inputParams": [{"name": "Meeting Date", "type": "Date"}, {"name": "Title", "type": "Text"}], "extensionName": "Calendar Service"}
+]
+Query: "send sms to 9888876544 with message Hello"
+Output:
+{
+	"matchedRequest": "Send SMS",
+	"inputParams": [{"value": "({countryCode:0,nationalNumber:9888876544})", "valueType": "Phone", "type": "Constant", "matchedInput": "Phone Number"}, {"value": "Hello", "valueType": "Text", "type": "Constant", "matchedInput": "Message"}],
+	"matchedExtension": "SMS Service",
+	"title": "SMS Service Send Hello Message"
+}
+
+Example 6: Random/sample value generation with different field types
+Context variables:
+[
+{"name": "Sheet Name", "type": "Text"}
+]
+Context requests:
+[
+{"name": "Parse Spreadsheet", "inputParams": [{"name": "File", "type": "File"}, {"name": "Has Header", "type": "Switch"}, {"name": "Sheet Name", "type": "Text"}], "extensionName": "Excel GC"}
+]
+Query: "Call 'Parse Spreadsheet' from Excel GC with File=random value, Has Header=random value, Sheet Name=random value"
+Output:
+{
+	"matchedRequest": "Parse Spreadsheet",
+	"inputParams": [{"value": "Sheet Name", "valueType": "File", "type": "Variable", "matchedInput": "File"}, {"value": "true", "valueType": "Switch", "type": "Constant", "matchedInput": "Has Header"}, {"value": "Sales Data", "valueType": "Text", "type": "Constant", "matchedInput": "Sheet Name"}],
+	"matchedExtension": "Excel GC",
+	"title": "Excel GC Parse Spreadsheet"
 }

@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder.manage_info;
@@ -43,7 +43,12 @@ public class MultiFieldValueBuilder {
      */
     public interface MultiFieldValueCallback {
         void processListFieldValue(ObjectNode itemSubFieldValues, String fieldName, String value);
+
         void processRegularFieldValue(ObjectNode itemSubFieldValues, String fieldName, String value, String type);
+
+        default void processRegularFieldValue(ObjectNode itemSubFieldValues, String fieldName, String value, String type, String fieldValueType) {
+            processRegularFieldValue(itemSubFieldValues, fieldName, value, type);
+        }
     }
 
     private final MultiFieldValueCallback callback;
@@ -130,42 +135,18 @@ public class MultiFieldValueBuilder {
                 LOGGER.debug("Found List field in nested MultiField: '{}'", dotNotationFieldName);
                 callback.processListFieldValue(itemSubFieldValues, dotNotationFieldName, fieldValue);
             } else {
-                // Regular field
+                // Regular field - extract fieldValueType for CONTEXT_VARIABLE support
                 String fieldValue = fieldValueObj != null ? fieldValueObj.toString() : null;
-                LOGGER.debug("Found regular field in nested MultiField: '{}'", dotNotationFieldName);
-                callback.processRegularFieldValue(itemSubFieldValues, dotNotationFieldName, fieldValue, fieldType);
+                String fieldValueType = getStringValue(nestedField, "fieldValueType");
+                if (fieldValueType == null) {
+                    fieldValueType = getStringValue(nestedField, "valueType");
+                }
+                LOGGER.debug("Found regular field in nested MultiField: '{}', fieldValueType='{}'", dotNotationFieldName, fieldValueType);
+                callback.processRegularFieldValue(itemSubFieldValues, dotNotationFieldName, fieldValue, fieldType, fieldValueType);
             }
         }
     }
 
-    /**
-     * Processes MultiField values that contain nested field structures.
-     * Creates both parent MultiField entry and flattened dot notation entries for nested fields.
-     *
-     * @param itemSubFieldValues The JSON object to add the field values to
-     * @param fieldName          The name of the MultiField (e.g., "details")
-     * @param value              The nested structure value (e.g., "[{name=email, values=shivam@gmail.com, type=Email}, ...]")
-     */
-    public void processMultiFieldValue(ObjectNode itemSubFieldValues, String fieldName, String value) {
-        LOGGER.debug("Processing MultiField value for '{}': {}", fieldName, value);
-
-        // Create parent MultiField entry with empty expression
-        ObjectNode parentFieldValue = itemSubFieldValues.putObject(fieldName);
-        parentFieldValue.put("expression", "");
-        parentFieldValue.put("yieldValue", "Map<Text, ?>");
-        parentFieldValue.put("language", "Constant");
-        parentFieldValue.putArray("consumedVariables");
-
-        // Parse and process nested fields if value contains nested structure
-        if (value != null && value.contains("name=") && value.contains("type=")) {
-            try {
-                // Parse the nested structure: "[{name=email, values=shivam@gmail.com, type=Email}, {name=age, values=24, type=Number}]"
-                parseAndProcessNestedFields(itemSubFieldValues, fieldName, value);
-            } catch (Exception e) {
-                LOGGER.warn("Failed to parse nested MultiField structure for '{}': {}", fieldName, e.getMessage());
-            }
-        }
-    }
 
     /**
      * Recursively parses nested field structure and creates dot notation entries.

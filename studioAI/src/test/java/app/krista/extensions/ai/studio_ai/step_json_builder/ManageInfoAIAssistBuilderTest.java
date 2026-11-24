@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder;
@@ -41,7 +41,8 @@ import java.lang.reflect.Modifier;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
-import static app.krista.extensions.ai.studio_ai.constants.Constants.*;
+import static app.krista.extensions.ai.studio_ai.constants.Constants.AI_ASSIST;
+import static app.krista.extensions.ai.studio_ai.constants.Constants.INFO_TYPE;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -58,7 +59,7 @@ import static org.mockito.Mockito.when;
  * <p>
  * IMPORTANT: Tests make actual LLM API calls which have cost. Only run when needed.
  */
-@Disabled
+@Disabled("Tests make actual LLM API calls - enable only when needed")
 class ManageInfoAIAssistBuilderTest {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ManageInfoAIAssistBuilderTest.class);
@@ -98,14 +99,6 @@ class ManageInfoAIAssistBuilderTest {
 
         // Reset LLMService singleton state so each test gets a fresh instance
         resetSingleton(LLMService.class);
-
-        // Mock the extension chain
-        when(selfInvoker.getExtension()).thenReturn(extension);
-        if (USE_OPENAI) {
-            when(extension.getExtensionId()).thenReturn(KRISTA_LLM_EXTENSION_ID);
-        } else {
-            when(extension.getExtensionId()).thenReturn(CLAUDE_LLM_EXTENSION_ID);
-        }
 
         // Mock selfInvoker with attributes containing API key
         Map<String, Object> attributes = new HashMap<>();
@@ -153,6 +146,7 @@ class ManageInfoAIAssistBuilderTest {
      * Verifies that the orchestrator routes to AI_ASSIST and creates proper InfoItem structure.
      */
     @Test
+    @SuppressWarnings("unchecked")
     void testAIAssist_CreateSimpleField_AreaCalculation() {
         LOGGER.info("TEST: AI Assist - Create Simple Field (Area Calculation)");
         String query = "Calculate area of rectangle using length and width";
@@ -180,9 +174,8 @@ class ManageInfoAIAssistBuilderTest {
                 .thenReturn(CompletableFuture.completedFuture(aiAssistResponse));
 
         // Execute orchestrator with Router response
-        String routerResponseText = (String) routerResponse;
         List<Map<String, Object>> infoItems = ManageInfoOrchestrator.execute(
-                contextVariables, query, llmService, routerResponseText, new ArrayList<>(), null);
+                contextVariables, query, llmService, routerResponse, new ArrayList<>(), null);
 
         // Verify results
         assertNotNull(infoItems);
@@ -204,6 +197,7 @@ class ManageInfoAIAssistBuilderTest {
      * Verifies that the orchestrator handles update operations correctly.
      */
     @Test
+    @SuppressWarnings("unchecked")
     void testAIAssist_UpdateOperation_PriceWithDiscount() {
         LOGGER.info("TEST: AI Assist - Update Operation (Price with Discount)");
         String query = "Update product price with 10% discount";
@@ -231,9 +225,8 @@ class ManageInfoAIAssistBuilderTest {
                 .thenReturn(CompletableFuture.completedFuture(aiAssistResponse));
 
         // Execute orchestrator with Router response
-        String routerResponseText = (String) routerResponse;
         List<Map<String, Object>> infoItems = ManageInfoOrchestrator.execute(
-                contextVariables, query, llmService, routerResponseText, new ArrayList<>(), null);
+                contextVariables, query, llmService, routerResponse, new ArrayList<>(), null);
 
         // Verify results
         assertNotNull(infoItems);
@@ -254,6 +247,7 @@ class ManageInfoAIAssistBuilderTest {
      * Verifies that nested structures are properly created.
      */
     @Test
+    @SuppressWarnings("unchecked")
     void testAIAssist_ListOfMultiField_Products() {
         LOGGER.info("TEST: AI Assist - List of MultiField (Products)");
         String query = "Create a list of products where each product has name and price";
@@ -278,9 +272,8 @@ class ManageInfoAIAssistBuilderTest {
                 .thenReturn(CompletableFuture.completedFuture(aiAssistResponse));
 
         // Execute orchestrator with Router response
-        String routerResponseText = (String) routerResponse;
         List<Map<String, Object>> infoItems = ManageInfoOrchestrator.execute(
-                contextVariables, query, llmService, routerResponseText, new ArrayList<>(), null);
+                contextVariables, query, llmService, routerResponse, new ArrayList<>(), null);
 
         // Verify results
         assertNotNull(infoItems);
@@ -296,6 +289,7 @@ class ManageInfoAIAssistBuilderTest {
      * Tests 3-level nesting: List → MultiField → List (simple type)
      */
     @Test
+    @SuppressWarnings("unchecked")
     void testAIAssist_3LevelNesting_CoursesWithStudentNames() {
         LOGGER.info("TEST: AI Assist - 3-Level Nesting (Courses with Student Names)");
         String query = "Create a list of courses where each course has courseName and a list of studentNames";
@@ -334,6 +328,7 @@ class ManageInfoAIAssistBuilderTest {
      * Tests 4-level nesting: List → MultiField → List → MultiField
      */
     @Test
+    @SuppressWarnings("unchecked")
     void testAIAssist_4LevelNesting_BuildingsWithFloors() {
         LOGGER.info("TEST: AI Assist - 4-Level Nesting (Buildings with Floors)");
         String query = "Create a list of buildings where each building has buildingName and a list of floors, and each floor has floorNumber and roomCount";
@@ -358,9 +353,8 @@ class ManageInfoAIAssistBuilderTest {
                 .thenReturn(CompletableFuture.completedFuture(aiAssistResponse));
 
         // Execute orchestrator with Router response
-        String routerResponseText = (String) routerResponse;
         List<Map<String, Object>> infoItems = ManageInfoOrchestrator.execute(
-                contextVariables, query, llmService, routerResponseText, new ArrayList<>(), null);
+                contextVariables, query, llmService, routerResponse, new ArrayList<>(), null);
 
         // Verify results
         assertNotNull(infoItems);
@@ -373,6 +367,7 @@ class ManageInfoAIAssistBuilderTest {
      * Tests 5-level nesting: Technician schedule with tasks and certifications
      */
     @Test
+    @SuppressWarnings("unchecked")
     void testAIAssist_5LevelNesting_TechnicianSchedule() {
         LOGGER.info("TEST: AI Assist - 5-Level Nesting (Technician Schedule)");
         String query = "Create a technician schedule where each technician has technicianID and assigned tasks, and each task has taskID and a list of required certifications";
@@ -397,9 +392,8 @@ class ManageInfoAIAssistBuilderTest {
                 .thenReturn(CompletableFuture.completedFuture(aiAssistResponse));
 
         // Execute orchestrator with Router response
-        String routerResponseText = (String) routerResponse;
         List<Map<String, Object>> infoItems = ManageInfoOrchestrator.execute(
-                contextVariables, query, llmService, routerResponseText, new ArrayList<>(), null);
+                contextVariables, query, llmService, routerResponse, new ArrayList<>(), null);
 
         // Verify results
         assertNotNull(infoItems);

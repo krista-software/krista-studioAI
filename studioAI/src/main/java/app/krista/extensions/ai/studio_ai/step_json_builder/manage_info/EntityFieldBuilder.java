@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder.manage_info;
@@ -78,6 +78,8 @@ public class EntityFieldBuilder {
                         buildEntityParentMapEntry(parentMap, parentKey, parentVar, optionsSettings);
                     } else if ("MultiField".equalsIgnoreCase(parentVar.getFieldType())) {
                         buildMultiFieldParentMapEntry(parentMap, parentKey, parentVar, optionsSettings, identifiedEntities);
+                    } else if (isComplexFieldType(parentVar.getFieldType())) {
+                        buildComplexFieldParentMapEntry(parentMap, parentKey, parentVar);
                     }
                 }
             }
@@ -139,6 +141,7 @@ public class EntityFieldBuilder {
      * First tries to get entity metadata from the context variable (parentVar.metaData),
      * then falls back to optionsSettings if not found.
      */
+    @SuppressWarnings("unchecked")
     public static void buildEntityParentMapEntry(ObjectNode parentMap, String parentKey, AIContextVariable parentVar,
                                                  Map<String, Object> optionsSettings) {
         ObjectNode entityNode = parentMap.putObject(parentKey);
@@ -171,27 +174,8 @@ public class EntityFieldBuilder {
         }
 
         if (entityMetadata != null) {
-            ObjectNode entityTypeDomainNode = attributesNode.putObject(ENTITY_TYPE_DOMAIN);
-            entityTypeDomainNode.put(ENTITY_ID, (String) entityMetadata.get(ENTITY_ID));
-            entityTypeDomainNode.put(ENTITY_NAME, (String) entityMetadata.get(ENTITY_NAME));
-
-            Map<String, Object> registry = (Map<String, Object>) entityMetadata.get(REGISTRY);
-            if (registry != null) {
-                ObjectNode registryNode = entityTypeDomainNode.putObject(REGISTRY);
-                registryNode.put(ECOSYSTEM_ID, (String) registry.get(ECOSYSTEM_ID));
-                registryNode.put(DOMAIN_ID, (String) registry.get(DOMAIN_ID));
-                if (registry.containsKey(INVOKER_ID)) {
-                    registryNode.put(INVOKER_ID, (String) registry.get(INVOKER_ID));
-                } else {
-                    registryNode.put(CATALOG_ID, (String) registry.get(CATALOG_ID));
-                }
-            }
-
-            String storeInvokerId = (String) entityMetadata.get(STORE_INVOKER_ID);
-            if (storeInvokerId != null) {
-                attributesNode.put(INVOKER_ID, storeInvokerId);
-                LOGGER.info("Added store source invokerId: {} for entity: {}", storeInvokerId, parentVar.getName());
-            }
+            // Build entityTypeDomain and registry — no storeInvokerId for parentMap reference entries
+            ManageInfoUtils.buildEntityTypeDomainAndRegistry(attributesNode, entityMetadata, false);
         } else {
             LOGGER.warn("Entity metadata not found in context variable or optionsSettings for: {}", parentVar.getName());
             attributesNode.putObject(ENTITY_TYPE_DOMAIN);
@@ -199,6 +183,130 @@ public class EntityFieldBuilder {
 
         // Add field options using utility method
         ManageInfoUtils.addFieldOptions(entityNode);
+    }
+
+    /**
+     * Builds a single Complex Field entry in the parentMap.
+     * Handles Address, Location, DateRange, DateTimeRange.
+     *
+     * @param parentMap Parent map to add entry to
+     * @param parentKey Key for this parent entry (e.g., "current.address")
+     * @param parentVar Context variable for the parent field
+     */
+    public static void buildComplexFieldParentMapEntry(ObjectNode parentMap, String parentKey, AIContextVariable parentVar) {
+        ObjectNode complexFieldNode = parentMap.putObject(parentKey);
+
+        // Get full Krista field type
+        String fieldType = parentVar.getFieldType();
+        String fullFieldType = getFullKristaFieldType(fieldType);
+
+        complexFieldNode.put("fieldType", fullFieldType);
+        complexFieldNode.put("required", true);
+        complexFieldNode.putArray("nlpHints");
+
+        // Add empty attributes and options
+        complexFieldNode.putObject("attributes");
+
+        // Add field options using utility method
+        ManageInfoUtils.addFieldOptions(complexFieldNode);
+
+        LOGGER.info("Built complex field parentMap entry for: {} (type: {})", parentKey, fullFieldType);
+    }
+
+    /**
+     * Checks if a field type is a complex field (Address, Location, DateRange, DateTimeRange).
+     *
+     * @param fieldType The field type to check
+     * @return true if complex field type, false otherwise
+     */
+    private static boolean isComplexFieldType(String fieldType) {
+        return fieldType != null && (
+                fieldType.equalsIgnoreCase("Address") ||
+                        fieldType.equalsIgnoreCase("Location") ||
+                        fieldType.equalsIgnoreCase("DateRange") ||
+                        fieldType.equalsIgnoreCase("DateTimeRange")
+        );
+    }
+
+    /**
+     * Adds type-specific attributes for complex field types in parentMap subfield entries.
+     * Address → empty, DateRange → allowPast/allowToday/allowFuture/defaultTimeSpan, etc.
+     */
+    private static void addComplexFieldAttributes(ObjectNode fieldAttrs, String fieldType) {
+        if (fieldType == null) return;
+        switch (fieldType) {
+            case "DateRange":
+                fieldAttrs.put("allowPast", true);
+                fieldAttrs.put("allowToday", true);
+                fieldAttrs.put("allowFuture", true);
+                fieldAttrs.put("defaultTimeSpan", 1);
+                break;
+            case "DateTimeRange":
+                fieldAttrs.put("allowPast", true);
+                fieldAttrs.put("allowFuture", true);
+                fieldAttrs.put("defaultTimeSpan", 1);
+                break;
+            case "Address":
+            case "Location":
+                // Address and Location have empty attributes in parentMap
+                break;
+            default:
+                break;
+        }
+    }
+
+    /**
+     * Builds the inner field type definition for List subfields in parentMap.
+     * Produces: {"field": {"type": "Field", "fieldType": "com.krista.fields.X", "attributes": {...}, "options": {...}, "translations": {...}}}
+     */
+    private static void buildListInnerFieldAttribute(ObjectNode listAttrs, AIContextVariable listVar) {
+        List<AIContextVariable> innerVars = listVar.getSubAIContextVariables();
+        if (innerVars == null || innerVars.isEmpty()) {
+            listAttrs.put("visualWidth", "S");
+            return;
+        }
+
+        AIContextVariable innerVar = innerVars.get(0);
+        String innerFieldType = innerVar.getFieldType();
+        String kristaInnerType = KRISTA_FIELD_MAP.get(innerFieldType);
+
+        ObjectNode fieldDef = listAttrs.putObject("field");
+        fieldDef.put("type", "Field");
+        fieldDef.put("fieldType", kristaInnerType != null ? kristaInnerType : "com.krista.fields.Text");
+
+        ObjectNode innerAttrs = fieldDef.putObject("attributes");
+        innerAttrs.put("visualWidth", "S");
+        if ("Text".equalsIgnoreCase(innerFieldType)) {
+            innerAttrs.put("trim", true);
+        }
+
+        // Add options
+        ManageInfoUtils.addFieldOptions(fieldDef);
+
+        // Add translations
+        ObjectNode translations = fieldDef.putObject("translations");
+        translations.put("type", "com.krista.model.translation.MultiTranslationMap");
+        translations.putObject("translations");
+    }
+
+    /**
+     * Gets the full Krista field type from simple field type name.
+     *
+     * @param fieldType Simple field type (e.g., "Address")
+     * @return Full Krista field type (e.g., "com.krista.fields.Address")
+     */
+    private static String getFullKristaFieldType(String fieldType) {
+        if (fieldType == null) {
+            return "com.krista.fields.Text";
+        }
+
+        // Check if already full type
+        if (fieldType.startsWith("com.krista.fields.")) {
+            return fieldType;
+        }
+
+        // Build full type
+        return "com.krista.fields." + fieldType;
     }
 
     /**
@@ -236,8 +344,15 @@ public class EntityFieldBuilder {
                 } else if ("EntityReference".equalsIgnoreCase(fieldType)) {
                     Map<String, Object> entityMetadata = EntityInfoItemAIAssistBuilder.extractEntityMetadataFromContext(subField);
                     if (entityMetadata != null) {
-                        EntityInfoItemAIAssistBuilder.buildEntityAttributes(fieldAttrs, entityMetadata);
+                        // Use addNullInvokerId=false for parentMap entries (no invokerId:null)
+                        EntityInfoItemAIAssistBuilder.buildEntityAttributes(fieldAttrs, entityMetadata, false);
                     }
+                } else if (isComplexFieldType(fieldType)) {
+                    // Address, Location, DateRange, DateTimeRange — add type-specific attributes
+                    addComplexFieldAttributes(fieldAttrs, fieldType);
+                } else if ("List".equalsIgnoreCase(fieldType)) {
+                    // List — add inner field type definition
+                    buildListInnerFieldAttribute(fieldAttrs, subField);
                 } else {
                     fieldAttrs.put("visualWidth", "S");
                     if ("Text".equalsIgnoreCase(fieldType)) {
@@ -284,8 +399,15 @@ public class EntityFieldBuilder {
             } else if ("EntityReference".equalsIgnoreCase(nestedFieldType)) {
                 Map<String, Object> entityMetadata = EntityInfoItemAIAssistBuilder.extractEntityMetadataFromContext(nestedSubField);
                 if (entityMetadata != null) {
-                    EntityInfoItemAIAssistBuilder.buildEntityAttributes(nestedFieldAttrs, entityMetadata);
+                    // Use addNullInvokerId=false for parentMap entries (no invokerId:null)
+                    EntityInfoItemAIAssistBuilder.buildEntityAttributes(nestedFieldAttrs, entityMetadata, false);
                 }
+            } else if (isComplexFieldType(nestedFieldType)) {
+                // Address, Location, DateRange, DateTimeRange — add type-specific attributes
+                addComplexFieldAttributes(nestedFieldAttrs, nestedFieldType);
+            } else if ("List".equalsIgnoreCase(nestedFieldType)) {
+                // List — add inner field type definition
+                buildListInnerFieldAttribute(nestedFieldAttrs, nestedSubField);
             } else {
                 nestedFieldAttrs.put("visualWidth", "S");
                 if ("Text".equalsIgnoreCase(nestedFieldType)) {

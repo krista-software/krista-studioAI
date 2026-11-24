@@ -163,12 +163,13 @@ This request uses the configured Text-Centric LLM to understand the intent of yo
 
 ## Business Rules
 
-1. **Context Awareness**: The AI considers all variables and steps in the conversation definition to generate contextually appropriate step JSON
-2. **Step Type Specific**: Generated JSON structure varies based on the step type (AskForInformation, CallAPI, StatusInform, etc.)
-3. **Variable Extraction**: If ContextVariable is not provided in Options, the extension automatically extracts context from previous steps
-4. **Title Generation**: If the generated step JSON doesn't include a title, the extension automatically generates one
-5. **Synchronous Execution**: This request executes synchronously and may take several seconds for complex steps
-6. **Fallback on Error**: If generation fails, the original Step JSON is returned to prevent data loss
+1. **Bi-Directional Generation**: Step generation uses a two-phase approach (Analysis → Generation) with multi-turn conversation to validate requirements before producing final JSON
+2. **Context Awareness**: The AI considers all variables and steps in the conversation definition to generate contextually appropriate step JSON
+3. **Step Type Specific**: Generated JSON structure varies based on the step type (AskForInformation, CallAPI, StatusInform, etc.)
+4. **Variable Extraction**: If ContextVariable is not provided in Options, the extension automatically extracts context from previous steps
+5. **Title Generation**: If the generated step JSON doesn't include a title, the extension automatically generates one
+6. **Synchronous Execution**: This request executes synchronously and may take several seconds for complex steps
+7. **Fallback on Error**: If generation fails, the original Step JSON is returned to prevent data loss
 
 ## Limitations
 
@@ -200,7 +201,7 @@ This request uses the configured Text-Centric LLM to understand the intent of yo
 
 - [Generate Step JSON Job](pages/GenerateStepJSONJob.md) - Asynchronous version for long-running operations
 - [Get Job Result](pages/GetJobResult.md) - Retrieve results from asynchronous jobs
-- [Generate Step Title](pages/GenerateStepTitle.md) - Generate titles for existing steps
+- [Generate Step Info](pages/GenerateStepInfo.md) - Generate titles and descriptions for existing steps
 - [Solve A Problem](pages/SolveAProblem.md) - Generate outputs based on problem statements
 
 ## Technical Implementation
@@ -217,14 +218,19 @@ This request uses the configured Text-Centric LLM to understand the intent of yo
 4. **LLMService**: Handles communication with Text-Centric LLM
 
 ### Processing Flow
+Step generation uses a bi-directional (two-phase) approach:
+
 1. Parse input parameters (Conversation Definition, Options, Step JSON)
 2. Extract or use provided context variables
-3. Generate step-type-specific prompt using PromptProviderFactory
-4. Send prompt to Text-Centric LLM via LLMService
-5. Parse LLM response
-6. Build final step JSON using StepJSONBuilder
-7. Generate title if missing
-8. Return generated step JSON
+3. Generate analysis prompt using step-type-specific PromptProvider
+4. Send analysis prompt to Text-Centric LLM — the LLM validates requirements, identifies missing information, and may request system data (entity metadata, available requests)
+5. Multi-turn conversation continues until all details are confirmed by the user
+6. Analysis produces a validated summary with operation details
+7. Generate step-type-specific generation prompt using the validated analysis summary
+8. Send generation prompt to Text-Centric LLM via LLMService
+9. Parse LLM response and build final step JSON using StepJSONBuilder
+10. Generate title if missing
+11. Return generated step JSON
 
 ## Troubleshooting
 
@@ -274,6 +280,6 @@ This request uses the configured Text-Centric LLM to understand the intent of yo
 
 - [Extension Configuration](pages/ExtensionConfiguration.md) - Configure Text-Centric LLM dependency
 - [Generate Step JSON Job](pages/GenerateStepJSONJob.md) - Asynchronous step generation
-- [Generate Step Title](pages/GenerateStepTitle.md) - Generate titles for steps
+- [Generate Step Info](pages/GenerateStepInfo.md) - Generate titles and descriptions for steps
 - [Home](../README.md) - Extension overview and documentation index
 

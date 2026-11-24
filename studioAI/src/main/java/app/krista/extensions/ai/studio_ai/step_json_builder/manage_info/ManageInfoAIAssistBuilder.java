@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder.manage_info;
@@ -58,6 +58,7 @@ public final class ManageInfoAIAssistBuilder {
      * @param optionsSettings    Options settings containing entity metadata
      * @return Complete InfoItem as Map
      */
+    @SuppressWarnings("unchecked")
     public static Map<String, Object> buildInfoItem(
             Map<String, Object> llmOutput,
             List<AIContextVariable> contextVariables,
@@ -303,37 +304,6 @@ public final class ManageInfoAIAssistBuilder {
     }
 
     /**
-     * Find a subfield within a variable by path (e.g., "length" or "address.city")
-     * Delegates to ContextVariableUtils for recursive path navigation.
-     */
-    private static AIContextVariable findSubFieldInVariable(AIContextVariable parentVar, String subfieldPath) {
-        if (parentVar == null || subfieldPath == null) {
-            return null;
-        }
-
-        // For simple subfield (no dots), use direct lookup
-        if (!subfieldPath.contains(".")) {
-            return ContextVariableUtils.findSubfield(parentVar, subfieldPath);
-        }
-
-        // For nested path, build full path and use path-based lookup
-        // Create a temporary list with just the parent variable
-        List<AIContextVariable> tempList = new ArrayList<>();
-        tempList.add(parentVar);
-
-        // Navigate using the full path from parent
-        String fullPath = parentVar.getName() + "." + subfieldPath;
-        AIContextVariable result = ContextVariableUtils.findContextVariableByPath(fullPath, tempList);
-
-        // If not found via full path, try direct subfield lookup
-        if (result == null) {
-            result = ContextVariableUtils.findSubfield(parentVar, subfieldPath);
-        }
-
-        return result;
-    }
-
-    /**
      * Build predictionFieldList array
      */
     @SuppressWarnings("unchecked")
@@ -532,27 +502,9 @@ public final class ManageInfoAIAssistBuilder {
      * Build entityTypeDomain structure for inputVariablesTypeMap metaData.
      * Similar to EntityInfoItemAIAssistBuilder.buildEntityInputVariableTypeMap but for metaData only.
      */
-    @SuppressWarnings("unchecked")
     private static void buildEntityTypeDomainForTypeMap(ObjectNode metaDataNode, Map<String, Object> entityMetadata) {
-        ObjectNode entityTypeDomainNode = metaDataNode.putObject(ENTITY_TYPE_DOMAIN);
-
-        entityTypeDomainNode.put(ENTITY_ID, (String) entityMetadata.get(ENTITY_ID));
-        entityTypeDomainNode.put(ENTITY_NAME, (String) entityMetadata.get(ENTITY_NAME));
-
-        // Build registry
-        Map<String, String> registry = (Map<String, String>) entityMetadata.get(REGISTRY);
-        if (registry != null) {
-            ObjectNode registryNode = entityTypeDomainNode.putObject(REGISTRY);
-            registryNode.put(ECOSYSTEM_ID, registry.get(ECOSYSTEM_ID));
-            registryNode.put(DOMAIN_ID, registry.get(DOMAIN_ID));
-
-            // Use invokerId for workspace entities, catalogId for catalog entities
-            if (registry.containsKey(INVOKER_ID)) {
-                registryNode.put(INVOKER_ID, registry.get(INVOKER_ID));
-            } else if (registry.containsKey(CATALOG_ID)) {
-                registryNode.put(CATALOG_ID, registry.get(CATALOG_ID));
-            }
-        }
+        // Build entityTypeDomain and registry using utility method (no store source for typeMap)
+        ManageInfoUtils.buildEntityTypeDomainAndRegistry(metaDataNode, entityMetadata, false);
     }
 }
 

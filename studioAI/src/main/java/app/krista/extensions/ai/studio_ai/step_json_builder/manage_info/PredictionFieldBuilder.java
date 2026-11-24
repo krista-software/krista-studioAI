@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder.manage_info;
@@ -98,9 +98,13 @@ public final class PredictionFieldBuilder {
         } else if ("List".equalsIgnoreCase(fieldType)) {
             LOGGER.info("Calling buildListFieldStructure for field: {}", fieldName);
             ListFieldStructureBuilder.buildListFieldStructure(field, prediction, contextVariables, identifiedEntities, optionsSettings);
+            // Apply outer field properties (tooltip, visualWidth, allowContextLookup, custom attributes)
+            applyOuterFieldProperties(field, prediction, fieldType);
         } else if ("MultiField".equalsIgnoreCase(fieldType)) {
             LOGGER.info("Calling buildMultiFieldStructure for field: {}", fieldName);
             buildMultiFieldStructure(field, prediction, contextVariables, identifiedEntities, optionsSettings);
+            // Apply outer field properties (tooltip, visualWidth, allowContextLookup, custom attributes)
+            applyOuterFieldProperties(field, prediction, fieldType);
         } else {
             LOGGER.info("Building simple field: {}", fieldName);
             buildSimpleField(field, fieldType, prediction);
@@ -188,7 +192,10 @@ public final class PredictionFieldBuilder {
 
     /**
      * Build simple field (Text, Number, Date, etc.).
+     * Extracts optional field properties (tooltip, visualWidth, allowContextLookup, custom attributes)
+     * from the prediction, matching the same behavior as normal ManageInfo's FieldAttributesBuilder.
      */
+    @SuppressWarnings("unchecked")
     private static void buildSimpleField(ObjectNode field, String fieldType, Map<String, Object> prediction) {
         // Simple field - add standard attributes
         ObjectNode attributes = field.putObject(ATTRIBUTES);
@@ -196,12 +203,41 @@ public final class PredictionFieldBuilder {
         if ("Text".equalsIgnoreCase(fieldType) || "Paragraph".equalsIgnoreCase(fieldType)) {
             attributes.put(TRIM, true);
         }
+
+        // Apply type-specific defaults BEFORE LLM attributes (so LLM overrides take precedence)
+        if (fieldType != null) {
+            switch (fieldType) {
+                case "Date":
+                    attributes.put("includeTimeOfDay", true);
+                    attributes.put("allowPast", true);
+                    attributes.put("allowToday", true);
+                    attributes.put("allowFuture", true);
+                    break;
+                case "DateRange":
+                    attributes.put("allowPast", true);
+                    attributes.put("allowToday", true);
+                    attributes.put("allowFuture", true);
+                    attributes.put("defaultTimeSpan", 1);
+                    break;
+                case "DateTimeRange":
+                    attributes.put("allowPast", true);
+                    attributes.put("allowFuture", true);
+                    attributes.put("defaultTimeSpan", 1);
+                    break;
+                default:
+                    break;
+            }
+        }
+
         // Add options array for PickOne/PickList/Checkboxes fields
         if ("PickOne".equalsIgnoreCase(fieldType) ||
                 "PickList".equalsIgnoreCase(fieldType) ||
                 "Checkboxes".equalsIgnoreCase(fieldType)) {
             addPickOptionsToAttributes(attributes, prediction);
         }
+
+        // Apply optional field properties from LLM prediction (same as normal ManageInfo)
+        applyOptionalFieldProperties(attributes, prediction, fieldType);
     }
 
     /**
@@ -336,6 +372,117 @@ public final class PredictionFieldBuilder {
     }
 
     /**
+     * Apply outer field properties (tooltip, visualWidth, allowContextLookup, custom attributes)
+     * to an already-built field node. Used for List and MultiField types where the field structure
+     * is built by dedicated builders but outer properties still need to be applied.
+     * Matches the same behavior as normal ManageInfo's FieldAttributesBuilder.applyOuterFieldProperties().
+     *
+     * @param field      The field node that already has its structure built
+     * @param prediction The prediction map from LLM containing optional properties
+     * @param fieldType  The field type (List, MultiField, etc.)
+     */
+    private static void applyOuterFieldProperties(ObjectNode field, Map<String, Object> prediction, String fieldType) {
+        if (prediction == null || field == null) {
+            return;
+        }
+
+        Object tooltipObj = prediction.get("tooltip");
+        Object visualWidthObj = prediction.get("visualWidth");
+        Object attributesObj = prediction.get("attributes");
+        Object allowContextLookupObj = prediction.get("allowContextLookup");
+
+        if (tooltipObj == null && visualWidthObj == null && attributesObj == null && allowContextLookupObj == null) {
+            return; // Nothing to apply
+        }
+
+        // Reuse existing attributes node if present, otherwise create one
+        ObjectNode attributesNode = (ObjectNode) field.get(ATTRIBUTES);
+        if (attributesNode == null) {
+            attributesNode = field.putObject(ATTRIBUTES);
+        }
+
+        applyOptionalFieldProperties(attributesNode, prediction, fieldType);
+    }
+
+    /**
+     * Apply optional field properties from LLM prediction to the field attributes.
+     * Handles tooltip, visualWidth, allowContextLookup, and custom attributes.
+     * Matches the same behavior as normal ManageInfo's FieldAttributesBuilder.
+     *
+     * @param attributes The attributes node to apply properties to
+     * @param prediction The prediction map from LLM
+     * @param fieldType  The field type for attribute validation
+     */
+    @SuppressWarnings("unchecked")
+    private static void applyOptionalFieldProperties(ObjectNode attributes, Map<String, Object> prediction, String fieldType) {
+        if (prediction == null || attributes == null) {
+            return;
+        }
+
+        // Apply custom attributes FIRST (lower priority)
+        Object attributesObj = prediction.get("attributes");
+        if (attributesObj instanceof Map) {
+            Map<String, Object> customAttributes = (Map<String, Object>) attributesObj;
+            app.krista.extensions.ai.studio_ai.step_json_builder.AttributeRegistry registry =
+                    app.krista.extensions.ai.studio_ai.step_json_builder.AttributeRegistry.getInstance();
+
+            for (Map.Entry<String, Object> entry : customAttributes.entrySet()) {
+                String attrName = entry.getKey();
+                Object attrValue = entry.getValue();
+
+                // Skip tooltip and visualWidth (applied separately with higher priority)
+                if ("tooltip".equalsIgnoreCase(attrName) || "toolTip".equalsIgnoreCase(attrName) ||
+                        "visualWidth".equalsIgnoreCase(attrName)) {
+                    continue;
+                }
+
+                if (!registry.isAttributeSupported(fieldType, attrName)) {
+                    LOGGER.warn("AI Assist: Attribute '{}' not supported for field type '{}' - skipping", attrName, fieldType);
+                    continue;
+                }
+
+                if (attrValue instanceof Integer) {
+                    attributes.put(attrName, (Integer) attrValue);
+                } else if (attrValue instanceof Double) {
+                    attributes.put(attrName, (Double) attrValue);
+                } else if (attrValue instanceof Boolean) {
+                    attributes.put(attrName, (Boolean) attrValue);
+                } else if (attrValue instanceof String) {
+                    attributes.put(attrName, (String) attrValue);
+                }
+                LOGGER.debug("AI Assist: Applied custom attribute '{}' = {} for field type '{}'", attrName, attrValue, fieldType);
+            }
+        }
+
+        // Apply visualWidth (higher priority - overrides custom attributes)
+        Object visualWidthObj = prediction.get("visualWidth");
+        if (visualWidthObj instanceof String) {
+            String visualWidth = ((String) visualWidthObj).toUpperCase();
+            if (visualWidth.matches("^(S|M|L|XL)$")) {
+                attributes.put(VISUAL_WIDTH, visualWidth);
+                LOGGER.debug("AI Assist: Set visualWidth to '{}'", visualWidth);
+            }
+        }
+
+        // Apply tooltip (higher priority - overrides custom attributes)
+        Object tooltipObj = prediction.get("tooltip");
+        if (tooltipObj instanceof String) {
+            attributes.put("toolTip", (String) tooltipObj);
+            LOGGER.debug("AI Assist: Set toolTip to '{}'", tooltipObj);
+        }
+
+        // Apply allowContextLookup
+        Object allowContextLookupObj = prediction.get("allowContextLookup");
+        if (allowContextLookupObj instanceof Boolean) {
+            attributes.put("allowContextLookup", (Boolean) allowContextLookupObj);
+            LOGGER.debug("AI Assist: Set allowContextLookup to '{}'", allowContextLookupObj);
+        } else if (allowContextLookupObj instanceof String) {
+            attributes.put("allowContextLookup", Boolean.parseBoolean((String) allowContextLookupObj));
+            LOGGER.debug("AI Assist: Set allowContextLookup (from string) to '{}'", allowContextLookupObj);
+        }
+    }
+
+    /**
      * Add options to field (required and nlpHints).
      */
     private static void addFieldOptions(ObjectNode field, Map<String, Object> prediction) {
@@ -389,7 +536,13 @@ public final class PredictionFieldBuilder {
         LOGGER.info("CREATE operation: Extracting entity metadata from identifiedEntities");
         String entityName = (String) prediction.get("entityName");
         if (entityName != null && !entityName.isEmpty()) {
-            EntityInfoItemAIAssistBuilder.enrichEntityField(field, entityName, identifiedEntities, optionsSettings);
+            // Extract invokerId/catalogId/storeInvokerId from LLM response
+            String llmInvokerId = (String) prediction.get("invokerId");
+            String llmCatalogId = (String) prediction.get("catalogId");
+            String llmStoreInvokerId = (String) prediction.get("storeInvokerId");
+
+            EntityInfoItemAIAssistBuilder.enrichEntityField(field, entityName, identifiedEntities, optionsSettings,
+                    llmInvokerId, llmCatalogId, llmStoreInvokerId);
         } else {
             LOGGER.warn("Entity field missing entityName in prediction for Create operation");
         }

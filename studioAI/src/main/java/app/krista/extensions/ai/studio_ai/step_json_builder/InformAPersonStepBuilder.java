@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder;
@@ -54,6 +54,7 @@ public class InformAPersonStepBuilder implements StepJSONBuilder {
     public String get(Map<String, Object> context, List<AIContextVariable> contextVariables, Map<String, Object> options, String query, LLMService llmService, Entities registry) {
         Gson gson = new GsonBuilder()
                 .registerTypeAdapter(ConversationStep.class, new ConversationStepDeserializer())
+                .disableHtmlEscaping()
                 .create();
         ConversationStep conversationStep = gson.fromJson(stepJSON, ConversationStep.class);
 
@@ -76,8 +77,16 @@ public class InformAPersonStepBuilder implements StepJSONBuilder {
     private void handleMessage(Map<String, Object> context, ConversationStep conversationStep, List<AIContextVariable> contextVariables) {
         String message = (String) context.get(MESSAGE_KEY);
         message = StepUtils.processMessage(message, contextVariables);
+        message = wrapInMessageTemplate(message);
         LOGGER.info("Setting message: {}", message);
         conversationStep.setMessage(message);
+    }
+
+    private String wrapInMessageTemplate(String message) {
+        if (message != null && !message.contains("<messageTemplate>")) {
+            return "<messageTemplate><p align=\"left\">" + message + "</p></messageTemplate>";
+        }
+        return message;
     }
 
     @SuppressWarnings("unchecked")
@@ -88,7 +97,8 @@ public class InformAPersonStepBuilder implements StepJSONBuilder {
             for (String variableName : variableNames) {
                 AIContextVariable variable = getVariable(contextVariables, variableName);
                 if (variable != null) {
-                    conversationStep.addVariable(variableName, variable.getFieldType(), null, contextVariables);
+                    // Use new method that builds complete field structures for List and MultiField
+                    conversationStep.addCompleteVariable(variableName, variable, contextVariables);
                     LOGGER.info("Added variable: {} with type: {}", variableName, variable.getFieldType());
                 } else {
                     LOGGER.warn("Variable not found: {}", variableName);

@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.prompts;
@@ -26,6 +26,8 @@ import java.util.List;
 import java.util.Map;
 
 import static app.krista.extensions.ai.studio_ai.constants.PromptConstants.*;
+import static app.krista.extensions.ai.studio_ai.utils.StepUtils.filterToChosenRequest;
+import static app.krista.extensions.ai.studio_ai.utils.StepUtils.getRequests;
 
 public class AskASystemPrompt {
 
@@ -54,28 +56,12 @@ public class AskASystemPrompt {
     @SuppressWarnings("unchecked")
     @NotNull
     private static String getFinalPrompt(List<AIContextVariable> contextVariables, Map<String, Object> options, String query, String base) {
-        return base.replace(CONTEXT_VARIABLES, contextVariables.toString())
-                .replace(CONTEXT_REQUESTS, getRequests((Map<String, Map<String, Object>>) options.get("requests")))
-                .replace(QUERY, query) + INSTANCE.examples;
-    }
+        Map<String, Map<String, Object>> chosen = filterToChosenRequest(
+                (Map<String, Map<String, Object>>) options.get("requests"), query);
+        String prompt = base.replace(CONTEXT_VARIABLES, contextVariables.toString())
+                .replace(CONTEXT_REQUESTS, getRequests(chosen, null))
+                .replace(QUERY, query);
 
-    @SuppressWarnings("unchecked")
-    private static String getRequests(Map<String, Map<String, Object>> requests) {
-        if (requests == null) {
-            return "[]";
-        }
-        StringBuilder requestsString = new StringBuilder("[");
-        requests.values().forEach(request -> {
-            String requestJson = "{" + "\"" + "name" + "\": \"" + request.get("requestName") + "\", \"inputParams\": " +
-                    getInputParams((Map<String, Map<String, String>>) request.get("inputs")) + ", \"extensionName\": " +
-                    "\"" + request.get("extensionName") + "\"},\n";
-            requestsString.append(requestJson);
-        });
-        requestsString.append("]");
-        return requestsString.toString();
-    }
-
-    private static String getInputParams(Map<String, Map<String, String>> params) {
-        return SystemTriggerPrompt.getInputParams(params);
+        return prompt + INSTANCE.examples;
     }
 }

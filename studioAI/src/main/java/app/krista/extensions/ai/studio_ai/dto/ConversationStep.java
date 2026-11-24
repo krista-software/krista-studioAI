@@ -13,16 +13,22 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.dto;
 
 import app.krista.extensions.ai.studio_ai.constants.Constants;
+import app.krista.extensions.ai.studio_ai.step_json_builder.ComplexFieldStructureBuilder;
+import app.krista.extensions.ai.studio_ai.step_json_builder.EntityFieldJSONBuilder;
 import app.krista.extensions.ai.studio_ai.step_json_builder.FieldJSONBuilder;
+import app.krista.extensions.ai.studio_ai.step_json_builder.FieldProperties;
+import app.krista.extensions.ai.studio_ai.step_json_builder.manage_info.DateConversionUtils;
+import app.krista.extensions.ai.studio_ai.step_json_builder.manage_info.ManageInfoUtils;
 import com.google.gson.JsonSyntaxException;
 import org.slf4j.LoggerFactory;
 
+import java.time.ZoneId;
 import java.util.*;
 
 import static app.krista.extensions.ai.studio_ai.constants.Constants.CONDITION;
@@ -42,14 +48,6 @@ public class ConversationStep {
               "consumedVariables": []
             }""";
 
-    private static final String CONSTANT_INPUT = """
-            {
-              "type": "Expression",
-              "expression": "<<VARS_EXPRESSION>>",
-              "yieldValue": "<<YIELD_VALUE>>",
-              "language": "<<LANGUAGE>>",
-              "consumedVariables": []
-            }""";
 
     private static final String VARIABLE_INPUT = """
             {
@@ -99,35 +97,6 @@ public class ConversationStep {
             "  \"consumedVariables\": []\n" +
             "}";
 
-    private static final String INFO_ITEM = "{\n" +
-            "        \"infoType\": \"<<INFO_TYPE>>\",\n" +
-            "        \"operationType\": \"<<OPERATION_TYPE>>\",\n" +
-            "        \"variable\": \"<<VARIABLE>>\",\n" +
-            "        \"frame\": \"<<FRAME>>\",\n" +
-            "        \"allowSystemDelete\": \"false\",\n" +
-            "        \"parentMap\": \"{}\",\n" +
-            "        \"value\": \"<<VALUE>>\",\n" +
-            "        \"field\": {\n" +
-            "          \"name\": \"<<NAME>>\",\n" +
-            "          \"fieldType\": \"<<FIELD_TYPE>>\",\n" +
-            "          \"attributes\": {\n" +
-            "            \"visualWidth\": \"S\",\n" +
-            "            \"trim\": true\n" +
-            "          },\n" +
-            "          \"options\": {\n" +
-            "            \"required\": {\n" +
-            "              \"fieldType\": \"Boolean\",\n" +
-            "              \"value\": true\n" +
-            "            },\n" +
-            "            \"nlpHints\": {\n" +
-            "              \"fieldType\": \"TypedValue[]\",\n" +
-            "              \"value\": [\n" +
-            "                \n" +
-            "              ]\n" +
-            "            }\n" +
-            "          }\n" +
-            "        }";
-
     private static final String EXPRESSION_KEY = "<<EXPRESSION>>";
     private final String id;
     private String title;
@@ -139,7 +108,7 @@ public class ConversationStep {
     private final List<Object> requests;
     private final List<Object> variables;
     private final Map<String, Object> translations;
-    private final Map<String, Object> manageInfoConfig;
+    private Map<String, Object> manageInfoConfig;
 
     public ConversationStep(String id, String title, List<String> branch, String nextStepId, String type,
                             Map<String, Object> attributes, Map<String, Object> branchingGroups, List<Object> variables,
@@ -171,12 +140,144 @@ public class ConversationStep {
         pageFields.add(FieldJSONBuilder.get(variableName, variableType, options, contextVariables));
     }
 
+    /**
+     * Adds a variable with complete field structure to the step's form page fields.
+     * This method uses ComplexFieldStructureBuilder.getCompleteFieldStructure() which properly handles
+     * List and MultiField types by building their inner field definitions from AIContextVariable.subAIContextVariables.
+     *
+     * <p>Used by Inform a Person step to ensure List and MultiField variables are displayed correctly
+     * with their complete nested structure.</p>
+     *
+     * @param variableName     The display name/label for the field
+     * @param contextVariable  The AIContextVariable containing field type and structure information
+     * @param contextVariables All available context variables for expression building
+     */
     @SuppressWarnings("unchecked")
-    public void createVariable(String variableName, String variableType, Object options, boolean isRequired) {
+    public void addCompleteVariable(String variableName, AIContextVariable contextVariable, List<AIContextVariable> contextVariables) {
         Map<String, Object> form = (Map<String, Object>) attributes.get("form");
         List<Map<String, Object>> pages = (List<Map<String, Object>>) form.get("pages");
         List<Object> pageFields = (List<Object>) pages.getFirst().get("pageFields");
-        pageFields.add(FieldJSONBuilder.getNewVariable(variableName, variableType, options, isRequired));
+
+        Map<String, Object> fieldStructure = ComplexFieldStructureBuilder.getCompleteFieldStructure(variableName, contextVariable, contextVariables);
+        if (fieldStructure != null) {
+            pageFields.add(fieldStructure);
+            LOGGER.debug("Added complete field structure for variable '{}'", variableName);
+        } else {
+            LOGGER.error("ComplexFieldStructureBuilder.getCompleteFieldStructure() returned null for '{}'", variableName);
+        }
+    }
+
+    public void createVariable(String variableName, String variableType, Object options, boolean isRequired) {
+        createVariable(variableName, variableType, options, isRequired, (FieldProperties) null);
+    }
+
+    public void createVariable(String variableName, String variableType, Object options, boolean isRequired, Object defaultValue) {
+        FieldProperties props = defaultValue != null ? FieldProperties.withDefaultValue(defaultValue) : null;
+        createVariable(variableName, variableType, options, isRequired, props);
+    }
+
+    /**
+     * Creates a new variable field with optional field properties.
+     *
+     * @param variableName The display name/label for the field
+     * @param variableType The field type (e.g., "Number", "Text", "PickOne")
+     * @param options      Field options (e.g., PickOne options array)
+     * @param isRequired   Whether the field is required
+     * @param fieldProps   Optional field properties (defaultValue, synonyms, tooltip, visualWidth)
+     */
+    @SuppressWarnings("unchecked")
+    public void createVariable(String variableName, String variableType, Object options, boolean isRequired, FieldProperties fieldProps) {
+        Map<String, Object> form = (Map<String, Object>) attributes.get("form");
+        List<Map<String, Object>> pages = (List<Map<String, Object>>) form.get("pages");
+        List<Object> pageFields = (List<Object>) pages.getFirst().get("pageFields");
+        pageFields.add(FieldJSONBuilder.getNewVariable(variableName, variableType, options, isRequired, fieldProps));
+    }
+
+    /**
+     * Creates an Entity variable field and adds it to the step's form page fields.
+     *
+     * <p>This method is specifically for Entity fields which require special handling
+     * with entityTypeDomain structure containing entity metadata (entityId, entityName, registry).</p>
+     *
+     * @param variableName   The display name/label for the Entity field
+     * @param entityMetadata Entity metadata containing entityId, entityName, registry, and optionally invokerId
+     * @param isRequired     Whether the field is required
+     */
+    @SuppressWarnings("unchecked")
+    public void createEntityVariable(String variableName, Map<String, Object> entityMetadata, boolean isRequired) {
+        LOGGER.debug("Creating Entity variable: name='{}', isRequired={}", variableName, isRequired);
+
+        Map<String, Object> form = (Map<String, Object>) attributes.get("form");
+        List<Map<String, Object>> pages = (List<Map<String, Object>>) form.get("pages");
+        List<Object> pageFields = (List<Object>) pages.getFirst().get("pageFields");
+
+        Map<String, Object> entityField = EntityFieldJSONBuilder.getNewEntityVariable(variableName, entityMetadata, isRequired);
+        if (entityField != null) {
+            pageFields.add(entityField);
+            LOGGER.debug("Entity field '{}' added successfully", variableName);
+        } else {
+            LOGGER.error("EntityFieldJSONBuilder.getNewEntityVariable() returned null for '{}'", variableName);
+        }
+    }
+
+    /**
+     * Creates a List of Entity variable field and adds it to the step's form page fields.
+     *
+     * <p>This method creates a List field with an inner EntityReference field containing
+     * the proper entityTypeDomain structure. Used when dataType is "List" with innerType "Entity".</p>
+     *
+     * <p>Example query: "ask for list of student entity"</p>
+     *
+     * @param variableName   The display name/label for the List field
+     * @param entityMetadata Entity metadata for the inner Entity type
+     * @param isRequired     Whether the field is required
+     * @see EntityFieldJSONBuilder#getNewListOfEntityVariable
+     */
+    @SuppressWarnings("unchecked")
+    public void createListOfEntityVariable(String variableName, Map<String, Object> entityMetadata, boolean isRequired) {
+        LOGGER.debug("Creating List of Entity variable: name='{}', isRequired={}", variableName, isRequired);
+
+        Map<String, Object> form = (Map<String, Object>) attributes.get("form");
+        List<Map<String, Object>> pages = (List<Map<String, Object>>) form.get("pages");
+        List<Object> pageFields = (List<Object>) pages.getFirst().get("pageFields");
+
+        Map<String, Object> listEntityField = EntityFieldJSONBuilder.getNewListOfEntityVariable(variableName, entityMetadata, isRequired);
+        if (listEntityField != null) {
+            pageFields.add(listEntityField);
+            LOGGER.debug("List of Entity field '{}' added successfully", variableName);
+        } else {
+            LOGGER.error("EntityFieldJSONBuilder.getNewListOfEntityVariable() returned null for '{}'", variableName);
+        }
+    }
+
+    /**
+     * Creates a MultiField with Entity subfield(s) and adds it to the step's form page fields.
+     *
+     * <p>This method creates a MultiField with NamedField entries. Entity subfields get the full
+     * entityTypeDomain structure while non-Entity subfields use standard field types.</p>
+     *
+     * <p>Example query: "ask for multifield with student entity subfield"</p>
+     *
+     * @param variableName    The display name/label for the MultiField
+     * @param processedFields List of processed field metadata containing name, dataType, and entityMetadata
+     * @param isRequired      Whether the field is required
+     * @see EntityFieldJSONBuilder#getNewMultiFieldWithEntityVariable
+     */
+    @SuppressWarnings("unchecked")
+    public void createMultiFieldWithEntityVariable(String variableName, List<Map<String, Object>> processedFields, boolean isRequired) {
+        LOGGER.debug("Creating MultiField with Entity variable: name='{}', fields count={}", variableName, processedFields.size());
+
+        Map<String, Object> form = (Map<String, Object>) attributes.get("form");
+        List<Map<String, Object>> pages = (List<Map<String, Object>>) form.get("pages");
+        List<Object> pageFields = (List<Object>) pages.getFirst().get("pageFields");
+
+        Map<String, Object> multiFieldEntity = EntityFieldJSONBuilder.getNewMultiFieldWithEntityVariable(variableName, processedFields, isRequired);
+        if (multiFieldEntity != null) {
+            pageFields.add(multiFieldEntity);
+            LOGGER.debug("MultiField with Entity '{}' added successfully", variableName);
+        } else {
+            LOGGER.error("EntityFieldJSONBuilder.getNewMultiFieldWithEntityVariable() returned null for '{}'", variableName);
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -223,8 +324,25 @@ public class ConversationStep {
         attributes.put("currentIterationElement", "current.current " + fieldNames.getLast());
     }
 
+    /**
+     * Constructs a variable expression string with chained .get() calls for dot notation.
+     * Handles Entity/MultiField subfields by splitting on dots.
+     *
+     * <p>Examples:</p>
+     * <ul>
+     *   <li>"Student" → vars.inScope("current").get("Student")</li>
+     *   <li>"Student.name" → vars.inScope("current").get("Student").get("name")</li>
+     *   <li>"Student.address.city" → vars.inScope("current").get("Student").get("address").get("city")</li>
+     * </ul>
+     *
+     * @param variableName The variable name, possibly with dot notation for subfields
+     * @return A formatted variable expression string with chained .get() calls
+     */
     private static String getVarsExpression(String variableName) {
-        return "vars.inScope(\\\\\"current\\\\\").get(\\\\\"" + variableName + "\\\\\")";
+        List<String> fieldNames = new LinkedList<>(Arrays.asList(variableName.split("\\.")));
+        StringBuilder expression = new StringBuilder("vars.inScope(\\\\\"current\\\\\")");
+        fieldNames.forEach(field -> expression.append(".get(\\\\\"").append(field).append("\\\\\")"));
+        return expression.toString();
     }
 
     @SuppressWarnings("unchecked")
@@ -233,47 +351,263 @@ public class ConversationStep {
         schedules.getFirst().put("cron", cron);
     }
 
+    /**
+     * Converts a value object to a JSON string representation.
+     * Handles String, List, Map, and other complex types.
+     */
+    private String convertValueToString(Object valueObj) {
+        if (valueObj == null) {
+            return null;
+        }
+
+        if (valueObj instanceof String) {
+            return (String) valueObj;
+        }
+
+        // For List, Map, or other complex types, convert to JSON string
+        try {
+            return Constants.GSON.toJson(valueObj);
+        } catch (Exception e) {
+            LOGGER.warn("Failed to convert value to JSON string: {}", e.getMessage());
+            return valueObj.toString();
+        }
+    }
+
     @SuppressWarnings("unchecked")
-    public void setRequestInputExpressions(List<AIContextVariable> contextVariables, List<Map<String, String>> inputs) {
+    public void setRequestInputExpressions(List<AIContextVariable> contextVariables, List<Map<String, Object>> inputs, Map<String, Object> optionsSettings) {
         if (inputs == null || inputs.isEmpty()) {
             return;
         }
+        String zone = optionsSettings != null ? (String) optionsSettings.get("KristaTimeZone") : null;
+        ZoneId zoneId = (zone != null && !zone.isBlank()) ? ZoneId.of(zone) : ZoneId.systemDefault();
+
         Map<String, Object> requestInputExpressions = (Map<String, Object>) attributes.get("requestInputExpressions");
-        for (Map<String, String> input : inputs) {
-            String value = input.get("value");
+        for (Map<String, Object> input : inputs) {
+            Object valueObj = input.get("value");
+            if (valueObj == null) continue;
+
+            // Convert value to String (handle both String and complex types like List, Map)
+            String value = convertValueToString(valueObj);
             if (value == null || value.isBlank()) continue;
 
-            String valueType = input.getOrDefault("valueType", "Text");
+            String valueType = (String) input.getOrDefault("valueType", "Text");
             valueType = valueType.substring(valueType.lastIndexOf('.') + 1);
 
-            String matchedInput = input.get("matchedInput");
+            String matchedInput = (String) input.get("matchedInput");
             if (matchedInput == null || matchedInput.isBlank()) continue;
 
             if ("Variable".equals(input.get("type"))) {
-                if (isContextVariablePresent(contextVariables, value)) {
-                    List<String> fieldNames = new LinkedList<>(Arrays.asList(input.get("value").split("\\.")));
-                    String varsExpression = getSubVarsExpression(fieldNames, contextVariables, value);
+                String resolvedValue = value;
+                if (!isContextVariablePresent(contextVariables, value)) {
+                    // Deep search: LLM may use leaf name instead of full dot-notation path
+                    // e.g., "Agent Name" instead of "Opportunity.Agent Name"
+                    String resolvedPath = findVariableInSubFields(contextVariables, value);
+                    if (resolvedPath != null) {
+                        LOGGER.info("Variable '{}' not found at top level, resolved to subfield path '{}'", value, resolvedPath);
+                        resolvedValue = resolvedPath;
+                    } else {
+                        LOGGER.warn("Variable '{}' not found in context variables (top level or subfields), skipping for matchedInput '{}'", value, matchedInput);
+                    }
+                }
+                if (isContextVariablePresent(contextVariables, resolvedValue)) {
+                    List<String> fieldNames = new LinkedList<>(Arrays.asList(resolvedValue.split("\\.")));
+                    String varsExpression = getSubVarsExpression(fieldNames, contextVariables, resolvedValue);
                     String yieldValue = YIELD_MAP.getOrDefault(valueType, "Text");
                     requestInputExpressions.put(matchedInput, Constants.GSON.fromJson(VARIABLE_INPUT.replaceAll("<<VARS_EXPRESSION>>", varsExpression)
                             .replaceAll("<<YIELD_VALUE>>", yieldValue), Map.class));
                 }
             } else {
-                String language = switch (valueType.toLowerCase()) {
-                    case "text", "paragraph", "richtext", "label" -> "RichText";
-                    default -> "Constant";
-                };
-                requestInputExpressions.put(matchedInput, Constants.GSON.fromJson(
-                        CONSTANT_INPUT.replaceAll("<<VARS_EXPRESSION>>", value)
-                                .replaceAll("<<LANGUAGE>>", language)
-                                .replaceAll("<<YIELD_VALUE>>", YIELD_MAP.getOrDefault(valueType, "Text")),
-                        Map.class));
+                // Format the expression value based on field type (same logic as ManageInfo)
+                String expression = formatConstantExpression(value, valueType, zoneId);
+                String language = getLanguageForFieldType(valueType);
+                String yieldValue = YIELD_MAP.getOrDefault(valueType, "Text");
+
+                // Build the expression map directly instead of using string replacement
+                // to avoid JSON escaping issues with special characters in expression
+                Map<String, Object> expressionMap = new HashMap<>();
+                expressionMap.put("type", "Expression");
+                expressionMap.put("expression", expression);
+                expressionMap.put("yieldValue", yieldValue);
+                expressionMap.put("language", language);
+                expressionMap.put("consumedVariables", new ArrayList<>());
+
+                requestInputExpressions.put(matchedInput, expressionMap);
             }
         }
         attributes.put("requestInputExpressions", requestInputExpressions);
     }
 
+    /**
+     * Deep searches for a variable name within subAIContextVariables of all top-level context variables.
+     * Returns the full dot-notation path (e.g., "Opportunity.Agent Name") if found, null otherwise.
+     */
+    private static String findVariableInSubFields(List<AIContextVariable> contextVariables, String variableName) {
+        if (contextVariables == null || variableName == null) return null;
+        for (AIContextVariable var : contextVariables) {
+            if (var.getSubAIContextVariables() != null) {
+                for (AIContextVariable subVar : var.getSubAIContextVariables()) {
+                    if (subVar.getName().equalsIgnoreCase(variableName)) {
+                        return var.getName() + "." + subVar.getName();
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Determines the language type for a field type.
+     * Text-based types use RichText, others use Constant.
+     */
+    private String getLanguageForFieldType(String fieldType) {
+        return switch (fieldType.toLowerCase()) {
+            case "text", "paragraph", "richtext", "label" -> "RichText";
+            default -> "Constant";
+        };
+    }
+
+    /**
+     * Formats a constant expression value based on field type.
+     * Applies the same formatting logic as ManageInfo's ExpressionFormatUtils.
+     * Date/DateTime/Time values are converted to epoch milliseconds.
+     */
+    @SuppressWarnings("unchecked")
+    private String formatConstantExpression(String value, String fieldType, ZoneId zoneId) {
+        if (value == null || value.isBlank()) {
+            return "";
+        }
+
+        String trimmedValue = value.trim();
+
+        // Text-based types: use value as-is (RichText language handles it)
+        if (fieldType.equalsIgnoreCase("Text") ||
+                fieldType.equalsIgnoreCase("Paragraph") ||
+                fieldType.equalsIgnoreCase("RichText") ||
+                fieldType.equalsIgnoreCase("Label")) {
+            return trimmedValue;
+        }
+
+        // Phone: expect format ({countryCode:X,nationalNumber:Y}) from LLM
+        if (fieldType.equalsIgnoreCase("Phone")) {
+            if (trimmedValue.startsWith("({") && trimmedValue.endsWith("})")) {
+                return trimmedValue; // Already in correct format
+            }
+            // Fallback: extract digits
+            String digits = trimmedValue.replaceAll("[^0-9]", "");
+            return digits.isEmpty() ? "({countryCode:0,nationalNumber:0})" : "({countryCode:0,nationalNumber:" + digits + "})";
+        }
+
+        // List types: format as ([\"a\",\"b\",\"c\"])
+        if (fieldType.equalsIgnoreCase("List")) {
+            if (trimmedValue.startsWith("[") && trimmedValue.endsWith("]")) {
+                return "(" + trimmedValue + ")";
+            }
+            // Comma-separated values
+            if (trimmedValue.contains(",")) {
+                String[] values = trimmedValue.split(",\\s*");
+                StringBuilder sb = new StringBuilder("([");
+                for (int i = 0; i < values.length; i++) {
+                    if (i > 0) sb.append(",");
+                    sb.append("\"").append(values[i].trim()).append("\"");
+                }
+                sb.append("])");
+                return sb.toString();
+            }
+            // Single value
+            return "([\"" + trimmedValue + "\"])";
+        }
+
+        // PickList/Checkboxes: format as ["option1","option2"]
+        if (fieldType.equalsIgnoreCase("PickList") || fieldType.equalsIgnoreCase("Checkboxes")) {
+            if (trimmedValue.startsWith("[") && trimmedValue.endsWith("]")) {
+                return trimmedValue; // Already in array format
+            }
+            // Comma-separated values
+            if (trimmedValue.contains(",")) {
+                String[] values = trimmedValue.split(",\\s*");
+                StringBuilder sb = new StringBuilder("[");
+                for (int i = 0; i < values.length; i++) {
+                    if (i > 0) sb.append(",");
+                    sb.append("\"").append(values[i].trim()).append("\"");
+                }
+                sb.append("]");
+                return sb.toString();
+            }
+            // Single value
+            return "[\"" + trimmedValue + "\"]";
+        }
+
+        // MultiField, Entity: expect JSON object format from LLM
+        if (fieldType.equalsIgnoreCase("MultiField") || fieldType.equalsIgnoreCase("Entity")) {
+            // LLM should provide JSON object like {"field1":"value1","field2":123}
+            // Return as-is if it's already a JSON object
+            if (trimmedValue.startsWith("{") && trimmedValue.endsWith("}")) {
+                return trimmedValue;
+            }
+            // Fallback: return empty object
+            return "{}";
+        }
+
+        // Date/DateTime/Time: convert dd-MM-yyyy HH:mm:ss string to epoch milliseconds
+        if (DateConversionUtils.isDateTimeField(fieldType)) {
+            Long epoch = DateConversionUtils.convertWithZone(trimmedValue, zoneId);
+            if (epoch != null) {
+                return String.valueOf(epoch);
+            }
+            LOGGER.warn("Failed to convert date '{}' to epoch for field type '{}', using raw value", trimmedValue, fieldType);
+            return trimmedValue;
+        }
+
+        // DateRange, DateTimeRange: LLM provides JSON object with dd-MM-yyyy HH:mm:ss strings
+        // Convert from/to date strings to epoch milliseconds: ({from:epoch,to:epoch})
+        if (fieldType.equalsIgnoreCase("DateRange") || fieldType.equalsIgnoreCase("DateTimeRange")) {
+            if (trimmedValue.startsWith("{") && trimmedValue.endsWith("}")) {
+                Map<String, Object> rangeMap = Constants.GSON.fromJson(trimmedValue, Map.class);
+                String fromStr = rangeMap.get("from") != null ? rangeMap.get("from").toString() : null;
+                String toStr = rangeMap.get("to") != null ? rangeMap.get("to").toString() : null;
+                if (fromStr != null && toStr != null) {
+                    Long fromEpoch = DateConversionUtils.convertWithZone(fromStr, zoneId);
+                    Long toEpoch = DateConversionUtils.convertWithZone(toStr, zoneId);
+                    if (fromEpoch != null && toEpoch != null) {
+                        return "({from:" + fromEpoch + ",to:" + toEpoch + "})";
+                    }
+                }
+            }
+            // Already in correct ({from:...,to:...}) format
+            if (trimmedValue.startsWith("({") && trimmedValue.endsWith("})")) {
+                return trimmedValue;
+            }
+            // Fallback: return empty object
+            return "({})";
+        }
+
+        // Field types that need quotes when using Constant language
+        if (ManageInfoUtils.needsQuotesForConstant(fieldType)) {
+            // Don't add quotes if already quoted
+            if (trimmedValue.startsWith("\"") && trimmedValue.endsWith("\"")) {
+                return trimmedValue;
+            }
+            return "\"" + trimmedValue + "\"";
+        }
+
+        // Numeric types, Switch, etc.: use value as-is
+        return trimmedValue;
+    }
+
     public void setRequest(Map<String, Object> request) {
         attributes.put("request", request);
+    }
+
+    public void setEntityRequest(Map<String, Object> entityRequest) {
+        attributes.put("entityRequest", entityRequest);
+    }
+
+    public void removeRequest() {
+        attributes.remove("request");
+    }
+
+    public void clearRequestInputExpressions() {
+        attributes.put("requestInputExpressions", new HashMap<>());
     }
 
     public void setInvokerId(String invokerId) {
@@ -285,7 +619,9 @@ public class ConversationStep {
     }
 
     public void setPaths(List<String> paths) {
-        HashMap<String, Object> pathMap = new HashMap<>();
+        // Use LinkedHashMap to preserve the order of paths from LLM response
+        // This is critical for Make A Decision steps where the last path is the default/else case
+        LinkedHashMap<String, Object> pathMap = new LinkedHashMap<>();
         paths.forEach(path -> pathMap.put(path, "CS_DUMMY_STEP_ID"));
         branchingGroups.put("paths", pathMap);
     }
@@ -403,7 +739,30 @@ public class ConversationStep {
         return branch;
     }
 
+    public Map<String, Object> getBranchingGroups() {
+        return branchingGroups;
+    }
+
     public void setInfoItems(List<Map<String, Object>> infoItems) {
         attributes.put("infoItems", infoItems);
+    }
+
+    /**
+     * Sets the ManageInfoConfig for inline manage info operations.
+     * Used by non-ManageInfo steps to perform preprocessing data operations.
+     *
+     * @param manageInfoConfig Map containing type, preProcessingItems, and postProcessingItems
+     */
+    public void setManageInfoConfig(Map<String, Object> manageInfoConfig) {
+        this.manageInfoConfig = manageInfoConfig;
+    }
+
+    /**
+     * Gets the ManageInfoConfig.
+     *
+     * @return ManageInfoConfig map or null if not set
+     */
+    public Map<String, Object> getManageInfoConfig() {
+        return this.manageInfoConfig;
     }
 }

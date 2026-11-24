@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_title.steps;
@@ -22,7 +22,12 @@ package app.krista.extensions.ai.studio_ai.step_title.steps;
 import app.krista.extensions.ai.studio_ai.dto.ConversationDefinition;
 import app.krista.extensions.ai.studio_ai.dto.ConversationStep;
 import app.krista.extensions.ai.studio_ai.service.LLMService;
+import app.krista.extensions.ai.studio_ai.step_title.FieldLabelExtractor;
+import app.krista.extensions.ai.studio_ai.step_title.InlineManageInfoDetector;
+import app.krista.extensions.ai.studio_ai.step_title.PathDataExtractor;
+import app.krista.extensions.ai.studio_ai.step_title.StepDescriptionContext;
 
+import java.util.List;
 import java.util.Map;
 
 public class PersonMakeARequestTitleGenerator extends BaseStepTitleGenerator {
@@ -30,8 +35,9 @@ public class PersonMakeARequestTitleGenerator extends BaseStepTitleGenerator {
     public PersonMakeARequestTitleGenerator(ConversationStep conversationStep,
                                             ConversationDefinition conversationDefinition,
                                             Map<String, Object> options,
-                                            LLMService llmService) {
-        super(conversationStep, conversationDefinition, options, llmService);
+                                            LLMService llmService,
+                                            String pathFilter) {
+        super(conversationStep, conversationDefinition, options, llmService, pathFilter);
     }
 
     @Override
@@ -42,6 +48,86 @@ public class PersonMakeARequestTitleGenerator extends BaseStepTitleGenerator {
     @Override
     public String extractAttributes() {
         return getJsonPromptForStepsWithForm();
+    }
+
+    @Override
+    public String generateStepDescription() {
+        return getResponseFromLLMForDescription();
+    }
+
+    /**
+     * Extracts structured description information for Person Makes A Request step.
+     * Uses utility classes to extract fields, paths, and inline manage info.
+     *
+     * @return Structured data string for LLM prompt
+     */
+    @Override
+    protected String extractDescriptionInformation() {
+        StringBuilder info = new StringBuilder();
+
+        // If pathFilter is provided, only show path-specific or sidebar-specific details
+        if (pathFilter != null && !pathFilter.isEmpty()) {
+            // Try path first
+            String pathSummary = PathDataExtractor.extractSinglePathSummary(
+                    conversationStep, conversationDefinition, pathFilter, options);
+            if (!pathSummary.isEmpty()) {
+                info.append(pathSummary);
+            } else {
+                // Try sidebar
+                String sidebarSummary = PathDataExtractor.extractSingleSidebarSummary(
+                        conversationStep, conversationDefinition, pathFilter, options);
+                if (!sidebarSummary.isEmpty()) {
+                    info.append(sidebarSummary);
+                } else {
+                    info.append("No actions.");
+                }
+            }
+            return info.toString();
+        }
+
+        // Full step description - extract structured data
+        info.append("Step Type: Person Makes A Request\n");
+
+        String title = getTitle();
+        if (!title.isEmpty()) {
+            info.append("Title: ").append(title).append("\n");
+        }
+
+        // Extract fields user provides
+        List<String> fields = FieldLabelExtractor.extractAllFieldLabels(conversationStep);
+        if (!fields.isEmpty()) {
+            info.append("User provides: ").append(String.join(", ", fields)).append("\n");
+        }
+
+        // Extract inline manage info operations
+        List<String> inlineOps = InlineManageInfoDetector.detectInlineManageInfo(conversationStep);
+        if (!inlineOps.isEmpty()) {
+            info.append("Also performs: ").append(String.join(", ", inlineOps)).append("\n");
+        }
+
+        // Extract path information
+        List<StepDescriptionContext.PathContext> paths = PathDataExtractor.extractPathContexts(
+                conversationStep, conversationDefinition, null, options);
+        if (!paths.isEmpty()) {
+            info.append("\nUser can choose from ").append(paths.size()).append(" path(s) at runtime:\n");
+            for (StepDescriptionContext.PathContext path : paths) {
+                info.append("- Path '").append(path.getPathName()).append("': ");
+                info.append(path.getSummary()).append("\n");
+            }
+        }
+
+        // Extract sidebar information
+        List<StepDescriptionContext.PathContext> sidebars = PathDataExtractor.extractSidebarContexts(
+                conversationStep, conversationDefinition, null, options);
+        if (!sidebars.isEmpty()) {
+            info.append("\nUser can also trigger ").append(sidebars.size()).append(" sidebar(s) that can be executed repeatedly:\n");
+            for (StepDescriptionContext.PathContext sidebar : sidebars) {
+                info.append("- Sidebar '").append(sidebar.getPathName()).append("': ");
+                info.append(sidebar.getSummary()).append("\n");
+            }
+        }
+
+        return info.toString();
     }
 
 }

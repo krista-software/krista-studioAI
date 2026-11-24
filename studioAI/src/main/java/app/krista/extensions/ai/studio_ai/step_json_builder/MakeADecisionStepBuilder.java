@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder;
@@ -22,12 +22,15 @@ import app.krista.extensions.ai.studio_ai.ArgumentProvider;
 import app.krista.extensions.ai.studio_ai.ValueTypeResolver;
 import app.krista.extensions.ai.studio_ai.constants.Constants;
 import app.krista.extensions.ai.studio_ai.constants.FunctionCategoryResolver;
+import app.krista.extensions.ai.studio_ai.cost.LLMCallType;
+import app.krista.extensions.ai.studio_ai.cost.LLMCostTracker;
 import app.krista.extensions.ai.studio_ai.deserializers.ConversationStepDeserializer;
 import app.krista.extensions.ai.studio_ai.dto.AIContextVariable;
 import app.krista.extensions.ai.studio_ai.dto.ConversationStep;
 import app.krista.extensions.ai.studio_ai.prompts.NestedFormulaPrompt;
 import app.krista.extensions.ai.studio_ai.prompts.PromptBuilder;
 import app.krista.extensions.ai.studio_ai.service.LLMService;
+import app.krista.extensions.ai.studio_ai.utils.LenientJsonParser;
 import app.krista.ksdk.entities.Entities;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -85,6 +88,7 @@ public class MakeADecisionStepBuilder implements StepJSONBuilder {
     public String get(Map<String, Object> context, List<AIContextVariable> contextVariables, Map<String, Object> optionsSettings, String query, LLMService llmService, Entities registry) {
         Gson gson = new GsonBuilder()
                 .registerTypeAdapter(ConversationStep.class, new ConversationStepDeserializer())
+                .disableHtmlEscaping()
                 .create();
         ConversationStep step = gson.fromJson(stepJson, ConversationStep.class);
         try {
@@ -151,10 +155,12 @@ public class MakeADecisionStepBuilder implements StepJSONBuilder {
     public static Map<String, Object> getCategory(String query, List<AIContextVariable> contextVariables, LLMService llmService) {
         String prompt = NestedFormulaPrompt.get(query, contextVariables);
 
+        // Tag the nested-formula resolution LLM call for cost tracking
+        LLMCostTracker.setCallType(LLMCallType.STEP_GENERATION);
         // call LLM
         String answer = llmService.getAnswerFromLLM(List.of(prompt), query);
 
-        Map<String, Object> category = GSON.fromJson(answer, Map.class);
+        Map<String, Object> category = LenientJsonParser.parseLenientJsonToMap(answer);
 
         if (category.get(FUNCTION_NAME) == null || category.get(FUNCTION_NAME).toString().isBlank() || category.get("type") == null) {
             return null;
@@ -185,8 +191,10 @@ public class MakeADecisionStepBuilder implements StepJSONBuilder {
             case "function":
                 String functionName = (String) arg.get(FUNCTION_NAME);
                 PromptBuilder promptBuilder = FunctionCategoryResolver.get(functionName, contextVariables, arg.toString());
+                // Tag the function-category resolution LLM call for cost tracking
+                LLMCostTracker.setCallType(LLMCallType.STEP_GENERATION);
                 String answer = llmService.getAnswerFromLLM(List.of(promptBuilder.build()), arg.toString());
-                Map<String, Object> function = GSON.fromJson(answer, Map.class);
+                Map<String, Object> function = LenientJsonParser.parseLenientJsonToMap(answer);
                 if (function.isEmpty()) {
                     LOGGER.error("getArgumentExpression: Got empty response from GPT in case of function {}", arg);
                     return null;
@@ -237,7 +245,7 @@ public class MakeADecisionStepBuilder implements StepJSONBuilder {
 
     private static Map<String, Object> resolveFunctionForDate(Map<String, Object> optionsSettings, String functionName, String answer, Map<String, Object> function) {
         if (FunctionCategoryResolver.get(functionName).equals(FunctionCategoryResolver.FunctionCategory.DATE)) {
-            Map<String, Object> map = GSON.fromJson(answer, Map.class);
+            Map<String, Object> map = LenientJsonParser.parseLenientJsonToMap(answer);
             Map<String, String> dateMap = (Map<String, String>) map.get("dateMap");
             String expression = GSON.toJson(map.get("expression"));
             if (dateMap != null && !dateMap.isEmpty()) {

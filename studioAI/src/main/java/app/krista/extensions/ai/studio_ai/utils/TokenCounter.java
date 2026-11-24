@@ -13,11 +13,12 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.utils;
 
+import app.krista.extensions.ai.studio_ai.constants.Constants;
 import com.knuddels.jtokkit.Encodings;
 import com.knuddels.jtokkit.api.Encoding;
 import com.knuddels.jtokkit.api.EncodingRegistry;
@@ -104,6 +105,27 @@ public class TokenCounter {
      */
     private static int estimateTokensByCharacters(String text) {
         return text.length() / CHARS_PER_TOKEN;
+    }
+
+    /**
+     * Estimates the number of tokens for a single input item (e.g., one element of a list).
+     * Converts the item to its JSON string representation, then estimates tokens.
+     *
+     * @param item    the item to estimate tokens for (Map, List, String, or primitive)
+     * @param llmType the LLM type (OPENAI or CLAUDE)
+     * @return the estimated number of tokens, or 0 if item is null
+     */
+    public static int estimateTokensForItem(Object item, String llmType) {
+        if (item == null) {
+            return 0;
+        }
+        try {
+            String jsonString = Constants.LENIENT_OBJECT_MAPPER.writeValueAsString(item);
+            return estimateTokens(jsonString, llmType);
+        } catch (Exception e) {
+            LOGGER.warn("Failed to serialize item for token estimation, using toString(): {}", e.getMessage());
+            return estimateTokens(item.toString(), llmType);
+        }
     }
 
     /**

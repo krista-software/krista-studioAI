@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder.manage_info;
@@ -114,15 +114,14 @@ public class ContextVariableUtils {
     }
 
     /**
-     * Auto-detects if a field name is actually a subfield of an Entity or MultiField.
-     * For example, if LLM returns "Hobies" but it's actually "StudentEntity.Hobies",
+     * Auto-detects if a field name is actually a subfield of an Entity, MultiField, or complex type.
+     * Searches recursively through all nesting levels.
+     * For example, if LLM returns "from" but it's actually "UserDetails.DateRange.from",
      * this method will detect and return the full path.
-     * <p>
-     * This is useful as a fallback when the LLM doesn't return the full path.
      *
-     * @param fieldName        The field name to search for (e.g., "Hobies")
+     * @param fieldName        The field name to search for (e.g., "from")
      * @param contextVariables List of context variables
-     * @return The full path if found as subfield (e.g., "StudentEntity.Hobies"), null otherwise
+     * @return The full path if found as subfield (e.g., "UserDetails.DateRange.from"), null otherwise
      */
     public static String detectSubfieldFullPath(String fieldName, List<AIContextVariable> contextVariables) {
         if (fieldName == null || contextVariables == null) {
@@ -137,27 +136,65 @@ public class ContextVariableUtils {
             }
         }
 
-        // Not found as top-level, search in Entity/MultiField subfields
+        // Not found as top-level, search recursively in all complex type subfields
         for (AIContextVariable var : contextVariables) {
-            String parentType = var.getFieldType();
-            if ("EntityReference".equalsIgnoreCase(parentType) ||
-                    "Entity".equalsIgnoreCase(parentType) ||
-                    "MultiField".equalsIgnoreCase(parentType)) {
-
-                // This is a complex type, check its subfields
-                AIContextVariable subField = findSubfield(var, fieldName);
-                if (subField != null) {
-                    // Found as subfield of this parent
-                    String fullPath = var.getName() + "." + fieldName;
-                    LOGGER.info("Auto-detected '{}' as subfield of '{}' (type: {}) → full path: '{}'",
-                            fieldName, var.getName(), parentType, fullPath);
-                    return fullPath;
+            if (isSearchableParentType(var.getFieldType())) {
+                String found = searchSubfieldRecursively(var, fieldName, var.getName());
+                if (found != null) {
+                    LOGGER.info("Auto-detected '{}' as nested subfield → full path: '{}'", fieldName, found);
+                    return found;
                 }
             }
         }
 
         // Not found in any complex type
         return null;
+    }
+
+    /**
+     * Recursively searches for a field name in the subfields of a parent variable.
+     * Returns the full dot-notation path if found.
+     */
+    private static String searchSubfieldRecursively(AIContextVariable parent, String fieldName, String currentPath) {
+        List<AIContextVariable> subVars = parent.getSubAIContextVariables();
+        if (subVars == null || subVars.isEmpty()) {
+            return null;
+        }
+
+        for (AIContextVariable subVar : subVars) {
+            if (subVar == null || subVar.getName() == null) {
+                continue;
+            }
+
+            // Check if this subfield matches
+            if (fieldName.equalsIgnoreCase(subVar.getName())) {
+                return currentPath + "." + subVar.getName();
+            }
+
+            // Recurse into complex subfields
+            if (isSearchableParentType(subVar.getFieldType())) {
+                String found = searchSubfieldRecursively(subVar, fieldName, currentPath + "." + subVar.getName());
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Checks if a field type can contain subfields that should be searched.
+     */
+    private static boolean isSearchableParentType(String fieldType) {
+        if (fieldType == null) return false;
+        return "EntityReference".equalsIgnoreCase(fieldType) ||
+                "Entity".equalsIgnoreCase(fieldType) ||
+                "MultiField".equalsIgnoreCase(fieldType) ||
+                "Address".equalsIgnoreCase(fieldType) ||
+                "DateRange".equalsIgnoreCase(fieldType) ||
+                "DateTimeRange".equalsIgnoreCase(fieldType) ||
+                "Location".equalsIgnoreCase(fieldType);
     }
 }
 

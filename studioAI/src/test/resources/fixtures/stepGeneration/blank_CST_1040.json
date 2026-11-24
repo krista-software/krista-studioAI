@@ -1,0 +1,106 @@
+{
+"id": "CS_00000003-test-test-test-000000000003",
+    "title": "Ask a Person",
+    "branch": [
+        "main"
+    ],
+    "type": "CST_1040",
+    "branchingGroups": {},
+    "variables": [],
+    "attributes": {
+        "messageTemplate": {
+            "type": "com.krista.net.model.message.MessageTemplate",
+            "message": "",
+            "translations": {
+                "type": "com.krista.model.translation.MultiTranslationMap",
+                "translations": {}
+            }
+        },
+        "form": {
+            "localId": "FORM_00000002-test-test-test-000000000002",
+            "pages": [
+                {
+                    "type": "com.krista.net.model.form.FormPage",
+                    "title": "Input",
+                    "pageFields": [],
+                    "translations": {
+                        "type": "com.krista.model.translation.MultiTranslationMap",
+                        "translations": {}
+                    }
+                }
+            ],
+            "visibilityRules": [
+                {
+                    "type": "com.krista.net.model.form.VisibilityRule",
+                    "condition": [
+                        {
+                            "type": "Expression",
+                            "expression": "",
+                            "yieldValue": "Boolean",
+                            "language": "JavaScript",
+                            "consumedVariables": []
+                        }
+                    ],
+                    "thenActions": [
+                        {
+                            "type": "com.krista.net.model.form.FieldVisibilityAction",
+                            "action": "show_field"
+                        }
+                    ],
+                    "elseActions": [
+                        {
+                            "type": "com.krista.net.model.form.FieldVisibilityAction",
+                            "action": "show_field"
+                        }
+                    ]
+                }
+            ],
+            "validationRules": [
+                {
+                    "type": "com.krista.net.model.form.FormValidationRule",
+                    "condition": [
+                        {
+                            "type": "Expression",
+                            "expression": "",
+                            "yieldValue": "Boolean",
+                            "language": "JavaScript",
+                            "consumedVariables": []
+                        }
+                    ],
+                    "thenActions": [
+                        {
+                            "type": "ValidationNotification",
+                            "severity": "error"
+                        }
+                    ]
+                }
+            ],
+            "roleMatrix": {},
+            "readOnly": false,
+            "nlpHints": []
+        },
+        "targetAudience": [
+            {
+                "type": "com.krista.net.model.conv.TargetAudience",
+                "people": [],
+                "peopleVars": {
+                    "env.active user": "com.krista.fields.entity.system.Account"
+                },
+                "roles": [],
+                "roleVars": {},
+                "topics": [],
+                "topicVars": {},
+                "sendToConversationTimeline": true
+            }
+        ]
+    },
+    "translations": {
+        "type": "com.krista.model.translation.MultiTranslationMap",
+        "translations": {}
+    },
+    "manageInfoConfig": {
+        "type": "com.krista.net.model.conv.ManageInfoConfig",
+        "preProcessingItems": [],
+        "postProcessingItems": []
+    }
+}

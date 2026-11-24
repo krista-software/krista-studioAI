@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.service;
@@ -44,7 +44,9 @@ public class PromptProviderFactory {
         } else if (LOOP.equalsName(stepType)) {
             return new PromptBuilderImpl(LoopPrompt.get(contextVariables, options, query));
         } else if (MANAGE_INFORMATION.equalsName(stepType)) {
-            return new PromptBuilderImpl(ManageInfoRouterPrompt.get(contextVariables, query));
+            return new PromptBuilderImpl(ManageInfoRouterPrompt.get(contextVariables, query, options));
+        } else if (CALL_ANOTHER_CONVERSATION.equalsName(stepType)) {
+            return new PromptBuilderImpl(CallAnotherConvPrompt.get(contextVariables, options, query));
         }
 
         throw new IllegalArgumentException("Unsupported step type: " + stepType);

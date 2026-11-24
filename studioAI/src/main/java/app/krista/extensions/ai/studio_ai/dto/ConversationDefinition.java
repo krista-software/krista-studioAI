@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.dto;
@@ -132,6 +132,14 @@ public final class ConversationDefinition {
         this.afterStepId = afterStepId;
         this.steps = steps;
         this.approvedLanguages = approvedLanguages;
+    }
+
+    public KristaId getId() {
+        return id;
+    }
+
+    public GenerationMeta getGenerationMeta() {
+        return generationMeta;
     }
 
     public String getTitle() {

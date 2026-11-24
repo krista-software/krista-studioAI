@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.constants;
@@ -27,8 +27,6 @@ import java.time.ZoneOffset;
 
 public class Constants {
 
-    public static final String CLAUDE_LLM_EXTENSION_ID = "catEntryExtn_43064877-0173-4acf-935e-64a8a4343df3";
-    public static final String KRISTA_LLM_EXTENSION_ID = "catEntryExtn_f8f02ca3-95bf-4dd9-904c-51aff9ba5326";
     public static final String CLAUDE = "Claude";
     public static final String OPENAI = "OpenAI";
 
@@ -58,6 +56,18 @@ public class Constants {
             "Generate a more informative title for the step in less than ten words. The output should only contain the text for the title without any quotations or special characters";
     public static final String PROMPT_FOR_CONDITION =
             "\nGenerate title in less than 8 words from given expression, response should contain only title without any special characters";
+    public static final String PROMPT_FOR_DESCRIPTION =
+            "Generate a comprehensive, detailed description that explains what this step does. " +
+            "Write in complete, flowing sentences that read like a proper description - NOT like bullet points or a list. " +
+            "Use connecting words to create narrative flow: 'This step...', 'It then...', 'After that...', 'Next...', 'Finally...'. " +
+            "CRITICAL: ONLY describe what is ACTUALLY present in the step data. " +
+            "NEVER mention what is NOT present (don't say 'No fields', 'No systems', 'No messages', 'No notifications', etc.). " +
+            "If something doesn't exist in the data, simply don't mention it at all. " +
+            "Be thorough and comprehensive - include every important detail about what the step does. " +
+            "Avoid filler phrases like 'Here's how it works', 'To summarize', 'from start to finish'. " +
+            "Every sentence must describe an actual action, data, or behavior from the step data. " +
+            "Use natural, conversational language that is easy to understand. " +
+            "The output should be descriptive text without quotations or special characters at the beginning or end";
     public static final String MESSAGE = "message";
     public static final String MESSAGE_TEMPLATE = "messageTemplate";
     public static final String FIELD_NAME = "fieldName";
@@ -161,13 +171,15 @@ public class Constants {
     public static final String ALWAYS_SYNTHESIZE_IN_TEST_MODE = "alwaysSynthesizeInTestMode";
     public static final String HAS_ENTITY_REFERENCE = "hasEntityReference";
 
-    public static final String IMAGE_GEN_NOT_SUPPORT_ERROR = "Image generation is not available. Please configure a Multi-Media LLM that supports image generation in the extension setup page, then test the connection in the Diagnostics tab";
-    public static final String INVOKER_IMAGE_GEN_NOT_SUPPORT_ERROR = "The selected Multi-Media LLM does not support image generation. Please select a different LLM that includes image generation capabilities (such as DALL-E or Stable Diffusion)";
     // Standard ObjectMapper for general use
     public static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     // ObjectMapper configured to ignore unknown properties
     public static final ObjectMapper LENIENT_OBJECT_MAPPER = createLenientObjectMapper();
+
+    private Constants() {
+        // Private constructor to prevent instantiation of utility class.
+    }
 
     private static ObjectMapper createLenientObjectMapper() {
         ObjectMapper mapper = new ObjectMapper();

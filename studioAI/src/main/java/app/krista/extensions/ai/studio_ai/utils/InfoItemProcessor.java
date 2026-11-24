@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.utils;
@@ -73,7 +73,7 @@ public class InfoItemProcessor {
             return;
         }
 
-        String infoType = (String) infoItem.get(Constants.INFO_TYPE);
+        String infoType = GsonSafeUtils.getString(infoItem, Constants.INFO_TYPE);
 
         if (Constants.AI_ASSIST.equals(infoType)) {
             processAIAssistInfoItem(infoItem, fieldConsumer);
@@ -137,15 +137,15 @@ public class InfoItemProcessor {
             return null;
         }
 
-        String operationType = (String) fieldMap.get(Constants.OPERATION_TYPE);
+        String operationType = GsonSafeUtils.getString(fieldMap, Constants.OPERATION_TYPE);
         Map<String, Object> field = (Map<String, Object>) fieldMap.get("field");
 
         if (field == null) {
             return null;
         }
 
-        String fieldName = (String) field.get("name");
-        String fieldType = (String) field.get("fieldType");
+        String fieldName = GsonSafeUtils.getString(field, "name");
+        String fieldType = GsonSafeUtils.getString(field, "fieldType");
 
         if (fieldName == null || fieldType == null) {
             return null;

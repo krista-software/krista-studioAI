@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.prompts;
@@ -22,6 +22,7 @@ import app.krista.extensions.ai.studio_ai.constants.ResourceLoader;
 import app.krista.extensions.ai.studio_ai.dto.AIContextVariable;
 
 import java.util.List;
+import java.util.Map;
 
 import static app.krista.extensions.ai.studio_ai.constants.PromptConstants.CONTEXT_VARIABLES;
 import static app.krista.extensions.ai.studio_ai.constants.PromptConstants.QUERY;
@@ -51,6 +52,19 @@ public class ManageInfoRouterPrompt {
      * @return Complete prompt string
      */
     public static String get(List<AIContextVariable> contextVariables, String query) {
+        return get(contextVariables, query, null);
+    }
+
+    /**
+     * Get the complete router prompt with context variables, query, and optional settings
+     * Thread-safe singleton initialization using double-checked locking
+     *
+     * @param contextVariables List of available context variables
+     * @param query User query to route
+     * @param optionsSettings Optional settings
+     * @return Complete prompt string
+     */
+    public static String get(List<AIContextVariable> contextVariables, String query, Map<String, Object> optionsSettings) {
         if (INSTANCE == null) {
             synchronized (ManageInfoRouterPrompt.class) {
                 if (INSTANCE == null) {
@@ -61,9 +75,11 @@ public class ManageInfoRouterPrompt {
             }
         }
 
-        return INSTANCE.base
+        String prompt = INSTANCE.base
                 .replace(CONTEXT_VARIABLES, formatContextVariables(contextVariables))
-                .replace(QUERY, query) + INSTANCE.examples;
+                .replace(QUERY, query);
+
+        return prompt + INSTANCE.examples;
     }
 
     /**

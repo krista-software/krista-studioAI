@@ -228,7 +228,7 @@ The Studio AI Extension performs the following validations:
 After configuring the Studio AI Extension:
 
 1. Explore the [catalog requests](../README.md#documentation-structure) to understand available features
-2. Start with simple requests like [Generate Step Title](pages/GenerateStepTitle.md)
+2. Start with simple requests like [Generate Step Info](pages/GenerateStepInfo.md)
 3. Progress to more complex operations like [Generate Step JSON](pages/GenerateStepJSON.md)
 4. Review [best practices](../README.md#best-practices) for optimal usage
 

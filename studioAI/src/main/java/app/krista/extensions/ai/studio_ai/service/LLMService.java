@@ -13,17 +13,18 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.service;
 
 import app.krista.extension.executor.Invoker;
+import app.krista.extensions.ai.studio_ai.cost.LLMCostTracker;
+import app.krista.extensions.ai.studio_ai.dto.ConversationMessage;
 import app.krista.ksdk.files.FileRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -32,6 +33,7 @@ import static app.krista.extensions.ai.studio_ai.constants.Constants.*;
 public class LLMService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LLMService.class);
+    private static final String GENERIC_USER_ERROR_MESSAGE = "Unable to process your request at this time. Please try again later.";
     private static Invoker self;
     private static FileRepository fileRepository;
     private static LLMService llmServiceObj;
@@ -40,6 +42,13 @@ public class LLMService {
     /**
      * Gets or creates the singleton instance of LLMService with the specified invokers.
      * This method is thread-safe and ensures only one instance exists.
+     *
+     * <p><strong>Singleton assumption:</strong> This class stores the {@code Invoker} and
+     * {@code FileRepository} in static fields and retains a single static service instance.
+     * This design assumes exactly one {@code Invoker} and one {@code FileRepository} per JVM,
+     * which is the expected deployment model for StudioAI extensions. If the platform ever
+     * evolves toward multi-tenant in-process deployments (multiple invokers in the same JVM),
+     * this singleton pattern must be revisited to prevent cross-tenant configuration leakage.</p>
      *
      * @param invoker    the self invoker reference for the extension
      * @param repository the file repository for storing generated images
@@ -79,6 +88,51 @@ public class LLMService {
         return null;
     }
 
+    /**
+     * Holds resolved LLM configuration for primary and fallback providers.
+     */
+    private record LLMConfig(String primaryLlm, String primaryApiKey, String fallbackLlm, String fallbackApiKey) {
+    }
+
+    /**
+     * Extracts primary and fallback LLM configuration from the self invoker attributes.
+     *
+     * @return resolved LLM configuration
+     */
+    private LLMConfig resolveLLMConfig() {
+
+        String primaryLlm = null;
+        String primaryApiKey = null;
+        String fallbackLlm = null;
+        String fallbackApiKey = null;
+
+        if (self != null && self.getAttributes() != null) {
+
+            Map<String, Object> attributes = self.getAttributes();
+
+            Object primaryLlmObj = attributes.get(PRIMARY_LLM);
+            if (primaryLlmObj != null) {
+                primaryLlm = primaryLlmObj.toString();
+            }
+
+            Object primaryApiKeyObj = attributes.get(PRIMARY_LLM_API_KEY);
+            if (primaryApiKeyObj != null && !primaryApiKeyObj.toString().trim().isEmpty()) {
+                primaryApiKey = primaryApiKeyObj.toString().trim();
+            }
+
+            Object fallbackLlmObj = attributes.get(FALLBACK_LLM);
+            if (fallbackLlmObj != null) {
+                fallbackLlm = fallbackLlmObj.toString();
+            }
+
+            Object fallbackApiKeyObj = attributes.get(FALLBACK_LLM_API_KEY);
+            if (fallbackApiKeyObj != null && !fallbackApiKeyObj.toString().trim().isEmpty()) {
+                fallbackApiKey = fallbackApiKeyObj.toString().trim();
+            }
+        }
+
+        return new LLMConfig(primaryLlm, primaryApiKey, fallbackLlm, fallbackApiKey);
+    }
 
     /**
      * Sends a query to the Text-Centric LLM with the provided context and retrieves the response.
@@ -92,6 +146,133 @@ public class LLMService {
      */
     public String getAnswerFromLLM(List<String> context, String question) {
         return getAnswerFromLLMDirect(context, question, null, null, null, null);
+    }
+
+    /**
+     * Sends a multi-turn conversation to the LLM with proper message history format.
+     * This method uses the native conversation format that OpenAI and Claude APIs expect,
+     * which provides better context understanding than flattened conversation strings.
+     *
+     * @param systemPrompt the system prompt that defines the LLM's role and instructions
+     * @param messages     list of conversation messages (user and assistant exchanges)
+     * @return the LLM's response as a string, with JSON formatting cleaned if present
+     * @throws RuntimeException if the LLM service returns no response or if the LLM request fails
+     */
+    public String getAnswerFromLLMWithConversation(String systemPrompt, List<ConversationMessage> messages) {
+        return getAnswerFromLLMWithConversation(systemPrompt, null, messages, null, null, null, null);
+    }
+
+    /**
+     * Sends a multi-turn conversation to the LLM with dynamic context separated from static system prompt.
+     * The dynamicContext (entities, requests) is placed in a separate system block so the static prompt can be cached.
+     *
+     * @param systemPrompt   the static system prompt (cached across turns)
+     * @param dynamicContext  dynamic data that changes between turns (entities, requests), or null
+     * @param messages        list of conversation messages (user and assistant exchanges)
+     * @return the LLM's response as a string, with JSON formatting cleaned if present
+     */
+    public String getAnswerFromLLMWithConversation(String systemPrompt, String dynamicContext, List<ConversationMessage> messages) {
+        return getAnswerFromLLMWithConversation(systemPrompt, dynamicContext, messages, null, null, null, null);
+    }
+
+    /**
+     * Backward-compatible overload without dynamicContext.
+     */
+    public String getAnswerFromLLMWithConversation(String systemPrompt, List<ConversationMessage> messages,
+                                                   Double temperature, Double top_p, Double top_k, Integer max_token) {
+        return getAnswerFromLLMWithConversation(systemPrompt, null, messages, temperature, top_p, top_k, max_token);
+    }
+
+    /**
+     * Sends a multi-turn conversation to the LLM with advanced parameters.
+     * This method uses the native conversation format that OpenAI and Claude APIs expect.
+     *
+     * @param systemPrompt   the static system prompt (cached across turns)
+     * @param dynamicContext  dynamic data that changes between turns (entities, requests), or null
+     * @param messages        list of conversation messages (user and assistant exchanges)
+     * @param temperature     controls randomness in responses (0.0 = deterministic, 1.0 = creative), null uses default
+     * @param top_p           nucleus sampling parameter for response diversity, null uses default
+     * @param top_k           limits vocabulary selection to top K tokens, null uses default
+     * @param max_token       maximum number of tokens in the response, null uses default
+     * @return the LLM's response as a string, with JSON formatting cleaned if present
+     * @throws RuntimeException if the LLM service returns no response or if the LLM request fails
+     */
+    public String getAnswerFromLLMWithConversation(String systemPrompt, String dynamicContext,
+                                                   List<ConversationMessage> messages,
+                                                   Double temperature, Double top_p, Double top_k, Integer max_token) {
+
+        LLMConfig config = resolveLLMConfig();
+        String primaryLlm = config.primaryLlm();
+        String primaryApiKey = config.primaryApiKey();
+        String fallbackLlm = config.fallbackLlm();
+        String fallbackApiKey = config.fallbackApiKey();
+
+        if (primaryApiKey == null || primaryApiKey.trim().isEmpty()) {
+            throw new IllegalStateException("LLM API key is not configured. Please set Primary LLM API Key in the StudioAI extension setup page.");
+        }
+
+        String answer = null;
+        RuntimeException primaryException = null;
+
+        // Try Primary LLM first if configured
+        if (primaryApiKey != null) {
+            try {
+                boolean useClaude = (primaryLlm != null && primaryLlm.equals(CLAUDE));
+
+                if (useClaude) {
+                    LOGGER.info("Trying Primary LLM (Claude) with {} conversation messages", messages.size());
+                    ClaudeService claudeService = new ClaudeService(primaryApiKey);
+                    answer = claudeService.getAnswerFromClaudeWithConversation(systemPrompt, dynamicContext, messages, temperature, top_k, max_token);
+                } else {
+                    LOGGER.info("Trying Primary LLM (OpenAI) with {} conversation messages", messages.size());
+                    OpenAiService openAiService = new OpenAiService(primaryApiKey);
+                    // OpenAI doesn't support multi-block system - concatenate dynamic context
+                    String fullSystemPrompt = dynamicContext != null ? systemPrompt + "\n\n" + dynamicContext : systemPrompt;
+                    answer = openAiService.getAnswerFromOpenAiWithConversation(fullSystemPrompt, messages, temperature, top_p, top_k, max_token);
+                }
+
+                LOGGER.info("Primary LLM succeeded");
+                logLLMCall(useClaude ? "CLAUDE" : "OPENAI");
+                return cleanJsonFormatting(answer);
+            } catch (RuntimeException e) {
+                LOGGER.warn("Primary LLM failed: {}", e.getMessage(), e);
+                primaryException = e;
+                // Continue to try fallback
+            }
+        }
+
+        // If Primary LLM failed or not configured, try Fallback LLM
+        if (fallbackApiKey != null && !fallbackApiKey.trim().isEmpty()) {
+            try {
+                boolean useClaude = (fallbackLlm != null && fallbackLlm.equals(CLAUDE));
+
+                LOGGER.info("Trying Fallback LLM ({}) with {} conversation messages",
+                        useClaude ? "Claude" : "OpenAI", messages.size());
+
+                if (useClaude) {
+                    ClaudeService claudeService = new ClaudeService(fallbackApiKey);
+                    answer = claudeService.getAnswerFromClaudeWithConversation(systemPrompt, dynamicContext, messages, temperature, top_k, max_token);
+                } else {
+                    OpenAiService openAiService = new OpenAiService(fallbackApiKey);
+                    String fullSystemPrompt = dynamicContext != null ? systemPrompt + "\n\n" + dynamicContext : systemPrompt;
+                    answer = openAiService.getAnswerFromOpenAiWithConversation(fullSystemPrompt, messages, temperature, top_p, top_k, max_token);
+                }
+
+                LOGGER.info("Fallback LLM succeeded");
+                logLLMCall(useClaude ? "CLAUDE" : "OPENAI");
+                return cleanJsonFormatting(answer);
+            } catch (RuntimeException e) {
+                LOGGER.error("Fallback LLM also failed: {}", e.getMessage(), e);
+                // Both primary and fallback failed – log details but return generic user-facing message
+                throw new RuntimeException(GENERIC_USER_ERROR_MESSAGE, primaryException);
+            }
+        }
+
+        // If we get here, primary failed and no fallback is configured
+        LOGGER.error("LLM request failed (no fallback configured): {}", primaryException.getMessage(), primaryException);
+        throw new RuntimeException(GENERIC_USER_ERROR_MESSAGE, primaryException);
+
+        // This should never happen due to the validation at the beginning
     }
 
     /**
@@ -125,39 +306,13 @@ public class LLMService {
      * @throws RuntimeException if the LLM provider is not supported or if the API call fails
      */
     public String getAnswerFromLLMDirect(List<String> context, String question, Double temperature, Double top_p, Double top_k, Integer max_token) {
-        // Get Primary and Fallback LLM configuration from self invoker attributes
-        String primaryLlm = null;
-        String primaryApiKey = null;
-        String fallbackLlm = null;
-        String fallbackApiKey = null;
 
-        if (self != null && self.getAttributes() != null) {
-            Map<String, Object> attributes = self.getAttributes();
+        LLMConfig config = resolveLLMConfig();
+        String primaryLlm = config.primaryLlm();
+        String primaryApiKey = config.primaryApiKey();
+        String fallbackLlm = config.fallbackLlm();
+        String fallbackApiKey = config.fallbackApiKey();
 
-            // Get Primary LLM configuration
-            Object primaryLlmObj = attributes.get(PRIMARY_LLM);
-            if (primaryLlmObj != null) {
-                primaryLlm = primaryLlmObj.toString();
-            }
-
-            Object primaryApiKeyObj = attributes.get(PRIMARY_LLM_API_KEY);
-            if (primaryApiKeyObj != null && !primaryApiKeyObj.toString().trim().isEmpty()) {
-                primaryApiKey = primaryApiKeyObj.toString().trim();
-            }
-
-            // Get Fallback LLM configuration
-            Object fallbackLlmObj = attributes.get(FALLBACK_LLM);
-            if (fallbackLlmObj != null) {
-                fallbackLlm = fallbackLlmObj.toString();
-            }
-
-            Object fallbackApiKeyObj = attributes.get(FALLBACK_LLM_API_KEY);
-            if (fallbackApiKeyObj != null && !fallbackApiKeyObj.toString().trim().isEmpty()) {
-                fallbackApiKey = fallbackApiKeyObj.toString().trim();
-            }
-        }
-
-        // Throw error if no API key is configured
         if (primaryApiKey == null || primaryApiKey.trim().isEmpty()) {
             throw new IllegalStateException("LLM API key is not configured. Please set Primary LLM API Key in the StudioAI extension setup page.");
         }
@@ -185,6 +340,7 @@ public class LLMService {
 
                 LOGGER.info("Primary LLM succeeded");
                 // Primary succeeded, return the answer (don't try fallback)
+                logLLMCall(useClaude ? "CLAUDE" : "OPENAI");
                 return cleanJsonFormatting(answer);
             } catch (RuntimeException e) {
                 LOGGER.warn("Primary LLM failed: {}", e.getMessage(), e);
@@ -209,23 +365,22 @@ public class LLMService {
                 }
 
                 LOGGER.info("Fallback LLM succeeded");
+                logLLMCall(useClaude ? "CLAUDE" : "OPENAI");
                 return cleanJsonFormatting(answer);
             } catch (RuntimeException e) {
                 LOGGER.error("Fallback LLM also failed: {}", e.getMessage(), e);
-                throw new RuntimeException("Unable to process your request at this time." + primaryException.getMessage());
+                // Both primary and fallback failed – log details but return generic user-facing message
+                throw new RuntimeException(GENERIC_USER_ERROR_MESSAGE, primaryException);
             }
         }
 
         // If we get here, primary failed and no fallback is configured
-        if (primaryException != null) {
-            // Log the technical details
-            LOGGER.error("LLM request failed (no fallback configured): {}", primaryException.getMessage(), primaryException);
-            // Throw generic user-friendly message
-            throw new RuntimeException("Unable to process your request at this time." + primaryException.getMessage());
-        }
+        // Log the technical details
+        LOGGER.error("LLM request failed (no fallback configured): {}", primaryException.getMessage(), primaryException);
+        // Throw generic user-friendly message without exposing internal exception details
+        throw new RuntimeException(GENERIC_USER_ERROR_MESSAGE, primaryException);
 
         // This should never happen due to the validation at the beginning
-        throw new IllegalStateException("No LLM API key configured");
 
     }
 
@@ -245,39 +400,13 @@ public class LLMService {
      *                          if the LLM request fails, or if the thread is interrupted during execution
      */
     public String getAnswerFromImages(List<Map<String, String>> base64Images, List<String> context, String question, Double temperature, Double top_p, Double top_k, int max_token) {
-        // Get Primary and Fallback LLM configuration from self invoker attributes
-        String primaryLlm = null;
-        String primaryApiKey = null;
-        String fallbackLlm = null;
-        String fallbackApiKey = null;
 
-        if (self != null && self.getAttributes() != null) {
-            Map<String, Object> attributes = self.getAttributes();
+        LLMConfig config = resolveLLMConfig();
+        String primaryLlm = config.primaryLlm();
+        String primaryApiKey = config.primaryApiKey();
+        String fallbackLlm = config.fallbackLlm();
+        String fallbackApiKey = config.fallbackApiKey();
 
-            // Get Primary LLM configuration
-            Object primaryLlmObj = attributes.get(PRIMARY_LLM);
-            if (primaryLlmObj != null) {
-                primaryLlm = primaryLlmObj.toString();
-            }
-
-            Object primaryApiKeyObj = attributes.get(PRIMARY_LLM_API_KEY);
-            if (primaryApiKeyObj != null && !primaryApiKeyObj.toString().trim().isEmpty()) {
-                primaryApiKey = primaryApiKeyObj.toString().trim();
-            }
-
-            // Get Fallback LLM configuration
-            Object fallbackLlmObj = attributes.get(FALLBACK_LLM);
-            if (fallbackLlmObj != null) {
-                fallbackLlm = fallbackLlmObj.toString();
-            }
-
-            Object fallbackApiKeyObj = attributes.get(FALLBACK_LLM_API_KEY);
-            if (fallbackApiKeyObj != null && !fallbackApiKeyObj.toString().trim().isEmpty()) {
-                fallbackApiKey = fallbackApiKeyObj.toString().trim();
-            }
-        }
-
-        // Throw error if no API key is configured
         if ((primaryApiKey == null || primaryApiKey.trim().isEmpty()) &&
                 (fallbackApiKey == null || fallbackApiKey.trim().isEmpty())) {
             throw new IllegalStateException("LLM API key is not configured. Please set Primary LLM API Key in the StudioAI extension setup page.");
@@ -303,6 +432,7 @@ public class LLMService {
 
                 LOGGER.info("Primary LLM image analysis succeeded");
                 // Primary succeeded, return the answer (don't try fallback)
+                logLLMCall(useClaude ? "CLAUDE" : "OPENAI");
                 return cleanJsonFormatting(answer);
             } catch (RuntimeException e) {
                 LOGGER.warn("Primary LLM image analysis failed: {}", e.getMessage(), e);
@@ -327,25 +457,23 @@ public class LLMService {
                 }
 
                 LOGGER.info("Fallback LLM image analysis succeeded");
+                logLLMCall(useClaude ? "CLAUDE" : "OPENAI");
                 return cleanJsonFormatting(answer);
             } catch (RuntimeException e) {
                 LOGGER.error("Fallback LLM image analysis also failed: {}", e.getMessage(), e);
-                throw new RuntimeException("Unable to process your request at this time." + e.getMessage());
+                throw new RuntimeException(GENERIC_USER_ERROR_MESSAGE,
+                        primaryException != null ? primaryException : e);
 
             }
         }
 
         // If we get here, primary failed and no fallback is configured
-        if (primaryException != null) {
-            // Log the technical details
-            LOGGER.error("LLM image analysis request failed (no fallback configured): {}", primaryException.getMessage(), primaryException);
-            // Throw generic user-friendly message
-            throw new RuntimeException("Unable to process your request at this time." + primaryException.getMessage());
-
-        }
+        // Log the technical details
+        LOGGER.error("LLM image analysis request failed (no fallback configured): {}", primaryException.getMessage(), primaryException);
+        // Throw generic user-friendly message without exposing internal exception details
+        throw new RuntimeException(GENERIC_USER_ERROR_MESSAGE, primaryException);
 
         // This should never happen due to the validation at the beginning
-        throw new IllegalStateException("No LLM API key configured for image analysis");
     }
 
     /**
@@ -441,40 +569,29 @@ public class LLMService {
         }
     }
 
-    /**
-     * Split a line of text in lines no longer than maxLength characters
-     *
-     * @param stringToSplit the line of text to split
-     * @param maxLength     the maximum length of each resulting line of text
-     * @return A List of strings representing the split text
-     */
-    public static List<String> splitString(String stringToSplit, int maxLength) {
-        String text = stringToSplit;
-        List<String> lines = new ArrayList<>();
-        while (text.length() > maxLength) {
-            int spaceAt = maxLength - 1;
-            // find the last space before the maxLength
-            for (int i = maxLength - 1; i > 0; i--) {
-                if (Character.isWhitespace(text.charAt(i))) {
-                    spaceAt = i;
-                    break;
-                }
-            }
-            lines.add(text.substring(0, spaceAt));
-            text = text.substring(spaceAt + 1);
-        }
-        lines.add(text);
-        return lines;
-    }
-
 
     /**
      * Cleans up JSON markdown formatting from LLM responses.
      * Removes ```json and ``` markers that some LLMs add around JSON responses.
      *
-     * @param answer the raw LLM response
      * @return the cleaned response with JSON formatting removed
      */
+    private void logLLMCall(String provider) {
+
+        int inputTokens = LLMCostTracker.getLastInputTokens();
+        int cacheWriteTokens = LLMCostTracker.getLastCacheWriteTokens();
+        int cacheReadTokens = LLMCostTracker.getLastCacheReadTokens();
+        int outputTokens = LLMCostTracker.getLastOutputTokens();
+        String callType = LLMCostTracker.getCurrentCallType().name();
+        String stepType = LLMCostTracker.getCurrentStepType();
+        String originalQuery = LLMCostTracker.getOriginalQuery();
+        String queryDisplay = (originalQuery != null && !originalQuery.isBlank())
+                ? originalQuery
+                : "system-driven (" + callType + ")";
+        LOGGER.info("LLM call made. provider: {}, input: {}, cache write: {}, cache read: {}, output: {}, type: {} ({}), query: {}",
+                provider, inputTokens, cacheWriteTokens, cacheReadTokens, outputTokens, callType, stepType, queryDisplay);
+    }
+
     private String cleanJsonFormatting(String answer) {
         LOGGER.info("LLM response: {}", answer);
         if (answer != null && answer.startsWith("```json")) {

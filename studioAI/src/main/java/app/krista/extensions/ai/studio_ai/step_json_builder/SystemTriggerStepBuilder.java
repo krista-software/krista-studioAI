@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder;
@@ -66,6 +66,7 @@ public class SystemTriggerStepBuilder implements StepJSONBuilder {
     public String get(Map<String, Object> context, List<AIContextVariable> contextVariables, Map<String, Object> optionsSettings, String query, LLMService llmService, Entities registry) {
         Gson gson = new GsonBuilder()
                 .registerTypeAdapter(ConversationStep.class, new ConversationStepDeserializer())
+                .disableHtmlEscaping()
                 .create();
         ConversationStep step = gson.fromJson(stepJSON, ConversationStep.class);
 
@@ -75,15 +76,21 @@ public class SystemTriggerStepBuilder implements StepJSONBuilder {
             if (matchedRequest != null) {
                 // handle system trigger
                 String matchedExtension = (String) context.get(MATCHED_EXTENSION);
-                List<Map<String, String>> inputs = (List<Map<String, String>>) context.get(INPUT_PARAMS);
-                step.setRequestInputExpressions(contextVariables, inputs);
+                if ("null".equalsIgnoreCase(matchedExtension)) {
+                    matchedExtension = "";
+                }
+                List<Map<String, Object>> inputs = (List<Map<String, Object>>) context.get(INPUT_PARAMS);
+                step.setRequestInputExpressions(contextVariables, inputs, optionsSettings);
                 Map<String, Object> request = findRequest(matchedRequest, (Map<String, Object>) optionsSettings.get("requests"), matchedExtension);
                 if (request == null) {
                     return gson.toJson(step);
                 }
                 step.addScheduleType("SystemEvent");
                 step.setRequest((Map<String, Object>) request.get("request"));
-                step.setInvokerId((String) request.get("invokerId"));
+                String invokerId = (String) request.get("invokerId");
+                if (invokerId != null && !invokerId.isEmpty()) {
+                    step.setInvokerId(invokerId);
+                }
             }
 
             // handle schedule trigger
@@ -126,15 +133,65 @@ public class SystemTriggerStepBuilder implements StepJSONBuilder {
         return gson.toJson(step);
     }
 
+    /**
+     * Locate the request entry for a given name+extension. When the name or extension
+     * carries a trailing {@code (id)} annotation, prefer the direct id-keyed lookup.
+     * Falls back to name+extension matching when no annotation is present.
+     */
     @SuppressWarnings("unchecked")
     private Map<String, Object> findRequest(String requestName, Map<String, Object> requests, String matchedExtension) {
+        if (requests == null || requestName == null) {
+            return null;
+        }
+        String requestId = extractAnnotatedId(requestName);
+        String invokerId = extractAnnotatedId(matchedExtension);
+        String cleanName = stripAnnotatedId(requestName);
+        String cleanExt = stripAnnotatedId(matchedExtension);
+        if (cleanExt == null) {
+            cleanExt = "";
+        }
+
+        if (requestId != null) {
+            Object direct = (invokerId != null) ? requests.get(requestId + "_" + invokerId)
+                    : requests.get(requestId);
+            if (direct instanceof Map) {
+                return (Map<String, Object>) direct;
+            }
+        }
+
         for (Object entry : requests.values()) {
             Map<String, Object> map = (Map<String, Object>) entry;
-            if (((Map<?, ?>) entry).get("requestName").equals(requestName) && ((Map<?, ?>) entry).get("extensionName").equals(matchedExtension)) {
+            Object candidateExt = map.get("extensionName");
+            String candidateExtStr = candidateExt == null ? "" : candidateExt.toString();
+            if (cleanName.equals(map.get("requestName")) && cleanExt.equals(candidateExtStr)) {
                 return map;
             }
         }
         return null;
+    }
+
+    private static String extractAnnotatedId(String value) {
+        if (value == null) {
+            return null;
+        }
+        int open = value.lastIndexOf('(');
+        int close = value.lastIndexOf(')');
+        if (open >= 0 && close > open) {
+            String inner = value.substring(open + 1, close).trim();
+            return inner.isEmpty() ? null : inner;
+        }
+        return null;
+    }
+
+    private static String stripAnnotatedId(String value) {
+        if (value == null) {
+            return null;
+        }
+        int open = value.lastIndexOf('(');
+        if (open <= 0) {
+            return value;
+        }
+        return value.substring(0, open).trim();
     }
 
     private String connectString(List<String> input, Map<String, String> map) {

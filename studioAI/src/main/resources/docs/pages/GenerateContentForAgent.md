@@ -228,7 +228,7 @@ The request leverages the configured Text-Centric LLM for title and description 
 
 - [Generate Content for Conversation](pages/GenerateContentForConversation.md) - Generate content for individual conversations
 - [Generate Image](pages/GenerateImage.md) - Generate standalone images
-- [Generate Step Title](pages/GenerateStepTitle.md) - Generate titles for conversation steps
+- [Generate Step Info](pages/GenerateStepInfo.md) - Generate titles and descriptions for conversation steps
 
 ## Technical Implementation
 

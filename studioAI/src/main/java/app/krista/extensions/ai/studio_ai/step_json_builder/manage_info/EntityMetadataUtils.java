@@ -13,26 +13,20 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder.manage_info;
 
-import app.krista.extensions.ai.studio_ai.prompts.EntityIdentificationPrompt;
-import app.krista.extensions.ai.studio_ai.service.LLMService;
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import static app.krista.extensions.ai.studio_ai.constants.Constants.*;
-import static app.krista.extensions.ai.studio_ai.step_json_builder.manage_info.EntityDetectionUtils.estimateTokens;
 
 /**
  * Utility class for extracting and processing entity metadata.
@@ -41,7 +35,6 @@ import static app.krista.extensions.ai.studio_ai.step_json_builder.manage_info.E
 public final class EntityMetadataUtils {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(EntityMetadataUtils.class);
-    private static final Gson GSON = new Gson();
 
     private EntityMetadataUtils() {
         // Utility class - prevent instantiation
@@ -49,28 +42,55 @@ public final class EntityMetadataUtils {
 
     /**
      * Extracts full entity metadata for LLM entity identification.
+     * MERGED APPROACH: Combines enrichedEntities (entities with full field definitions)
+     * and workspaceEntitiesMetaData (all available entities), with enriched entities taking priority.
+     * This ensures LLM can see ALL available entities, including newly added ones from ENTITY_METADATA.
      *
-     * @param optionsSettings The options settings containing workspaceEntitiesMetaData
-     * @return List of entity metadata maps
+     * @param optionsSettings The options settings containing enrichedEntities or workspaceEntitiesMetaData
+     * @return List of entity metadata maps (enriched + non-enriched)
      */
     @SuppressWarnings("unchecked")
     public static List<Map<String, Object>> extractFullEntityData(Map<String, Object> optionsSettings) {
         List<Map<String, Object>> entityDataList = new ArrayList<>();
 
         try {
-            Object metadataObj = optionsSettings.get(WORKSPACE_ENTITIES_METADATA);
-            if (metadataObj == null) {
-                LOGGER.warn("No {} found in optionsSettings", WORKSPACE_ENTITIES_METADATA);
+            // Get enriched entities (entities with full field definitions from ENTITY_FULL_DEFINITION)
+            Object enrichedEntitiesObj = optionsSettings.get("enrichedEntities");
+            List<Map<String, Object>> enrichedEntities = new ArrayList<>();
+            if (enrichedEntitiesObj instanceof List) {
+                enrichedEntities = (List<Map<String, Object>>) enrichedEntitiesObj;
+            }
+
+            // Get all entities from workspaceEntitiesMetaData (includes both enriched and non-enriched)
+            Object workspaceEntitiesObj = optionsSettings.get(WORKSPACE_ENTITIES_METADATA);
+            List<Map<String, Object>> workspaceEntities = new ArrayList<>();
+            if (workspaceEntitiesObj instanceof List) {
+                workspaceEntities = (List<Map<String, Object>>) workspaceEntitiesObj;
+            }
+
+            // If both are empty, return empty list
+            if (enrichedEntities.isEmpty() && workspaceEntities.isEmpty()) {
+                LOGGER.warn("No entities found in enrichedEntities or workspaceEntitiesMetaData");
                 return entityDataList;
             }
 
-            List<Map<String, Object>> entities = (List<Map<String, Object>>) metadataObj;
-            if (entities.isEmpty()) {
-                LOGGER.warn("No entities found in {}", WORKSPACE_ENTITIES_METADATA);
-                return entityDataList;
+            // Build a map to merge entities (key = entityName|ecosystemName|domainName)
+            Map<String, Map<String, Object>> entityMap = new java.util.LinkedHashMap<>();
+
+            // First, add all entities from workspaceEntitiesMetaData (base list)
+            for (Map<String, Object> entity : workspaceEntities) {
+                String key = buildEntityKey(entity);
+                entityMap.put(key, entity);
             }
 
-            for (Map<String, Object> entity : entities) {
+            // Then, add/replace with enriched entities (they have priority and full field definitions)
+            for (Map<String, Object> entity : enrichedEntities) {
+                String key = buildEntityKey(entity);
+                entityMap.put(key, entity); // Replace workspace entity with enriched version
+            }
+
+            // Convert merged entities to the format expected by LLM
+            for (Map<String, Object> entity : entityMap.values()) {
                 String entityName = (String) entity.get(ENTITY_NAME);
                 String ecosystemName = (String) entity.get(ECOSYSTEM_NAME);
                 String domainName = (String) entity.get(DOMAIN_NAME);
@@ -78,11 +98,6 @@ public final class EntityMetadataUtils {
                 String entityId = (String) entity.get(ENTITY_ID);
                 String catalogType = (String) entity.get(CATALOG_TYPE);
                 List<Map<String, Object>> invokers = (List<Map<String, Object>>) entity.get(INVOKERS);
-
-                if (entityName == null || ecosystemName == null || domainName == null) {
-                    LOGGER.warn("Skipping entity with missing required fields: {}", entity);
-                    continue;
-                }
 
                 if (catalogType == null || catalogType.isEmpty()) {
                     catalogType = "UNKNOWN";
@@ -95,6 +110,12 @@ public final class EntityMetadataUtils {
                 entityData.put(DOMAIN_NAME, domainName);
                 entityData.put(CATALOG_ID, catalogId);
                 entityData.put(ENTITY_ID, entityId);
+
+                // Copy fieldsProperties if present (for enriched entities)
+                Object fieldsPropertiesObj = entity.get("fieldsProperties");
+                if (fieldsPropertiesObj != null) {
+                    entityData.put("fieldsProperties", fieldsPropertiesObj);
+                }
 
                 if (invokers != null && !invokers.isEmpty()) {
                     List<Map<String, String>> simplifiedInvokers = new ArrayList<>();
@@ -111,7 +132,9 @@ public final class EntityMetadataUtils {
                 entityDataList.add(entityData);
             }
 
-            LOGGER.info("Extracted {} entities from workspaceEntitiesMetaData", entityDataList.size());
+            // Log the merge results
+            LOGGER.info("Extracted {} total entities (enriched: {}, workspace: {}, merged: {})",
+                    entityDataList.size(), enrichedEntities.size(), workspaceEntities.size(), entityDataList.size());
 
         } catch (Exception e) {
             LOGGER.error("Error extracting full entity data: {}", e.getMessage(), e);
@@ -120,83 +143,20 @@ public final class EntityMetadataUtils {
     }
 
     /**
-     * Identifies entities mentioned in the user query by making an LLM call.
-     *
-     * @param query          User query to analyze
-     * @param fullEntityData Full entity metadata list
-     * @param llmService     LLM service for making the identification call
-     * @return List of identified entities with their metadata
+     * Builds a unique key for an entity. Uses entityId + catalogId (same entity can exist in
+     * multiple catalogs). Falls back to name|ecosystem|domain for backward compatibility.
      */
-    @SuppressWarnings("unchecked")
-    public static List<Map<String, String>> identifyEntitiesInQuery(
-            String query,
-            List<Map<String, Object>> fullEntityData,
-            LLMService llmService) {
+    private static String buildEntityKey(Map<String, Object> entity) {
 
-        List<Map<String, String>> identifiedEntities = new ArrayList<>();
-
-        try {
-            String prompt = EntityIdentificationPrompt.get(fullEntityData, query);
-            int promptTokens = estimateTokens(prompt);
-            int queryTokens = estimateTokens(query);
-            int estimatedInputTokens = promptTokens + queryTokens;
-
-            LOGGER.info("Entity identification LLM call - Estimated input tokens: {} (prompt: {}, query: {})",
-                    estimatedInputTokens, promptTokens, queryTokens);
-
-            String llmResponse = llmService.getAnswerFromLLM(List.of(prompt), query);
-            int responseTokens = estimateTokens(llmResponse);
-
-            LOGGER.info("Entity identification LLM response - Estimated tokens: {} (input: {}, output: {})",
-                    estimatedInputTokens + responseTokens, estimatedInputTokens, responseTokens);
-            LOGGER.info("Entity identification LLM response: {}", llmResponse);
-
-            Type responseType = new TypeToken<Map<String, Object>>() {
-            }.getType();
-            Map<String, Object> response = GSON.fromJson(llmResponse, responseType);
-
-            Object entitiesObj = response.get("entities");
-            if (entitiesObj instanceof List) {
-                List<Map<String, Object>> entities = (List<Map<String, Object>>) entitiesObj;
-
-                for (Map<String, Object> entity : entities) {
-                    String entityName = (String) entity.get(ENTITY_NAME);
-                    String catalogType = (String) entity.get(CATALOG_TYPE);
-                    String ecosystemName = (String) entity.get(ECOSYSTEM_NAME);
-                    String domainName = (String) entity.get(DOMAIN_NAME);
-                    String invokerId = (String) entity.get(INVOKER_ID);
-                    String catalogId = (String) entity.get(CATALOG_ID);
-                    String storeInvokerId = (String) entity.get(STORE_INVOKER_ID);
-
-                    if (entityName != null && catalogType != null && ecosystemName != null && domainName != null) {
-                        Map<String, String> identifiedEntity = new HashMap<>();
-                        identifiedEntity.put(ENTITY_NAME, entityName);
-                        identifiedEntity.put(CATALOG_TYPE, catalogType);
-                        identifiedEntity.put(ECOSYSTEM_NAME, ecosystemName);
-                        identifiedEntity.put(DOMAIN_NAME, domainName);
-
-                        if (invokerId != null) {
-                            identifiedEntity.put(INVOKER_ID, invokerId);
-                        } else if (catalogId != null) {
-                            identifiedEntity.put(CATALOG_ID, catalogId);
-                        }
-
-                        if (storeInvokerId != null) {
-                            identifiedEntity.put(STORE_INVOKER_ID, storeInvokerId);
-                        }
-
-                        identifiedEntities.add(identifiedEntity);
-                    }
-                }
-
-                LOGGER.info("Successfully identified {} entities from query", identifiedEntities.size());
-            }
-
-        } catch (Exception e) {
-            LOGGER.error("Error identifying entities in query: {}", e.getMessage(), e);
+        String entityId = (String) entity.get(ENTITY_ID);
+        String catalogId = (String) entity.get(CATALOG_ID);
+        if (entityId != null && !entityId.isEmpty()) {
+            return entityId + "|" + (catalogId != null ? catalogId : "");
         }
-
-        return identifiedEntities;
+        String entityName = entity.get(ENTITY_NAME) != null ? entity.get(ENTITY_NAME).toString() : "";
+        String ecosystemName = entity.get(ECOSYSTEM_NAME) != null ? entity.get(ECOSYSTEM_NAME).toString() : "";
+        String domainName = entity.get(DOMAIN_NAME) != null ? entity.get(DOMAIN_NAME).toString() : "";
+        return entityName + "|" + ecosystemName + "|" + domainName;
     }
 
     /**
@@ -258,14 +218,8 @@ public final class EntityMetadataUtils {
      * @param optionsSettings Options settings containing workspaceEntitiesMetaData
      * @return Map containing entity metadata, or null if not found
      */
-    @SuppressWarnings("unchecked")
-    public static Map<String, Object> extractEntityMetadata(
-            String entityName,
-            String catalogType,
-            String ecosystemName,
-            String domainName,
-            Map<String, Object> optionsSettings) {
-        return extractEntityMetadata(entityName, catalogType, ecosystemName, domainName, optionsSettings, null);
+    public static Map<String, Object> extractEntityMetadata(String entityName, String catalogType, String ecosystemName, String domainName, Map<String, Object> optionsSettings) {
+        return extractEntityMetadata(entityName, catalogType, ecosystemName, domainName, optionsSettings, null, null);
     }
 
     /**
@@ -279,17 +233,9 @@ public final class EntityMetadataUtils {
      * @param preferredInvokerId Optional invokerId to use if entity has multiple invokers (null to use first invoker)
      * @return Map containing entity metadata, or null if not found
      */
-    @SuppressWarnings("unchecked")
-    public static Map<String, Object> extractEntityMetadata(
-            String entityName,
-            String catalogType,
-            String ecosystemName,
-            String domainName,
-            Map<String, Object> optionsSettings,
-            String preferredInvokerId) {
+    public static Map<String, Object> extractEntityMetadata(String entityName, String catalogType, String ecosystemName, String domainName, Map<String, Object> optionsSettings, String preferredInvokerId, String preferredCatalogId) {
 
-        LOGGER.debug("Extracting metadata for entity: {} ({}:{}:{})",
-                entityName, catalogType, ecosystemName, domainName);
+        LOGGER.debug("Extracting metadata for entity: {} ({}:{}:{})", entityName, catalogType, ecosystemName, domainName);
 
         try {
             // Extract workspaceEntitiesMetaData using utility method
@@ -304,20 +250,19 @@ public final class EntityMetadataUtils {
                 String currentEcosystemName = (String) entity.get(ECOSYSTEM_NAME);
                 String currentDomainName = (String) entity.get(DOMAIN_NAME);
 
-                if (entityName.equalsIgnoreCase(currentEntityName) &&
-                        ecosystemName.equalsIgnoreCase(currentEcosystemName) &&
-                        domainName.equalsIgnoreCase(currentDomainName)) {
+                if (entityName.equalsIgnoreCase(currentEntityName) && ecosystemName.equalsIgnoreCase(currentEcosystemName) && domainName.equalsIgnoreCase(currentDomainName)) {
 
                     LOGGER.debug("Found entity '{}' in workspaceEntitiesMetaData", entityName);
                     if (preferredInvokerId != null) {
                         LOGGER.info("Extracting metadata with preferred invokerId: {}", preferredInvokerId);
+                    } else if (preferredCatalogId != null) {
+                        LOGGER.info("Extracting metadata with preferred catalogId: {}", preferredCatalogId);
                     }
-                    return buildMetadataFromWorkspaceEntitiesMetaData(entity, preferredInvokerId);
+                    return buildMetadataFromWorkspaceEntitiesMetaData(entity, preferredInvokerId, preferredCatalogId);
                 }
             }
 
-            LOGGER.warn("Entity not found in workspaceEntitiesMetaData: {} ({}:{}:{})",
-                    entityName, catalogType, ecosystemName, domainName);
+            LOGGER.warn("Entity not found in workspaceEntitiesMetaData: {} ({}:{}:{})", entityName, catalogType, ecosystemName, domainName);
             return null;
 
         } catch (Exception e) {
@@ -332,12 +277,11 @@ public final class EntityMetadataUtils {
      *
      * @param entity             The entity map from workspaceEntitiesMetaData
      * @param preferredInvokerId Optional invokerId to use if entity has multiple invokers
+     * @param preferredCatalogId Optional catalogId to use (LLM's choice)
      * @return Map containing entity metadata
      */
     @SuppressWarnings("unchecked")
-    public static Map<String, Object> buildMetadataFromWorkspaceEntitiesMetaData(
-            Map<String, Object> entity,
-            String preferredInvokerId) {
+    public static Map<String, Object> buildMetadataFromWorkspaceEntitiesMetaData(Map<String, Object> entity, String preferredInvokerId, String preferredCatalogId) {
         Map<String, Object> metadata = new HashMap<>();
         String entityName = (String) entity.get(ENTITY_NAME);
         String entityId = (String) entity.get(ENTITY_ID);
@@ -351,37 +295,56 @@ public final class EntityMetadataUtils {
         metadata.put(ENTITY_NAME, entityName);
 
         List<Map<String, Object>> invokers = (List<Map<String, Object>>) entity.get(INVOKERS);
-        boolean isWorkspaceEntity = invokers != null && !invokers.isEmpty();
-        if (isWorkspaceEntity) {
+
+        // CRITICAL: Respect LLM's choice of definition source (Phase 1 confirmation)
+        // If LLM provided catalogId, use catalog (even if invokers exist)
+        // If LLM provided invokerId, use invoker (even if invokers list is empty - validate against definition sources)
+
+        if (preferredCatalogId != null) {
+            // LLM explicitly chose catalog as definition source
+            registry.put(CATALOG_ID, catalogId);
+            metadata.put(SOURCE, "entities");
+            LOGGER.info("Using LLM-selected catalogId: {} for entity '{}'", catalogId, entityName);
+        } else if (preferredInvokerId != null) {
+            // LLM explicitly chose invoker as definition source
+            // Validate that this invokerId exists in the entity's definition sources (invokers list OR supportedInvokers)
             String invokerId = null;
 
-            if (preferredInvokerId != null) {
+            if (invokers != null && !invokers.isEmpty()) {
                 for (Map<String, Object> invoker : invokers) {
                     String invokerIdFromList = (String) invoker.get(INVOKER_ID);
                     if (preferredInvokerId.equals(invokerIdFromList)) {
                         invokerId = preferredInvokerId;
-                        LOGGER.info("Using preferred invokerId: {} for entity '{}'", invokerId, entityName);
+                        LOGGER.info("Using LLM-selected invokerId: {} for entity '{}' (found in invokers list)", invokerId, entityName);
                         break;
                     }
                 }
+            }
 
-                if (invokerId == null) {
-                    LOGGER.warn("Preferred invokerId '{}' not found, using first invoker", preferredInvokerId);
-                    invokerId = (String) invokers.get(0).get(INVOKER_ID);
-                }
-            } else {
-                invokerId = (String) invokers.get(0).get(INVOKER_ID);
-                LOGGER.debug("No preferred invokerId, using first invoker: {}", invokerId);
+            if (invokerId == null) {
+                // InvokerId not found in invokers list, but LLM selected it - use it anyway
+                // This can happen if entity is catalog entity but LLM wants to use it via invoker
+                invokerId = preferredInvokerId;
+                LOGGER.warn("LLM-selected invokerId '{}' not found in invokers list for entity '{}', but using it as per LLM's choice", invokerId, entityName);
             }
 
             registry.put(INVOKER_ID, invokerId);
             metadata.put(INVOKER_ID, invokerId);
             metadata.put(SOURCE, SOURCE_WORKSPACE_ENTITIES);
-            LOGGER.debug("Building metadata for workspace entity '{}' with invokerId: {}", entityName, invokerId);
         } else {
-            registry.put(CATALOG_ID, catalogId);
-            metadata.put(SOURCE, "entities");
-            LOGGER.debug("Building metadata for catalog entity '{}' with catalogId: {}", entityName, catalogId);
+            // No LLM preference - use automatic logic
+            boolean isWorkspaceEntity = invokers != null && !invokers.isEmpty();
+            if (isWorkspaceEntity) {
+                String invokerId = (String) invokers.getFirst().get(INVOKER_ID);
+                registry.put(INVOKER_ID, invokerId);
+                metadata.put(INVOKER_ID, invokerId);
+                metadata.put(SOURCE, SOURCE_WORKSPACE_ENTITIES);
+                LOGGER.debug("No LLM preference, using first invoker: {} for entity '{}'", invokerId, entityName);
+            } else {
+                registry.put(CATALOG_ID, catalogId);
+                metadata.put(SOURCE, "entities");
+                LOGGER.debug("No LLM preference, using catalogId: {} for entity '{}'", catalogId, entityName);
+            }
         }
 
         metadata.put(REGISTRY, registry);
@@ -396,16 +359,13 @@ public final class EntityMetadataUtils {
 
                 if (fieldName != null && field != null) {
                     String fieldType = (String) field.get("fieldType");
-                    String simpleFieldType = fieldType != null && fieldType.contains(".")
-                            ? fieldType.substring(fieldType.lastIndexOf('.') + 1)
-                            : fieldType;
+                    String simpleFieldType = fieldType != null && fieldType.contains(".") ? fieldType.substring(fieldType.lastIndexOf('.') + 1) : fieldType;
 
                     Map<String, Object> fieldInfo = new HashMap<>();
                     fieldInfo.put("name", fieldName);
                     fieldInfo.put("fieldType", simpleFieldType);
 
-                    if ("PickOne".equals(simpleFieldType) || "PickList".equals(simpleFieldType) ||
-                            "Checkboxes".equals(simpleFieldType)) {
+                    if ("PickOne".equals(simpleFieldType) || "PickList".equals(simpleFieldType) || "Checkboxes".equals(simpleFieldType)) {
                         List<String> options = extractFieldOptions(field);
                         if (options != null && !options.isEmpty()) {
                             fieldInfo.put("options", options);

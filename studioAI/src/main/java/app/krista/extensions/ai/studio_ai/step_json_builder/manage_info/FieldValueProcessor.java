@@ -13,22 +13,26 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder.manage_info;
 
+import app.krista.extensions.ai.studio_ai.utils.DateUtils;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.google.gson.Gson;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
+import static app.krista.extensions.ai.studio_ai.constants.Constants.DEFAULT_ZONE;
 import static app.krista.extensions.ai.studio_ai.constants.KristaFieldTypeMap.YIELD_MAP;
+import static app.krista.extensions.ai.studio_ai.step_json_builder.manage_info.DateTimeListConverter.*;
 import static app.krista.extensions.ai.studio_ai.step_json_builder.manage_info.ManageInfoUtils.*;
 
 /**
@@ -38,7 +42,16 @@ import static app.krista.extensions.ai.studio_ai.step_json_builder.manage_info.M
 public class FieldValueProcessor {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(FieldValueProcessor.class);
-    private static final Gson GSON = new Gson();
+
+    private ZoneId zoneId = DEFAULT_ZONE;
+
+    /**
+     * Set the timezone for date/time parsing.
+     */
+    public void setZoneId(ZoneId zoneId) {
+        this.zoneId = zoneId != null ? zoneId : DEFAULT_ZONE;
+        LOGGER.info("[DATE-CONVERSION] Timezone set to: {}", this.zoneId);
+    }
 
     /**
      * Process List field value and add to itemSubFieldValues.
@@ -48,7 +61,14 @@ public class FieldValueProcessor {
      * @param value              The value to process
      */
     public void processListFieldValue(ObjectNode itemSubFieldValues, String fieldName, String value) {
-        LOGGER.debug("Processing List field '{}' with value '{}'", fieldName, value);
+        processListFieldValue(itemSubFieldValues, fieldName, value, null);
+    }
+
+    /**
+     * Process a List field value with inner field type for date/time conversion.
+     */
+    public void processListFieldValue(ObjectNode itemSubFieldValues, String fieldName, String value, String innerFieldType) {
+        LOGGER.debug("Processing List field '{}' with value '{}' and inner type '{}'", fieldName, value, innerFieldType);
 
         // Null safety checks
         if (itemSubFieldValues == null) {
@@ -68,7 +88,15 @@ public class FieldValueProcessor {
         String language = "Constant";
 
         try {
-            if (shouldFormatAsList(value, fieldName, "List")) {
+            // CRITICAL FIX: Handle date/time conversion for List of Date/DateTime/Time
+            if (innerFieldType != null && isDateTimeField(innerFieldType)) {
+                expression = convertListOfDateTimeToExpression(value, innerFieldType);
+                LOGGER.debug("List field '{}': Converted date/time values to epoch milliseconds", fieldName);
+            } else if (innerFieldType != null && isDateRangeField(innerFieldType)) {
+                // CRITICAL FIX: Handle date/time range conversion for List of DateRange/DateTimeRange
+                expression = convertListOfDateRangeToExpression(value, innerFieldType);
+                LOGGER.debug("List field '{}': Converted date/time range values to epoch milliseconds", fieldName);
+            } else if (shouldFormatAsList(value, fieldName, "List")) {
                 expression = ExpressionFormatUtils.formatListExpression(value);
                 LOGGER.debug("List field '{}': Formatted using ExpressionFormatUtils", fieldName);
             } else if (value != null && !value.isEmpty()) {
@@ -154,6 +182,19 @@ public class FieldValueProcessor {
      * @param type               The field type
      */
     public void processRegularFieldValue(ObjectNode itemSubFieldValues, String fieldName, String value, String type) {
+        processRegularFieldValue(itemSubFieldValues, fieldName, value, type, null);
+    }
+
+    /**
+     * Process regular field values with fieldValueType support for CONTEXT_VARIABLE detection.
+     *
+     * @param itemSubFieldValues The ObjectNode to add the field value to
+     * @param fieldName          The name of the field
+     * @param value              The value to process
+     * @param type               The field type
+     * @param fieldValueType     The value type (CONTEXT_VARIABLE, Variable, CONSTANT, etc.) — can be null
+     */
+    public void processRegularFieldValue(ObjectNode itemSubFieldValues, String fieldName, String value, String type, String fieldValueType) {
         // Null safety checks
         if (itemSubFieldValues == null) {
             LOGGER.warn("Null itemSubFieldValues in processRegularFieldValue");
@@ -165,19 +206,56 @@ public class FieldValueProcessor {
             return;
         }
 
-        LOGGER.debug("Processing regular field '{}' with value '{}' and type '{}'", fieldName, value, type);
+        LOGGER.info("[FIELD-PROCESSING] Processing regular field '{}' with value '{}', type '{}', fieldValueType '{}'", fieldName, value, type, fieldValueType);
 
         ObjectNode subFieldValue = itemSubFieldValues.putObject(fieldName);
 
+        // CONTEXT_VARIABLE / Variable: build scope variable reference expression
+        if (value != null && !value.isEmpty() &&
+                ("CONTEXT_VARIABLE".equalsIgnoreCase(fieldValueType) || "Variable".equalsIgnoreCase(fieldValueType))) {
+            String expression = ManageInfoUtils.getScopeVariable(value);
+            String yieldValue = type != null ? YIELD_MAP.getOrDefault(type, "Text") : "Text";
+            subFieldValue.put("expression", expression);
+            subFieldValue.put("yieldValue", yieldValue);
+            subFieldValue.put("language", "Variable");
+            subFieldValue.putArray("consumedVariables");
+            LOGGER.info("[FIELD-PROCESSING] ✓ Created CONTEXT_VARIABLE entry: '{}' = '{}' (Variable)", fieldName, expression);
+            return;
+        }
+
         try {
             String expression = value;
-            String yieldValue = YIELD_MAP.getOrDefault(type, "Text");
+            String yieldValue = type != null ? YIELD_MAP.getOrDefault(type, "Text") : "Text";
             String language = "RichText";
 
             if (shouldFormatAsList(value, fieldName, type)) {
                 expression = ExpressionFormatUtils.formatListExpression(value);
                 yieldValue = "?[]";
                 language = "Constant";
+            } else if (isDateTimeField(type)) {
+                // Convert date string to timestamp for Date/DateTime/Time fields
+                LOGGER.info("[DATE-CONVERSION] Detected date/time field '{}' of type '{}' with value '{}'",
+                        fieldName, type, value);
+                Long timestamp = convertDateStringToTimestampInstance(value, type);
+                if (timestamp != null) {
+                    expression = String.valueOf(timestamp);
+                    yieldValue = YIELD_MAP.getOrDefault(type, "Long");
+                    language = "Constant";
+                    LOGGER.info("[DATE-CONVERSION] ✓ Successfully converted '{}' → {} for field '{}'",
+                            value, timestamp, fieldName);
+                } else {
+                    // Fallback if conversion fails
+                    LOGGER.error("[DATE-CONVERSION] ✗ FAILED to convert date string '{}' to timestamp for field '{}' - using as-is",
+                            value, fieldName);
+                    expression = value;
+                    yieldValue = YIELD_MAP.getOrDefault(type, "Text");
+                    language = "Constant";
+                }
+            } else if ("Latitude".equalsIgnoreCase(type) || "Longitude".equalsIgnoreCase(type)) {
+                // Location latitude/longitude: no quotes, RichText language
+                expression = value;
+                language = "RichText";
+                LOGGER.debug("Latitude/Longitude field '{}': using RichText language", fieldName);
             } else {
                 if (type != null && (type.equalsIgnoreCase("Text") ||
                         type.equalsIgnoreCase("Paragraph") ||
@@ -246,7 +324,7 @@ public class FieldValueProcessor {
             return;
         }
 
-        List<Map<String, Object>> subfields = parseComplexFieldValue(valueObj);
+        List<Map<String, Object>> subfields = ComplexFieldParser.parseComplexFieldValue(valueObj);
         if (subfields == null || subfields.isEmpty()) {
             LOGGER.debug("No subfields parsed for Complex field '{}' - only parent entry created", fieldName);
             return;
@@ -274,23 +352,55 @@ public class FieldValueProcessor {
 
                 // Get the subfield type to determine if quotes are needed
                 String subfieldType = getStringValue(subfield, "fieldType");
+                if (subfieldType == null || subfieldType.trim().isEmpty()) {
+                    subfieldType = getStringValue(subfield, "type");
+                }
                 String expression;
                 String yieldValue;
+                String language;
 
                 if (subfieldValue == null || subfieldValue.isEmpty()) {
                     expression = "\"\"";
                     yieldValue = "Text";
+                    language = "Constant";
+                } else if (isDateTimeField(subfieldType)) {
+                    // Convert date string to timestamp for Date/DateTime fields
+                    LOGGER.info("[DATE-CONVERSION] Detected date/time subfield '{}' of type '{}' with value '{}'",
+                            dotNotationFieldName, subfieldType, subfieldValue);
+                    Long timestamp = convertDateStringToTimestampInstance(subfieldValue, subfieldType);
+                    if (timestamp != null) {
+                        expression = String.valueOf(timestamp);
+                        yieldValue = YIELD_MAP.getOrDefault(subfieldType, "Long");
+                        language = "Constant";
+                        LOGGER.info("[DATE-CONVERSION] ✓ Successfully converted '{}' → {} for subfield '{}'",
+                                subfieldValue, timestamp, dotNotationFieldName);
+                    } else {
+                        // Fallback if conversion fails
+                        LOGGER.error("[DATE-CONVERSION] ✗ FAILED to convert date string '{}' to timestamp for subfield '{}' - using as-is",
+                                subfieldValue, dotNotationFieldName);
+                        expression = subfieldValue;
+                        yieldValue = YIELD_MAP.getOrDefault(subfieldType, "Text");
+                        language = "Constant";
+                    }
+                } else if ("Location".equalsIgnoreCase(type)) {
+                    // ALL Location subfields: no quotes, RichText language
+                    expression = subfieldValue;
+                    yieldValue = "Text";
+                    language = "RichText";
+                    LOGGER.debug("Location subfield '{}': using RichText language", dotNotationFieldName);
                 } else if (needsQuotesForConstant(subfieldType)) {
                     expression = "\"" + subfieldValue + "\"";
-                    yieldValue = YIELD_MAP.getOrDefault(subfieldType, "Text");
+                    yieldValue = subfieldType != null ? YIELD_MAP.getOrDefault(subfieldType, "Text") : "Text";
+                    language = "Constant";
                 } else {
                     expression = subfieldValue;
-                    yieldValue = YIELD_MAP.getOrDefault(subfieldType, "Text");
+                    yieldValue = subfieldType != null ? YIELD_MAP.getOrDefault(subfieldType, "Text") : "Text";
+                    language = "Constant";
                 }
 
                 subfieldValueNode.put("expression", expression);
                 subfieldValueNode.put("yieldValue", yieldValue);
-                subfieldValueNode.put("language", "Constant");
+                subfieldValueNode.put("language", language);
                 subfieldValueNode.putArray("consumedVariables");
 
                 LOGGER.debug("Created subfield entry: '{}' = '{}'", dotNotationFieldName, expression);
@@ -302,141 +412,69 @@ public class FieldValueProcessor {
         }
     }
 
-    /**
-     * Parse complex field value from various formats.
-     *
-     * @param valueObj The value object to parse
-     * @return List of subfield maps with name/value pairs
-     */
-    @SuppressWarnings("unchecked")
-    public List<Map<String, Object>> parseComplexFieldValue(Object valueObj) {
-        if (valueObj == null) {
-            return null;
-        }
 
-        if (valueObj instanceof List) {
-            LOGGER.debug("Complex field value is already a List");
-            return (List<Map<String, Object>>) valueObj;
-        }
-
-        String valueStr = valueObj.toString();
-        if (valueStr.trim().isEmpty()) {
-            return null;
-        }
-
-        LOGGER.debug("Parsing Complex field value from String: {}", valueStr);
-
-        if (valueStr.startsWith("[") && valueStr.endsWith("]")) {
-            try {
-                return GSON.fromJson(valueStr, List.class);
-            } catch (Exception e) {
-                LOGGER.debug("Failed to parse as JSON array, trying alternative format: {}", e.getMessage());
-            }
-        }
-
-        List<Map<String, Object>> result = new ArrayList<>();
-        try {
-            String content = valueStr.trim();
-            if (content.startsWith("[") && content.endsWith("]")) {
-                content = content.substring(1, content.length() - 1);
-            }
-
-            String[] entries = content.split("\\},\\s*\\{");
-
-            for (String entry : entries) {
-                entry = entry.trim();
-                if (entry.startsWith("{")) entry = entry.substring(1);
-                if (entry.endsWith("}")) entry = entry.substring(0, entry.length() - 1);
-
-                Map<String, Object> subfieldMap = new HashMap<>();
-
-                String[] pairs = entry.split(",\\s*(?=\\w+=)");
-                for (String pair : pairs) {
-                    int equalsIndex = pair.indexOf('=');
-                    if (equalsIndex > 0) {
-                        String key = pair.substring(0, equalsIndex).trim();
-                        String value = pair.substring(equalsIndex + 1).trim();
-                        subfieldMap.put(key, value);
-                    }
-                }
-
-                if (!subfieldMap.isEmpty()) {
-                    result.add(subfieldMap);
-                }
-            }
-
-            LOGGER.debug("Parsed {} subfields from String representation", result.size());
-        } catch (Exception e) {
-            LOGGER.error("Error parsing Complex field value string: {}. Value: {}", e.getMessage(), valueStr);
-        }
-
-        return result;
-    }
 
     /**
-     * Builds a Complex field (e.g., Address) with subFieldValues.
+     * Builds a Complex field (e.g., Address, DateRange, DateTimeRange) with subFieldValues.
+     * Delegates to ComplexFieldSubFieldBuilder.
      *
      * @param fieldNode The field node to add standard field options to
      * @param jsonNode  The parent JSON node to add subFieldValues to
-     * @param infoItem  The info item containing innerFieldType with subfield values
+     * @param infoItem  The info item containing either innerFieldType or subFieldValues
+     * @param optionsSettings Options settings containing timezone (can be null, will use system default)
      */
     public static void buildComplexField(com.fasterxml.jackson.databind.node.ObjectNode fieldNode,
                                          com.fasterxml.jackson.databind.node.ObjectNode jsonNode,
-                                         Map<String, Object> infoItem) {
-        // Add standard field options
-        ManageInfoUtils.buildStandardField(fieldNode);
+                                         Map<String, Object> infoItem,
+                                         Map<String, Object> optionsSettings) {
+        ComplexFieldSubFieldBuilder.buildComplexField(fieldNode, jsonNode, infoItem, optionsSettings);
+    }
 
-        // Build subFieldValues for Complex fields
-        com.fasterxml.jackson.databind.node.ObjectNode subFieldValuesNode = jsonNode.putObject("subFieldValues");
-
-        // Get innerFieldType array containing subfield values
-        Object innerFieldTypeObj = infoItem.get("innerFieldType");
-        if (innerFieldTypeObj instanceof java.util.List) {
-            java.util.List<Map<String, Object>> innerFields = (java.util.List<Map<String, Object>>) innerFieldTypeObj;
-            LOGGER.debug("Processing {} subfields for Complex field", innerFields.size());
-
-            for (Map<String, Object> innerField : innerFields) {
-                String subFieldName = ManageInfoUtils.getStringValue(innerField, "name");
-                String subFieldValue = ManageInfoUtils.getStringValue(innerField, "fieldValue");
-                String subFieldValueType = ManageInfoUtils.getStringValue(innerField, "fieldValueType");
-
-                if (subFieldName != null && subFieldValue != null) {
-                    // ADDRESS FIX: Convert field name to camelCase (lowercase first letter)
-                    // LLM returns "Street", "City", etc. but expected format is "street", "city", etc.
-                    String camelCaseFieldName = ManageInfoUtils.toCamelCase(subFieldName);
-                    com.fasterxml.jackson.databind.node.ObjectNode subFieldValueNode = subFieldValuesNode.putObject(camelCaseFieldName);
-
-                    // Get the subfield type to determine if quotes are needed and correct yieldValue
-                    String subFieldType = ManageInfoUtils.getStringValue(innerField, "fieldType");
-
-                    // Determine expression and language based on fieldValueType
-                    String expression;
-                    String language;
-                    String yieldValue;
-
-                    if ("CONTEXT_VARIABLE".equalsIgnoreCase(subFieldValueType)) {
-                        expression = "vars.inScope(\"current\").get(\"" + subFieldValue + "\")";
-                        language = "Variable";
-                        yieldValue = YIELD_MAP.getOrDefault(subFieldType, "Text");
-                    } else {
-                        language = "Constant";
-                        if (ManageInfoUtils.needsQuotesForConstant(subFieldType)) {
-                            expression = "\"" + subFieldValue + "\"";
-                        } else {
-                            expression = subFieldValue;
-                        }
-                        yieldValue = YIELD_MAP.getOrDefault(subFieldType, "Text");
-                    }
-
-                    subFieldValueNode.put("expression", expression);
-                    subFieldValueNode.put("yieldValue", yieldValue);
-                    subFieldValueNode.put("language", language);
-                    subFieldValueNode.putArray("consumedVariables");
-                }
-            }
-        } else {
-            LOGGER.debug("No innerFieldType found for Complex field - creating empty subFieldValues");
+    /**
+     * Instance method version: Convert a date string using the instance's zoneId.
+     *
+     * @param dateStr the date string from LLM
+     * @param fieldType the field type (Date, DateTime, Time)
+     * @return Unix timestamp in milliseconds, or null if conversion fails
+     */
+    private Long convertDateStringToTimestampInstance(String dateStr, String fieldType) {
+        if (dateStr == null || dateStr.isBlank()) {
+            LOGGER.warn("[DATE-CONVERSION] Empty date string provided for field type '{}'", fieldType);
+            return null;
         }
+
+        LOGGER.info("[DATE-CONVERSION] Converting date string '{}' using timezone: {}", dateStr, zoneId);
+
+        try {
+            Long timestamp = DateUtils.parseToEpochMillis(dateStr, zoneId);
+            if (timestamp != null) {
+                LOGGER.info("[DATE-CONVERSION] DateUtils.parseToEpochMillis('{}', {}) → {}", dateStr, zoneId, timestamp);
+                return timestamp;
+            } else {
+                LOGGER.error("[DATE-CONVERSION] DateUtils.parseToEpochMillis returned NULL for: '{}' with timezone: {}", dateStr, zoneId);
+                return null;
+            }
+        } catch (Exception e) {
+            LOGGER.error("[DATE-CONVERSION] Exception converting date string '{}' to timestamp: {}",
+                    dateStr, e.getMessage(), e);
+            return null;
+        }
+    }
+
+    /**
+     * Converts a list of date/time strings to an array expression with epoch milliseconds.
+     * Delegates to DateTimeListConverter.
+     */
+    private String convertListOfDateTimeToExpression(String value, String innerFieldType) {
+        return DateTimeListConverter.convertListOfDateTimeToExpression(value, innerFieldType, this.zoneId);
+    }
+
+    /**
+     * Converts a list of DateRange/DateTimeRange values to an array expression with epoch milliseconds.
+     * Delegates to DateTimeListConverter.
+     */
+    private String convertListOfDateRangeToExpression(String value, String innerFieldType) {
+        return DateTimeListConverter.convertListOfDateRangeToExpression(value, innerFieldType, this.zoneId);
     }
 }
 

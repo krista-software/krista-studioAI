@@ -34,7 +34,8 @@ The **Krista Studio AI Extension** leverages generative AI to streamline and enh
 - [Generate Step JSON](pages/GenerateStepJSON.md) - Create conversation steps from text descriptions
 - [Generate Step JSON Job](pages/GenerateStepJSONJob.md) - Asynchronous step generation with job tracking
 - [Get Job Result](pages/GetJobResult.md) - Retrieve results from asynchronous jobs
-- [Generate Step Title](pages/GenerateStepTitle.md) - Create descriptive titles for conversation steps
+- [Submit Answer to LLM Question](pages/SubmitAnswerToLLMQuestion.md) - Respond to AI questions during step generation
+- [Generate Step Info](pages/GenerateStepInfo.md) - Generate titles and descriptions for conversation steps
 
 ### Steps
 - [Manage Info Step](pages/steps/ManageInfoStep.md) - Create, update, and delete variables using natural language
@@ -54,7 +55,7 @@ The **Krista Studio AI Extension** leverages generative AI to streamline and enh
 
 ## Support & Resources
 
-- **Extension Version**: 2.5.6
+- **Extension Version**: 2.5.8
 - **Domain**: AI for Studio
 - **Ecosystem**: AI (Krista)
 - **Java Version**: Java 21

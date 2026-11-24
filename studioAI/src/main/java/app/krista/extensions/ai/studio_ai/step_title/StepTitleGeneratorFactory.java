@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_title;
@@ -32,25 +32,25 @@ public class StepTitleGeneratorFactory {
     private StepTitleGeneratorFactory() {
     }
 
-    public static BaseStepTitleGenerator getStepTitleGenerator(ConversationStep step, ConversationDefinition conversationDefinition, Map<String, Object> options, LLMService llmService) {
+    public static BaseStepTitleGenerator getStepTitleGenerator(ConversationStep step, ConversationDefinition conversationDefinition, Map<String, Object> options, LLMService llmService, String pathFilter) {
         return switch (Objects.requireNonNull(StepType.fromString(step.getType()))) {
             case PERSON_MAKES_A_REQUEST ->
-                    new PersonMakeARequestTitleGenerator(step, conversationDefinition, options, llmService);
-            case SYSTEM_TRIGGER -> new SystemTriggerTitleGenerator(step, conversationDefinition, options, llmService);
-            case INFORM_A_PERSON -> new InformAPersonTitleGenerator(step, conversationDefinition, options, llmService);
-            case ASK_A_PERSON -> new AskAPersonTitleGenerator(step, conversationDefinition, options, llmService);
-            case ASK_A_SYSTEM -> new AskASystemTitleGenerator(step, conversationDefinition, options, llmService);
+                    new PersonMakeARequestTitleGenerator(step, conversationDefinition, options, llmService, pathFilter);
+            case SYSTEM_TRIGGER -> new SystemTriggerTitleGenerator(step, conversationDefinition, options, llmService, pathFilter);
+            case INFORM_A_PERSON -> new InformAPersonTitleGenerator(step, conversationDefinition, options, llmService, pathFilter);
+            case ASK_A_PERSON -> new AskAPersonTitleGenerator(step, conversationDefinition, options, llmService, pathFilter);
+            case ASK_A_SYSTEM -> new AskASystemTitleGenerator(step, conversationDefinition, options, llmService, pathFilter);
             case RESPONSE_RECEIVED ->
-                    new ResponseReceivedTitleGenerator(step, conversationDefinition, options, llmService);
-            case MAKE_A_DECISION -> new MakeADecisionTitleGenerator(step, conversationDefinition, options, llmService);
+                    new ResponseReceivedTitleGenerator(step, conversationDefinition, options, llmService, pathFilter);
+            case MAKE_A_DECISION -> new MakeADecisionTitleGenerator(step, conversationDefinition, options, llmService, pathFilter);
             case CALL_ANOTHER_CONVERSATION ->
-                    new CallAnotherConversationTitleGenerator(step, conversationDefinition, options, llmService);
+                    new CallAnotherConversationTitleGenerator(step, conversationDefinition, options, llmService, pathFilter);
             case END_CONVERSATION ->
-                    new EndOfConversationTitleGenerator(step, conversationDefinition, options, llmService);
-            case LOOP -> new RepeatStepsInLoopTitleGenerator(step, conversationDefinition, options, llmService);
-            case ASK_KRISTA_AI -> new AskKristaAiTitleGenerator(step, conversationDefinition, options, llmService);
+                    new EndOfConversationTitleGenerator(step, conversationDefinition, options, llmService, pathFilter);
+            case LOOP -> new RepeatStepsInLoopTitleGenerator(step, conversationDefinition, options, llmService, pathFilter);
+            case ASK_KRISTA_AI -> new AskKristaAiTitleGenerator(step, conversationDefinition, options, llmService, pathFilter);
             case MANAGE_INFORMATION ->
-                    new ManageInformationTitleGenerator(step, conversationDefinition, options, llmService);
+                    new ManageInformationTitleGenerator(step, conversationDefinition, options, llmService, pathFilter);
         };
     }
 

@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder.manage_info;
@@ -31,12 +31,10 @@ import java.util.Map;
 
 import static app.krista.extensions.ai.studio_ai.constants.KristaFieldTypeMap.YIELD_MAP;
 import static app.krista.extensions.ai.studio_ai.step_json_builder.manage_info.ManageInfoUtils.*;
-import static app.krista.extensions.ai.studio_ai.step_json_builder.manage_info.ExpressionFormatUtils.*;
 
 /**
  * Builder class for handling List action operations in ManageInfo step.
  * Extracts action-building logic from ManageInfoStepBuilder.
- * 
  * This class handles:
  * - Building actions for List of MultiField
  * - Building actions for List of Entity
@@ -52,7 +50,8 @@ public class ListActionBuilder {
      */
     public interface ListActionCallback {
         void processFieldValuesList(ObjectNode itemSubFieldValues, List<Map<String, Object>> fieldValues);
-        void processJsonStringValue(ObjectNode itemSubFieldValues, String jsonValue);
+        void processFieldValuesList(ObjectNode itemSubFieldValues, List<Map<String, Object>> fieldValues, List<Map<String, Object>> fieldDefinitions);
+        void processJsonStringValue(ObjectNode itemSubFieldValues, String jsonValue, List<Map<String, Object>> fieldDefinitions);
     }
 
     private final ListActionCallback callback;
@@ -116,14 +115,14 @@ public class ListActionBuilder {
                     if (valueObj instanceof List) {
                         LOGGER.debug("Processing List format (new expected format)");
                         List<Map<String, Object>> fieldValues = (List<Map<String, Object>>) valueObj;
-                        callback.processFieldValuesList(itemSubFieldValues, fieldValues);
+                        callback.processFieldValuesList(itemSubFieldValues, fieldValues, fieldDefinitions);
                     } else if (valueObj instanceof String) {
-                        LOGGER.debug("Processing String format (old format fallback)");
-                        callback.processJsonStringValue(itemSubFieldValues, (String) valueObj);
+                        LOGGER.debug("Processing String format (old format fallback) with field definitions");
+                        callback.processJsonStringValue(itemSubFieldValues, (String) valueObj, fieldDefinitions);
                     } else if (valueObj != null) {
                         LOGGER.warn("Unexpected value format for itemSubFieldValues: {} - {}",
                                 valueObj.getClass().getSimpleName(), valueObj);
-                        callback.processJsonStringValue(itemSubFieldValues, valueObj.toString());
+                        callback.processJsonStringValue(itemSubFieldValues, valueObj.toString(), fieldDefinitions);
                     } else {
                         LOGGER.debug("Null value for itemSubFieldValues - this is normal for some action types");
                     }
@@ -151,7 +150,7 @@ public class ListActionBuilder {
      * Builds actions array for List of Entity with itemSubFieldValues.
      */
     @SuppressWarnings("unchecked")
-    public void buildListOfEntityActions(ObjectNode jsonNode, Map<String, Object> infoItem, List<Map<String, Object>> entitySubFields) {
+    public void buildListOfEntityActions(ObjectNode jsonNode, Map<String, Object> infoItem, List<Map<String, Object>> entitySubFields, Map<String, Object> optionsSettings) {
         Object actionsObj = infoItem.get("actions");
         if (actionsObj instanceof List) {
             List<?> actionsList = (List<?>) actionsObj;
@@ -180,12 +179,37 @@ public class ListActionBuilder {
                             String fieldName = getStringValue(fieldValue, "name");
                             String fieldValueStr = getStringValue(fieldValue, "value");
                             String fieldType = getStringValue(fieldValue, "type");
+                            String fieldValueType = getStringValue(fieldValue, "fieldValueType");
 
                             if (fieldName != null && fieldValueStr != null) {
                                 ObjectNode fieldValueNode = itemSubFieldValues.putObject(fieldName);
-                                fieldValueNode.put("expression", fieldValueStr);
+
+                                // CONTEXT_VARIABLE / Variable: build scope variable reference
+                                if ("CONTEXT_VARIABLE".equalsIgnoreCase(fieldValueType) || "Variable".equalsIgnoreCase(fieldValueType)) {
+                                    String expression = getScopeVariable(fieldValueStr);
+                                    fieldValueNode.put("expression", expression);
+                                    fieldValueNode.put("yieldValue", getYieldValue(fieldType));
+                                    fieldValueNode.put("language", "Variable");
+                                    fieldValueNode.putArray("consumedVariables");
+                                    LOGGER.info("[CONTEXT_VARIABLE] Entity subfield '{}' = '{}' (Variable)", fieldName, expression);
+                                    continue;
+                                }
+
+                                // Convert date/time fields to epoch milliseconds
+                                String expression = fieldValueStr;
+                                String language = isNumeric(fieldValueStr) ? "Constant" : "RichText";
+
+                                if (isDateTimeField(fieldType)) {
+                                    // For Date/DateTime/Time fields, convert to epoch milliseconds
+                                    expression = formatDateTimeExpression(fieldValueStr, fieldType, optionsSettings);
+                                    language = "Constant";
+                                    LOGGER.debug("[DATE-CONVERSION] Converted {} field '{}': '{}' → '{}'",
+                                            fieldType, fieldName, fieldValueStr, expression);
+                                }
+
+                                fieldValueNode.put("expression", expression);
                                 fieldValueNode.put("yieldValue", getYieldValue(fieldType));
-                                fieldValueNode.put("language", isNumeric(fieldValueStr) ? "Constant" : "RichText");
+                                fieldValueNode.put("language", language);
                                 fieldValueNode.putArray("consumedVariables");
                             }
                         }
@@ -201,7 +225,7 @@ public class ListActionBuilder {
      * Builds actions array for regular List fields (non-MultiField, non-Entity).
      */
     @SuppressWarnings("unchecked")
-    public void buildListActions(ObjectNode jsonNode, Map<String, Object> infoItem, String innerFieldType) {
+    public void buildListActions(ObjectNode jsonNode, Map<String, Object> infoItem, String innerFieldType, Map<String, Object> optionsSettings) {
         Object actionsObj = infoItem.get("actions");
         if (actionsObj != null) {
             try {
@@ -280,6 +304,14 @@ public class ListActionBuilder {
                                 // For PickOne/PickList/Checkboxes, format as array
                                 language = "Constant";
                                 expression = formatPickListExpression(actionValue);
+                            } else if ("Percentage".equalsIgnoreCase(innerFieldType)) {
+                                // LLM returns decimal format (0.1 for 10%, 5.0 for 500%) — pass through
+                                language = "Constant";
+                                expression = formatPercentageValue(actionValue);
+                            } else if (isDateTimeField(innerFieldType)) {
+                                // For Date/DateTime/Time fields, convert to epoch milliseconds
+                                language = "Constant";
+                                expression = formatDateTimeExpression(actionValue, innerFieldType, optionsSettings);
                             } else {
                                 language = "Constant";
                                 if (actionValue != null && !actionValue.startsWith("\"") && needsQuotesForConstant(innerFieldType)) {
@@ -324,6 +356,30 @@ public class ListActionBuilder {
     }
 
     /**
+     * Checks if a field type is Date, DateTime, or Time.
+     */
+    private static boolean isDateTimeField(String fieldType) {
+        return fieldType != null && (
+                fieldType.equalsIgnoreCase("Date") ||
+                fieldType.equalsIgnoreCase("DateTime") ||
+                fieldType.equalsIgnoreCase("Time")
+        );
+    }
+
+    /**
+     * Formats a Date/DateTime/Time value into timestamp format.
+     * Delegates to ExpressionFormatUtils to avoid code duplication.
+     *
+     * @param value The date/time string to format
+     * @param fieldType The field type (Date, DateTime, Time)
+     * @param optionsSettings Options settings containing timezone
+     * @return Formatted timestamp expression
+     */
+    private static String formatDateTimeExpression(String value, String fieldType, Map<String, Object> optionsSettings) {
+        return ExpressionFormatUtils.formatDateTimeExpression(value, fieldType, optionsSettings);
+    }
+
+    /**
      * Extracts the actual PickList value from a MultiField-like array structure.
      * Handles cases where LLM returns: [{name: "field", value: "val", type: "PickList"}]
      * Returns the value field from the first element.
@@ -356,5 +412,25 @@ public class ListActionBuilder {
      */
     private static String formatPickListExpression(String value) {
         return ExpressionFormatUtils.formatPickListExpression(value);
+    }
+
+    /**
+     * Formats percentage value for expression. LLM returns decimal format directly
+     * (e.g., 0.1 for 10%, 5.0 for 500%) — no conversion needed, just validate.
+     *
+     * @param value The percentage value in decimal format (e.g., "0.1", "5.0")
+     * @return The validated value as string
+     */
+    private static String formatPercentageValue(String value) {
+        if (value == null || value.isEmpty()) {
+            return "0";
+        }
+        try {
+            double num = Double.parseDouble(value.trim());
+            return String.valueOf(num);
+        } catch (NumberFormatException e) {
+            LOGGER.warn("Invalid percentage value: '{}' - using as-is", value);
+            return value;
+        }
     }
 }

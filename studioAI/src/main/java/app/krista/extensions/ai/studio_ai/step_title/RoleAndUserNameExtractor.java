@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_title;
@@ -40,23 +40,27 @@ public class RoleAndUserNameExtractor {
 
     @SuppressWarnings({"removal"})
     public String getRoleOrUser() {
-        Map<String, Object> attributes = step.getAttributes();
+        try {
+            Map<String, Object> attributes = step.getAttributes();
 
-        if (attributes.containsKey(Constants.TARGET_AUDIENCE)) {
-            Map<String, Object> targetAudience = getFirstTargetAudience(attributes);
-            String role = extractRole(targetAudience);
-            if (!role.isEmpty()) {
-                return role;
-            }
+            if (attributes.containsKey(Constants.TARGET_AUDIENCE)) {
+                Map<String, Object> targetAudience = getFirstTargetAudience(attributes);
+                String role = extractRole(targetAudience);
+                if (!role.isEmpty()) {
+                    return role;
+                }
 
-            String person = extractPerson(targetAudience);
-            if (!person.isEmpty()) {
-                return person;
-            }
+                String person = extractPerson(targetAudience);
+                if (!person.isEmpty()) {
+                    return person;
+                }
 
-            if (isEveryone(targetAudience)) {
-                return "everyone";
+                if (isEveryone(targetAudience)) {
+                    return "everyone";
+                }
             }
+        } catch (Exception e) {
+            LOGGER.warn("Error extracting role or user from target audience: {}", e.getMessage());
         }
         return "";
     }
@@ -83,17 +87,18 @@ public class RoleAndUserNameExtractor {
      * @return The role as a string. Returns "Multiple Role's user" if multiple roles are found.
      */
     private String extractRole(Map<String, Object> targetAudience) {
-        List<String> roleIDs = (List<String>) targetAudience.getOrDefault(Constants.ROLES, List.of());
+        List<Map<String, String>> roleEntries = (List<Map<String, String>>) targetAudience.getOrDefault(Constants.ROLES, List.of());
 
-        if (roleIDs.size() == 1) {
-            String roleID = roleIDs.getFirst();
+        if (roleEntries.size() == 1) {
+            Map<String, String> roleEntry = roleEntries.getFirst();
+            String roleID = roleEntry.get("id");
             Map<String, String> roles = (Map<String, String>) options.get(Constants.ROLES);
             return roles.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(roleID))
                     .map(Map.Entry::getKey)
                     .findFirst()
                     .orElse("");
-        } else if (roleIDs.size() > 1) {
+        } else if (roleEntries.size() > 1) {
             return "multiple roles user";
         }
         return "";
@@ -106,17 +111,18 @@ public class RoleAndUserNameExtractor {
      * @return The person as a string. Returns "Multiple users" if multiple people are found.
      */
     private String extractPerson(Map<String, Object> targetAudience) {
-        List<String> peopleIDs = (List<String>) targetAudience.getOrDefault(Constants.PEOPLE, List.of());
+        List<Map<String, String>> peopleEntries = (List<Map<String, String>>) targetAudience.getOrDefault(Constants.PEOPLE, List.of());
 
-        if (peopleIDs.size() == 1) {
-            String personID = peopleIDs.getFirst();
+        if (peopleEntries.size() == 1) {
+            Map<String, String> personEntry = peopleEntries.getFirst();
+            String personID = personEntry.get("id");
             Map<String, String> people = (Map<String, String>) options.get(Constants.PEOPLE);
             return people.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(personID))
                     .map(Map.Entry::getKey)
                     .findFirst()
                     .orElse("");
-        } else if (peopleIDs.size() > 1) {
+        } else if (peopleEntries.size() > 1) {
             return "multiple users";
         }
         return "";

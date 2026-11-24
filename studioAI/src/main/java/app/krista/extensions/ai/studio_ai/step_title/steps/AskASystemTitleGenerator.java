@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_title.steps;
@@ -22,8 +22,10 @@ import app.krista.extensions.ai.studio_ai.constants.Constants;
 import app.krista.extensions.ai.studio_ai.dto.ConversationDefinition;
 import app.krista.extensions.ai.studio_ai.dto.ConversationStep;
 import app.krista.extensions.ai.studio_ai.service.LLMService;
+import app.krista.extensions.ai.studio_ai.step_title.InlineManageInfoDetector;
 import com.google.gson.JsonObject;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -42,8 +44,8 @@ public class AskASystemTitleGenerator extends BaseStepTitleGenerator {
      * @param llmService             The service used for interacting with the language model (LLM).
      */
     public AskASystemTitleGenerator(ConversationStep conversationStep, ConversationDefinition conversationDefinition,
-                                    Map<String, Object> options, LLMService llmService) {
-        super(conversationStep, conversationDefinition, options, llmService);
+                                    Map<String, Object> options, LLMService llmService, String pathFilter) {
+        super(conversationStep, conversationDefinition, options, llmService, pathFilter);
     }
 
     /**
@@ -84,15 +86,17 @@ public class AskASystemTitleGenerator extends BaseStepTitleGenerator {
      * @param attributesJson The JSON object to which the invoker name will be added.
      */
     private void extractInvokerName(JsonObject attributesJson) {
-        String invokerId = getAttributeValue(Constants.EXTENSION_INVOKER);
-        if (options.containsKey("invoker")) {
-            Map<String, String> invoker = (Map<String, String>) options.get("invoker");
-            invoker.forEach((key, value) -> {
-                if (value.equals(invokerId)) {
-                    attributesJson.addProperty("invokerName", key + "(this value is invoker name of the extension)");
-                }
-            });
-        }
+        String invokerId = getStringAttribute(Constants.EXTENSION_INVOKER);
+        if (invokerId == null || !options.containsKey("invoker")) return;
+
+        Map<String, Object> invoker = (Map<String, Object>) options.get("invoker");
+        if (invoker == null) return;
+
+        invoker.forEach((key, value) -> {
+            if (invokerId.equals(extractStringFromObject(value))) {
+                attributesJson.addProperty("invokerName", key + "(this value is invoker name of the extension)");
+            }
+        });
     }
 
     /**
@@ -102,14 +106,25 @@ public class AskASystemTitleGenerator extends BaseStepTitleGenerator {
      */
     private void extractedForEntityRequestType(JsonObject attributesJson) {
         Map<String, Object> entityRequest = getAttributeValue(Constants.ENTITY_REQUEST);
-        attributesJson.addProperty("operation", entityRequest.get("operationType").toString() +
-                " (if value is Query, then it is a search operation on entity, if value is Add, then it is a create operation on entity)");
+        if (entityRequest == null) return;
+
+        Object operationType = entityRequest.get("operationType");
+        if (operationType != null) {
+            attributesJson.addProperty("operation", String.valueOf(operationType) +
+                    " (if value is Query, then it is a search operation on entity, if value is Add, then it is a create operation on entity)");
+        }
 
         Map<String, Object> field = (Map<String, Object>) entityRequest.get("field");
+        if (field == null) return;
         Map<String, Object> fieldAttributes = (Map<String, Object>) field.get("attributes");
+        if (fieldAttributes == null) return;
         Map<String, Object> entityTypeDomain = (Map<String, Object>) fieldAttributes.get("entityTypeDomain");
+        if (entityTypeDomain == null) return;
 
-        attributesJson.addProperty(Constants.ENTITY_NAME, entityTypeDomain.get(Constants.ENTITY_NAME).toString());
+        Object entityName = entityTypeDomain.get(Constants.ENTITY_NAME);
+        if (entityName != null) {
+            attributesJson.addProperty(Constants.ENTITY_NAME, String.valueOf(entityName));
+        }
     }
 
     /**
@@ -119,8 +134,110 @@ public class AskASystemTitleGenerator extends BaseStepTitleGenerator {
      */
     private void extractedForRequestType(JsonObject attributesJson) {
         Map<String, Object> request = getAttributeValue(Constants.REQUEST);
-        attributesJson.addProperty("requestName", request.get("name").toString());
-        attributesJson.addProperty("requestDescription", request.get("description").toString());
+        if (request == null) return;
+
+        Object name = request.get("name");
+        Object description = request.get("description");
+        if (name != null) attributesJson.addProperty("requestName", String.valueOf(name));
+        if (description != null) attributesJson.addProperty("requestDescription", String.valueOf(description));
+    }
+
+    @Override
+    public String generateStepDescription() {
+        return getResponseFromLLMForDescription();
+    }
+
+    /**
+     * Extracts structured description information for Ask A System step.
+     * Includes extension name, catalog request/entity details, and inline manage info.
+     *
+     * @return Structured data string for LLM prompt
+     */
+    @Override
+    protected String extractDescriptionInformation() {
+        StringBuilder info = new StringBuilder();
+        info.append("Step Type: Ask A System\n");
+
+        String title = getTitle();
+        if (!title.isEmpty()) {
+            info.append("Title: ").append(title).append("\n");
+        }
+
+        // Extract extension/invoker name
+        String invokerName = extractInvokerNameForDescription();
+        if (!invokerName.isEmpty()) {
+            info.append("Extension: ").append(invokerName).append("\n");
+        }
+
+        // Extract catalog request details
+        if (hasAttribute(Constants.REQUEST)) {
+            Map<String, Object> request = getAttributeValue(Constants.REQUEST);
+            String requestName = getStringFromMap(request, "name");
+            String requestDesc = getStringFromMap(request, "description");
+
+            if (requestName != null && !requestName.isEmpty()) {
+                info.append("Catalog Request: ").append(requestName).append("\n");
+            }
+            if (requestDesc != null && !requestDesc.isEmpty()) {
+                info.append("Purpose: ").append(requestDesc).append("\n");
+            }
+        }
+
+        // Extract entity request details
+        if (hasAttribute(Constants.ENTITY_REQUEST)) {
+            Map<String, Object> entityRequest = getAttributeValue(Constants.ENTITY_REQUEST);
+            String operationType = getStringFromMap(entityRequest, "operationType");
+
+            Map<String, Object> field = (Map<String, Object>) entityRequest.get("field");
+            if (field != null) {
+                Map<String, Object> fieldAttributes = (Map<String, Object>) field.get("attributes");
+                if (fieldAttributes != null) {
+                    Map<String, Object> entityTypeDomain = (Map<String, Object>) fieldAttributes.get("entityTypeDomain");
+                    if (entityTypeDomain != null) {
+                        String entityName = getStringFromMap(entityTypeDomain, Constants.ENTITY_NAME);
+                        if (entityName != null && !entityName.isEmpty()) {
+                            info.append("Entity: ").append(entityName).append("\n");
+                        }
+                    }
+                }
+            }
+
+            if (operationType != null && !operationType.isEmpty()) {
+                String operation = operationType.equals("Query") ? "Search" :
+                                 operationType.equals("Add") ? "Create" : operationType;
+                info.append("Operation: ").append(operation).append("\n");
+            }
+        }
+
+        // Extract inline manage info operations
+        List<String> inlineOps = InlineManageInfoDetector.detectInlineManageInfo(conversationStep);
+        if (!inlineOps.isEmpty()) {
+            info.append("Also performs: ").append(String.join(", ", inlineOps)).append("\n");
+        }
+
+        return info.toString();
+    }
+
+    /**
+     * Extracts invoker/extension name for description.
+     *
+     * @return Invoker name or empty string
+     */
+    private String extractInvokerNameForDescription() {
+        if (!hasAttribute(Constants.EXTENSION_INVOKER)) {
+            return "";
+        }
+
+        String invokerId = getStringAttribute(Constants.EXTENSION_INVOKER);
+        if (options.containsKey("invoker")) {
+            Map<String, Object> invoker = (Map<String, Object>) options.get("invoker");
+            for (Map.Entry<String, Object> entry : invoker.entrySet()) {
+                if (invokerId.equals(extractStringFromObject(entry.getValue()))) {
+                    return entry.getKey();
+                }
+            }
+        }
+        return "";
     }
 
 }

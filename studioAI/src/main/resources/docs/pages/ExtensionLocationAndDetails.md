@@ -33,7 +33,7 @@ The Details UI panel in the Extension interface displays comprehensive informati
 | Detail | Description | Example        |
 |--------|-------------|----------------|
 | **Extension Name** | The display name of the extension | Studio AI      |
-| **Version** | Current version of the extension | 2.5.6          |
+| **Version** | Current version of the extension | 2.5.8          |
 | **Primary Domain** | The main functional domain | AI for Studio  |
 | **Invoker ID** | Unique identifier for this extension instance | Generated UUID |
 | **Extension Base URL** | The base URL for accessing extension resources | Auto-generated |
@@ -43,7 +43,7 @@ The Details UI panel in the Extension interface displays comprehensive informati
 ### Extension Metadata
 
 #### Version Information
-- **Current Version**: 2.5.6
+- **Current Version**: 2.5.8
 - **Java Version**: Java 21
 - **Execution Mode**: LIVE (real-time execution)
 
@@ -90,13 +90,14 @@ Before using the Studio AI Extension, you must read and agree to the **Krista En
 
 ### Supported Catalog Requests
 
-The Studio AI Extension provides 12 catalog requests across four functional categories:
+The Studio AI Extension provides 13 catalog requests across four functional categories:
 
-#### Step Generation (4 requests)
+#### Step Generation (5 requests)
 - Generate Step JSON
 - Generate Step JSON Job
 - Get Job Result
-- Generate Step Title
+- Submit Answer to LLM Question
+- Generate Step Info
 
 #### Content Generation (3 requests)
 - Generate Content for Agent
@@ -117,7 +118,7 @@ The extension supports two types of catalog requests:
 
 | Request Type | Count | Description |
 |--------------|-------|-------------|
-| **CHANGE_SYSTEM** | 9 | Requests that modify or create data |
+| **CHANGE_SYSTEM** | 10 | Requests that modify or create data |
 | **QUERY_SYSTEM** | 3 | Requests that retrieve or query data |
 
 ## Technical Architecture
@@ -138,7 +139,7 @@ Studio AI Extension
 ### Key Components
 
 1. **StudioAIExtension**: Main extension class that manages LLM configuration and connection testing
-2. **StudioGenerativeAIArea**: Catalog area containing all 12 catalog requests
+2. **StudioGenerativeAIArea**: Catalog area containing all 13 catalog requests
 3. **LLM Services**: Direct integration with Claude and OpenAI APIs
 4. **Async Job Service**: Manages asynchronous job execution and tracking
 
@@ -151,7 +152,8 @@ Each catalog request has a unique identifier:
 | Catalog Request | ID |
 |----------------|-----|
 | Generate Step JSON | `localDomainRequest_1697b2fe-947a-4eb7-9e87-5bc24d482094` |
-| Generate Step Title | `localDomainRequest_57494b3c-79ff-471e-9e79-92c9af0032f0` |
+| Generate Step Info | `localDomainRequest_b447b107-a12f-4096-b650-008c14a0c4c9` |
+| Submit Answer to LLM Question | `localDomainRequest_c338dec4-2489-4afc-bf71-1738b4282d85` |
 | Generate Content for Agent | `localDomainRequest_f18df778-6d7c-4460-af40-0be7ff9af514` |
 | Generate Test Data | `localDomainRequest_2865352a-2cd3-4dff-bc8d-f319d2f3bd54` |
 | Generate Status Messages | `localDomainRequest_e66cff12-6f25-4922-98a6-6b8a460d5ce0` |
@@ -182,7 +184,7 @@ https://<krista-instance>/extensions/<invoker-id>/static/docs/
 
 ## Version History
 
-### Current Version: 2.5.6
+### Current Version: 2.5.8
 
 For detailed version history and release notes, see the [Release Notes](pages/releaseNotes.md) page.
 

@@ -1,0 +1,606 @@
+[
+  {
+    "id": "ask_simple_name",
+    "description": "Ask A Person — single text field, simplest case",
+    "query": "ask name",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": ["Customer", "Agent"],
+    "expectedPhase1": {"status": "SUMMARY", "fieldCount": 1, "fieldTypes": ["Text"]}
+  },
+  {
+    "id": "ask_email_phone",
+    "description": "Ask A Person — email + phone (common contact fields)",
+    "query": "ask for customer email and phone number",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": ["Customer"],
+    "expectedPhase1": {"status": "SUMMARY", "fieldCount": 2, "fieldTypes": ["Email", "Phone"]}
+  },
+  {
+    "id": "ask_date_no_past",
+    "description": "Ask A Person — date with allowPast=false attribute",
+    "query": "ask for appointment date, no past dates allowed",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldTypes": ["Date"], "attributesInQuery": ["allowPast"]}
+  },
+  {
+    "id": "ask_date_no_future",
+    "description": "Ask A Person — date with allowFuture=false (birthdate pattern)",
+    "query": "ask for date of birth, future dates not allowed",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldTypes": ["Date"], "attributesInQuery": ["allowFuture"]}
+  },
+  {
+    "id": "ask_number_min_max",
+    "description": "Ask A Person — number with minValue/maxValue attributes",
+    "query": "ask for age with minimum 0 and maximum 120",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldTypes": ["Number"], "attributesInQuery": ["minValue", "maxValue"]}
+  },
+  {
+    "id": "ask_picklist_gender",
+    "description": "Ask A Person — PickOne auto-generation from inferable options",
+    "query": "ask for gender",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldTypes": ["PickOne"]}
+  },
+  {
+    "id": "ask_picklist_explicit_options",
+    "description": "Ask A Person — PickList with explicit user-provided options",
+    "query": "ask user to select hobbies from Reading, Sports, Music, Cooking, Travel",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldTypes": ["PickList"]}
+  },
+  {
+    "id": "ask_switch_boolean",
+    "description": "Ask A Person — Switch/boolean field",
+    "query": "ask the user if they accept the terms and conditions",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldTypes": ["Switch"]}
+  },
+  {
+    "id": "ask_currency",
+    "description": "Ask A Person — Currency field type detection",
+    "query": "ask for payment amount in dollars",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldTypes": ["Currency"]}
+  },
+  {
+    "id": "ask_percentage",
+    "description": "Ask A Person — Percentage field type with decimal format",
+    "query": "ask for discount percentage",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldTypes": ["Percentage"]}
+  },
+  {
+    "id": "ask_rating",
+    "description": "Ask A Person — Rating field (1-5)",
+    "query": "ask user to rate the service from 1 to 5",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldTypes": ["Rating"]}
+  },
+  {
+    "id": "ask_paragraph",
+    "description": "Ask A Person — Paragraph (multi-line text)",
+    "query": "ask for detailed feedback comments",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldTypes": ["Paragraph"]}
+  },
+  {
+    "id": "ask_file_upload",
+    "description": "Ask A Person — File upload field",
+    "query": "ask user to upload their resume",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldTypes": ["File"]}
+  },
+  {
+    "id": "ask_address",
+    "description": "Ask A Person — Address composite field",
+    "query": "ask for shipping address",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldTypes": ["Address"]}
+  },
+  {
+    "id": "ask_location",
+    "description": "Ask A Person — Location (geo) field",
+    "query": "ask for current location",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldTypes": ["Location"]}
+  },
+  {
+    "id": "ask_daterange",
+    "description": "Ask A Person — DateRange field",
+    "query": "ask for vacation date range with start and end dates",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldTypes": ["DateRange"]}
+  },
+  {
+    "id": "ask_list_of_text",
+    "description": "Ask A Person — List of simple type",
+    "query": "ask for a list of skills",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldTypes": ["List"]}
+  },
+  {
+    "id": "ask_multifield",
+    "description": "Ask A Person — MultiField composite",
+    "query": "ask for contact info with name, email, and phone as a single multifield",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldTypes": ["MultiField"]}
+  },
+  {
+    "id": "ask_entity",
+    "description": "Ask A Person — Entity field with definition source required",
+    "query": "ask user for Student entity",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldTypes": ["Entity"], "hasEntityReference": true}
+  },
+  {
+    "id": "ask_default_value",
+    "description": "Ask A Person — field with default value",
+    "query": "ask for country with default value India",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldTypes": ["Text"], "hasDefaultValue": true}
+  },
+  {
+    "id": "ask_with_tooltip",
+    "description": "Ask A Person — field with tooltip",
+    "query": "ask for employee ID with tooltip 'Enter your 6-digit employee ID'",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldTypes": ["Text"]}
+  },
+  {
+    "id": "ask_with_roles_paths",
+    "description": "Ask A Person — with role targeting and path options",
+    "query": "ask Manager for approval decision with paths Approve and Reject",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": ["Manager", "Employee"],
+    "expectedPhase1": {"status": "SUMMARY", "hasRoles": true, "hasPaths": true}
+  },
+  {
+    "id": "ask_complex_multi_field",
+    "description": "Ask A Person — complex: multiple fields, attributes, paths",
+    "query": "ask for full name, age (min 18, max 65), appointment date (no past dates), and email with Confirm and Cancel paths",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldCount": 4, "attributesInQuery": ["minValue", "maxValue", "allowPast"]}
+  },
+  {
+    "id": "ask_flight_booking",
+    "description": "Ask A Person — complex real-world: flight booking form",
+    "query": "i want to book flight ticket",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "inline_field_context",
+    "description": "Ask A Person — inline ManageInfo FIELD_CONTEXT: create variable then ask",
+    "query": "create name with value John and ask for email",
+    "stepType": "CST_1040",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "hasInlineManageInfo": true}
+  },
+  {
+    "id": "inline_ai_assist",
+    "description": "Ask A Person — inline ManageInfo AI_ASSIST: calculate then ask",
+    "query": "calculate total from price and quantity then ask for payment method",
+    "stepType": "CST_1040",
+    "contextVariables": [
+      {"name": "price", "fieldType": "Number"},
+      {"name": "quantity", "fieldType": "Number"}
+    ],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "hasInlineManageInfo": true}
+  },
+  {
+    "id": "ask_with_context_var_in_message",
+    "description": "Ask A Person — message referencing existing context variable",
+    "query": "show the order total and ask user to confirm",
+    "stepType": "CST_1040",
+    "contextVariables": [
+      {"name": "orderTotal", "fieldType": "Number"},
+      {"name": "orderId", "fieldType": "Text"}
+    ],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "pmr_basic_form",
+    "description": "Person Makes Request — basic multi-field form",
+    "query": "allow employee to submit vacation request with start date, end date, and reason",
+    "stepType": "CST_1010",
+    "contextVariables": [],
+    "roles": ["Employee", "Manager"],
+    "expectedPhase1": {"status": "SUMMARY", "fieldCount": 3}
+  },
+  {
+    "id": "pmr_entity",
+    "description": "Person Makes Request — entity collection",
+    "query": "ask user for Customer entity details",
+    "stepType": "CST_1010",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "hasEntityReference": true}
+  },
+  {
+    "id": "pmr_file_camera",
+    "description": "Person Makes Request — file upload + camera",
+    "query": "ask user to upload ID document and take a selfie photo",
+    "stepType": "CST_1010",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "fieldTypes": ["File", "Camera"]}
+  },
+  {
+    "id": "inform_simple",
+    "description": "Inform A Person — display context variables",
+    "query": "inform user of their order status and delivery date",
+    "stepType": "CST_1030",
+    "contextVariables": [
+      {"name": "orderStatus", "fieldType": "Text"},
+      {"name": "deliveryDate", "fieldType": "Date"}
+    ],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "inform_with_role",
+    "description": "Inform A Person — message targeted to specific role",
+    "query": "inform the Manager about employee performance review results",
+    "stepType": "CST_1030",
+    "contextVariables": [
+      {"name": "employeeName", "fieldType": "Text"},
+      {"name": "reviewScore", "fieldType": "Number"}
+    ],
+    "roles": ["Manager", "Employee", "HR"],
+    "expectedPhase1": {"status": "SUMMARY", "hasRoles": true}
+  },
+  {
+    "id": "inform_with_inline",
+    "description": "Inform A Person — inline ManageInfo before display",
+    "query": "create greeting with value 'Welcome back' and inform user of greeting and order status",
+    "stepType": "CST_1030",
+    "contextVariables": [
+      {"name": "orderStatus", "fieldType": "Text"}
+    ],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "hasInlineManageInfo": true}
+  },
+  {
+    "id": "mi_create_simple",
+    "description": "Manage Info — create simple text field with value",
+    "query": "create name field with value John",
+    "stepType": "CST_1130",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "mi_create_without_value",
+    "description": "Manage Info — create field without value (fieldValue should be null)",
+    "query": "create a text field named customerName",
+    "stepType": "CST_1130",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "mi_update_existing",
+    "description": "Manage Info — update existing variable",
+    "query": "update name to alice",
+    "stepType": "CST_1130",
+    "contextVariables": [
+      {"name": "name", "fieldType": "Text"}
+    ],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "mi_delete",
+    "description": "Manage Info — delete existing variable",
+    "query": "delete the name field",
+    "stepType": "CST_1130",
+    "contextVariables": [
+      {"name": "name", "fieldType": "Text"}
+    ],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "mi_create_entity",
+    "description": "Manage Info — create entity with definition source",
+    "query": "create Student entity with demo values",
+    "stepType": "CST_1130",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "hasEntityReference": true}
+  },
+  {
+    "id": "mi_create_list",
+    "description": "Manage Info — create list of text with values",
+    "query": "create a list of names with values john, jane, bob",
+    "stepType": "CST_1130",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "mi_create_multifield",
+    "description": "Manage Info — create multifield with subfields",
+    "query": "create a person multifield with name and age",
+    "stepType": "CST_1130",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "mi_update_entity_subfield",
+    "description": "Manage Info — update entity subfield (dot notation)",
+    "query": "update student name to akash",
+    "stepType": "CST_1130",
+    "contextVariables": [
+      {"name": "student", "fieldType": "EntityReference", "subAIContextVariables": [
+        {"name": "name", "fieldType": "Text"},
+        {"name": "age", "fieldType": "Number"}
+      ]}
+    ],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "mi_calculate_ai_assist",
+    "description": "Manage Info — AI_ASSIST calculation",
+    "query": "calculate total = price * quantity",
+    "stepType": "CST_1130",
+    "contextVariables": [
+      {"name": "price", "fieldType": "Number"},
+      {"name": "quantity", "fieldType": "Number"}
+    ],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "mi_create_phone",
+    "description": "Manage Info — create phone field with formatted value",
+    "query": "create phone field with value +1-234-567-8900",
+    "stepType": "CST_1130",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "mi_create_date",
+    "description": "Manage Info — create date field (dd-MM-yyyy format)",
+    "query": "create birthdate field with value September 1, 2024",
+    "stepType": "CST_1130",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "mi_assign_variable",
+    "description": "Manage Info — CONTEXT_VARIABLE assignment (copy value from another)",
+    "query": "assign variable customerName to recipientName",
+    "stepType": "CST_1130",
+    "contextVariables": [
+      {"name": "customerName", "fieldType": "Text"},
+      {"name": "recipientName", "fieldType": "Text"}
+    ],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "mi_percentage_decimal",
+    "description": "Manage Info — Percentage must be decimal (0.10 = 10%)",
+    "query": "create discount percentage with value 15%",
+    "stepType": "CST_1130",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "mi_create_address",
+    "description": "Manage Info — create address with subfields",
+    "query": "create address 123 Main St, New York, NY 10001",
+    "stepType": "CST_1130",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "mi_create_daterange",
+    "description": "Manage Info — create DateRange field",
+    "query": "create event dates from 01-06-2026 to 15-06-2026",
+    "stepType": "CST_1130",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "mi_delete_entity",
+    "description": "Manage Info — delete entity completely",
+    "query": "delete student entity completely",
+    "stepType": "CST_1130",
+    "contextVariables": [
+      {"name": "student", "fieldType": "EntityReference"}
+    ],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "ask_system_basic",
+    "description": "Ask A System — basic extension request",
+    "query": "use send email request of gmail extension",
+    "stepType": "CST_1050",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "ask_system_with_params",
+    "description": "Ask A System — request with input parameters from context",
+    "query": "get customer details from Salesforce for customer ID",
+    "stepType": "CST_1050",
+    "contextVariables": [
+      {"name": "customerId", "fieldType": "Text"}
+    ],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "ask_system_with_inline",
+    "description": "Ask A System — with inline ManageInfo before request",
+    "query": "create status with value pending and then call update order request",
+    "stepType": "CST_1050",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "hasInlineManageInfo": true}
+  },
+  {
+    "id": "decision_text_branch",
+    "description": "Make A Decision — text variable path branching",
+    "query": "if approval status is Approved go to next step, if Rejected end conversation",
+    "stepType": "CST_1070",
+    "contextVariables": [
+      {"name": "approvalStatus", "fieldType": "Text"}
+    ],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "decision_number_threshold",
+    "description": "Make A Decision — numeric threshold routing",
+    "query": "if order total is greater than 1000 route to Premium, otherwise Standard",
+    "stepType": "CST_1070",
+    "contextVariables": [
+      {"name": "orderTotal", "fieldType": "Number"}
+    ],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "decision_presence_check",
+    "description": "Make A Decision — variable presence check (data present type)",
+    "query": "check if customer email exists, if yes proceed, if no ask for it",
+    "stepType": "CST_1070",
+    "contextVariables": [
+      {"name": "customerEmail", "fieldType": "Email"}
+    ],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "decision_with_inline_calc",
+    "description": "Make A Decision — inline AI_ASSIST calculation before decision",
+    "query": "calculate monthly payment from loan amount divided by tenure, then check if monthly payment is less than 5000",
+    "stepType": "CST_1070",
+    "contextVariables": [
+      {"name": "loanAmount", "fieldType": "Number"},
+      {"name": "tenure", "fieldType": "Number"}
+    ],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "hasInlineManageInfo": true}
+  },
+  {
+    "id": "loop_list_iteration",
+    "description": "Loop — iterate over list variable",
+    "query": "loop over items in orderItems",
+    "stepType": "CST_1100",
+    "contextVariables": [
+      {"name": "orderItems", "fieldType": "List"}
+    ],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "loop_condition_based",
+    "description": "Loop — condition-based repeat",
+    "query": "repeat until confidence score is above 0.8",
+    "stepType": "CST_1100",
+    "contextVariables": [
+      {"name": "confidenceScore", "fieldType": "Number"}
+    ],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "loop_with_inline",
+    "description": "Loop — with inline counter initialization",
+    "query": "create counter with value 0 and loop until counter is greater than 10",
+    "stepType": "CST_1100",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY", "hasInlineManageInfo": true}
+  },
+  {
+    "id": "trigger_time_based",
+    "description": "System Trigger — time-based schedule",
+    "query": "schedule at 10:30 AM every Monday and Friday",
+    "stepType": "CST_1020",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "trigger_interval",
+    "description": "System Trigger — interval-based recurring",
+    "query": "run every 30 minutes",
+    "stepType": "CST_1020",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  },
+  {
+    "id": "trigger_event_based",
+    "description": "System Trigger — event-based with request",
+    "query": "trigger when new order received from Salesforce",
+    "stepType": "CST_1020",
+    "contextVariables": [],
+    "roles": [],
+    "expectedPhase1": {"status": "SUMMARY"}
+  }
+]

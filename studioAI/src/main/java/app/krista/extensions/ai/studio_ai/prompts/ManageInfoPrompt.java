@@ -13,24 +13,33 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.prompts;
 
 import app.krista.extensions.ai.studio_ai.constants.ResourceLoader;
 import app.krista.extensions.ai.studio_ai.dto.AIContextVariable;
+import app.krista.extensions.ai.studio_ai.step_json_builder.AttributeRegistry;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
-import static app.krista.extensions.ai.studio_ai.constants.PromptConstants.CONTEXT_VARIABLES;
-import static app.krista.extensions.ai.studio_ai.constants.PromptConstants.QUERY;
+import static app.krista.extensions.ai.studio_ai.constants.Constants.DEFAULT_ZONE;
+import static app.krista.extensions.ai.studio_ai.constants.PromptConstants.*;
+import static app.krista.extensions.ai.studio_ai.step_json_builder.AttributeRegistry.resolveAttributeDocumentation;
+import static app.krista.extensions.ai.studio_ai.utils.ExtensionUtils.buildDateContext;
 
 public class ManageInfoPrompt {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(ManageInfoPrompt.class);
+
     private final String base;
     private final String examples;
+    private static final String FIELD_ATTRIBUTE_SCHEMA = "<<FIELD_ATTRIBUTE_SCHEMA>>";
 
     private static ManageInfoPrompt INSTANCE;
 
@@ -58,11 +67,14 @@ public class ManageInfoPrompt {
      * ignore unknown fields from the query.
      *
      * @param contextVariables List of available context variables
-     * @param optionsSettings Optional settings (may contain "hasEntityReference" and "entityMetadataSummary")
+     * @param optionsSettings Optional settings (may contain "hasEntityReference", "entityMetadataSummary")
      * @param query User query
      * @return Complete prompt string
      */
     public static String get(List<AIContextVariable> contextVariables, Map<String, Object> optionsSettings, String query) {
+        // Get dynamic attribute documentation from registry (filtered by field types if Phase 1 provided them)
+        String attributeDocs = resolveAttributeDocumentation(optionsSettings);
+
         if (INSTANCE == null) {
             synchronized (ManageInfoPrompt.class) {
                 if (INSTANCE == null) {
@@ -73,8 +85,15 @@ public class ManageInfoPrompt {
             }
         }
 
+        // Add date context for accurate timestamp calculation using user's timezone
+        String zone = optionsSettings != null ? (String) optionsSettings.get("KristaTimeZone") : null;
+        ZoneId zoneId = zone == null ? DEFAULT_ZONE : ZoneId.of(zone);
+        String dateContext = buildDateContext(zoneId);
+
         String prompt = INSTANCE.base
+                .replace(DATE, dateContext)
                 .replace(CONTEXT_VARIABLES, contextVariables.toString())
+                .replace(FIELD_ATTRIBUTE_SCHEMA, attributeDocs)
                 .replace(QUERY, query);
 
         // Determine entity context from optionsSettings (if provided)
@@ -116,7 +135,7 @@ public class ManageInfoPrompt {
                         "- NEVER invent or create new entity names that are not in the IDENTIFIED ENTITY METADATA.\n\n" +
                         "- Example: If the list shows \"Student\", \"Teacher\", \"Course\" and the query mentions \"Professor\", DO NOT use entityName \"Professor\".\n" +
                         "- Example: If the list shows \"Ticket Project\", \"Task\" and the query mentions \"Project Manager\", DO NOT use entityName \"Project Manager\".\n";
-                        }
+            }
         } else {
             prompt += "\n\nENTITY CONTEXT:\n" +
                     "- The query does NOT explicitly mention the words \"entity\" or \"entities\".\n" +

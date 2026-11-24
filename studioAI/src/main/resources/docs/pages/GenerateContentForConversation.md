@@ -231,7 +231,7 @@ The request leverages the configured Text-Centric LLM for title and description 
 
 - [Generate Content for Agent](pages/GenerateContentForAgent.md) - Generate content for agents/topics
 - [Generate Image](pages/GenerateImage.md) - Generate standalone images
-- [Generate Step Title](pages/GenerateStepTitle.md) - Generate titles for conversation steps
+- [Generate Step Info](pages/GenerateStepInfo.md) - Generate titles and descriptions for conversation steps
 - [Generate Step JSON](pages/GenerateStepJSON.md) - Generate complete step definitions
 
 ## Technical Implementation
@@ -324,7 +324,7 @@ The request leverages the configured Text-Centric LLM for title and description 
 
 - [Generate Content for Agent](pages/GenerateContentForAgent.md) - Generate agent-level content
 - [Generate Image](pages/GenerateImage.md) - Generate standalone images
-- [Generate Step Title](pages/GenerateStepTitle.md) - Generate step titles
+- [Generate Step Info](pages/GenerateStepInfo.md) - Generate step titles and descriptions
 - [Extension Configuration](pages/ExtensionConfiguration.md) - Configure LLM dependencies
 - [Home](../README.md) - Extension overview and documentation index
 

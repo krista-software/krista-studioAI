@@ -51,7 +51,7 @@ To generate the value of given dataTypes, strictly use the following format:
     Camera: For images
     Number: For simple numbers, Value format - number
     Currency: For numbers representing currencies, Value format - number
-    Percentage: For numbers representing percentages, Value format - decimal between 0.0 and 1.0 (e.g., 0.75), not a percentage.
+    Percentage: For numbers representing percentages, Value format - DECIMAL between 0.0 and 1.0 (e.g., 0.10 for 10%, 0.75 for 75%, 5.00 for 500%). For percentage field attributes (minValue, maxValue, typicalMinValue, typicalMaxValue), also use DECIMAL format.
     Unit: For numbers representing units, Value format - number
     Street: For simple addresses, Value format - "String"
     Street2: For complex addresses, Value format - "String"
@@ -62,7 +62,7 @@ To generate the value of given dataTypes, strictly use the following format:
     DateRange: For two dates representing a date range, Value format -({from:timestamp,to:timestamp}) (Use Unix timestamp format for the values)
     Date: For dates, Value format - timestamp  (Use Unix timestamp format for the values)
     Time: For times, Value format - timestamp (Use Unix timestamp format for the values)
-    Location: For geographical locations, Value Format - {dateTime: timestamp , latitude: number, longitude:number}
+    Location: For geographical locations, Value Format - {latitude: number, longitude: number, address: String}
     DateTimeRange: For two dates with times to represent a date range, Value format -({from:timestamp,to:timestamp}) (Use Unix timestamp format for the values)
     Address: For representing addresses which hase sub fields (City, Street, PostalCode, State, Country) , Value format - "String"
     List: For a collection of other mentioned field types, Value format - [VALUE, VALUE] ( here VALUE type can be any of the define data types which is given in subContextVariables)

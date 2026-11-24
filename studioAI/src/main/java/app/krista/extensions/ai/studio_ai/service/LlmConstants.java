@@ -13,20 +13,20 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.service;
 
 public class LlmConstants {
 
-    public static final String DEFAULT_MODEL = "claude-sonnet-4-5-20250929";
+    public static final String DEFAULT_MODEL = "claude-sonnet-4-6";
     public static final int DEFAULT_MAX_TOKENS = 4096;
     public static final String DEFAULT_API_URL = "https://api.anthropic.com/v1/messages";
     public static final Double temperature = 0.7;
     public static final Double top_p = 0.95;
     public static final Double top_k = 10.0;
-    public static final int DEFAULT_TIMEOUT_SECONDS = 60;
-    public static final String GPT_4 = "gpt-4.1";
+    public static final int DEFAULT_TIMEOUT_SECONDS = 120;
+    public static final String GPT_5 = "gpt-5.4";
 
 }

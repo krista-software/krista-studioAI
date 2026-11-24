@@ -51,7 +51,7 @@ The **Krista Studio AI Extension** leverages generative AI to streamline and enh
 
 ## Support & Resources
 
-- **Extension Version**: 2.5.6
+- **Extension Version**: 2.5.8
 - **Domain**: AI for Studio
 - **Ecosystem**: AI (Krista)
 - **Java Version**: Java 21

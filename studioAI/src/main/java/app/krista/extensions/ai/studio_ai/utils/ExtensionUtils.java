@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.utils;
@@ -54,6 +54,24 @@ public class ExtensionUtils {
      * @param zonedId the timezone to use for the date context
      * @return a formatted string containing the current date, day of week, and epoch milliseconds
      */
+    /**
+     * Builds a human-readable explanation of which files were ignored and why,
+     * suitable for inclusion in the LLM user prompt.
+     */
+    public static String buildIgnoredFilesExplanation(Map<String, String> ignoredFileMap) {
+
+        if (ignoredFileMap == null || ignoredFileMap.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder("\nIgnored files:\n");
+        sb.append("\n Some files were ignored due to the following reasons:\n");
+        for (Map.Entry<String, String> entry : ignoredFileMap.entrySet()) {
+            sb.append("- ").append(entry.getKey()).append("-> ").append(entry.getValue()).append("\n");
+        }
+        sb.append("Record its filename and reason only in the explanation and reduce confidence score");
+        return sb.toString();
+    }
+
     public static String buildDateContext(ZoneId zonedId) {
         ZonedDateTime nowZoned = ZonedDateTime.now(zonedId);
         Instant now = nowZoned.toInstant();

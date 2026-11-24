@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.utils;
@@ -24,6 +24,7 @@ import org.slf4j.LoggerFactory;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -40,16 +41,27 @@ public final class DateUtils {
     public static final DateTimeFormatter FORMATTER_WITH_SECONDS = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss");
     public static final DateTimeFormatter FORMATTER_NO_SECONDS = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
     public static final DateTimeFormatter FORMATTER_DATE_ONLY = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+    public static final DateTimeFormatter FORMATTER_TIME_ONLY = DateTimeFormatter.ofPattern("HH:mm:ss");
+
+    // ISO formats — LLM scripts often output dates in ISO format despite prompt instructions
+    private static final DateTimeFormatter FORMATTER_ISO_DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final DateTimeFormatter FORMATTER_ISO_T_DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
+    private static final DateTimeFormatter FORMATTER_ISO_DATE_ONLY = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    private static final DateTimeFormatter FORMATTER_US_DATE = DateTimeFormatter.ofPattern("MM/dd/yyyy");
 
     private static final List<DateTimeFormatter> PARSERS = List.of(
-            FORMATTER_WITH_SECONDS, FORMATTER_NO_SECONDS, FORMATTER_DATE_ONLY
+            FORMATTER_WITH_SECONDS, FORMATTER_NO_SECONDS, FORMATTER_DATE_ONLY,
+            FORMATTER_ISO_DATE_TIME, FORMATTER_ISO_T_DATE_TIME, FORMATTER_ISO_DATE_ONLY, FORMATTER_US_DATE,
+            FORMATTER_TIME_ONLY
     );
 
     private DateUtils() {
     }
 
     /**
-     * Parses a date string to epoch milliseconds.
+     * Parses a date/time string to epoch milliseconds.
+     * Supports date, datetime, and time-only formats.
+     * For time-only values (e.g., "12:30:00"), uses current date with the specified time.
      */
     public static Long parseToEpochMillis(String dateStr, ZoneId zoneId) {
         if (dateStr == null || dateStr.isBlank()) return null;
@@ -61,8 +73,13 @@ public final class DateUtils {
 
         for (DateTimeFormatter formatter : PARSERS) {
             try {
-                if (formatter == FORMATTER_DATE_ONLY) {
+                if (formatter == FORMATTER_DATE_ONLY
+                    || formatter == FORMATTER_ISO_DATE_ONLY
+                    || formatter == FORMATTER_US_DATE) {
+
                     return LocalDate.parse(dateStr, formatter).atStartOfDay(zoneId).toInstant().toEpochMilli();
+                } else if (formatter == FORMATTER_TIME_ONLY) {
+                    return LocalTime.parse(dateStr, formatter).atDate(LocalDate.now(zoneId)).atZone(zoneId).toInstant().toEpochMilli();
                 } else {
                     return LocalDateTime.parse(dateStr, formatter).atZone(zoneId).toInstant().toEpochMilli();
                 }

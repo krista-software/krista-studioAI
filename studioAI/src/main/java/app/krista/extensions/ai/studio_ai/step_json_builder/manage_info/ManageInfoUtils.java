@@ -13,22 +13,20 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_json_builder.manage_info;
 
 import app.krista.extensions.ai.studio_ai.dto.AIContextVariable;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static app.krista.extensions.ai.studio_ai.constants.Constants.WORKSPACE_ENTITIES_METADATA;
 
 /**
  * Utility class containing common helper methods for ManageInfo step building.
@@ -154,15 +152,196 @@ public final class ManageInfoUtils {
 
     /**
      * Gets the scope variable reference using vars.inScope format.
+     * For dot-notation paths (e.g., "active user.Name"), produces chained .get() calls:
+     * vars.inScope("current").get("active user").get("Name")
      *
-     * @param variableName The variable name
+     * @param variableName The variable name (may include dot notation)
      * @return The scope variable reference
      */
     public static String getScopeVariable(String variableName) {
         if (variableName == null) {
             return null;
         }
-        return "vars.inScope(\"current\").get(\"" + variableName + "\")";
+        return buildScopeExpression("current", variableName);
+    }
+
+    /**
+     * Gets the scope variable reference using vars.inScope format, resolving the correct scope
+     * from context variables. For env-scoped variables (e.g., "active user"), uses "env" scope.
+     * For dot-notation paths, produces chained .get() calls:
+     * vars.inScope("env").get("active user").get("Name")
+     *
+     * @param variableName     The variable name (may include dot notation for subfields)
+     * @param contextVariables The list of context variables for scope resolution
+     * @return The scope variable reference with correct scope
+     */
+    public static String getScopeVariable(String variableName, List<AIContextVariable> contextVariables) {
+        if (variableName == null) {
+            return null;
+        }
+
+        String scope = resolveScope(variableName, contextVariables);
+        return buildScopeExpression(scope, variableName);
+    }
+
+    /**
+     * Resolves the variable scope from context variables.
+     * Returns the scope string (e.g., "env" for environment-scoped variables like "active user",
+     * "current" for regular step-level variables).
+     *
+     * @param variableName     The variable name (may include dot notation for subfields)
+     * @param contextVariables The list of context variables for scope resolution
+     * @return The scope string ("current" by default, "env" for env-scoped variables)
+     */
+    public static String resolveScope(String variableName, List<AIContextVariable> contextVariables) {
+        if (variableName == null || contextVariables == null) {
+            return "current";
+        }
+        // Extract base variable name (before any dot) to look up scope
+        String baseName = variableName.contains(".") ? variableName.substring(0, variableName.indexOf('.')) : variableName;
+        for (AIContextVariable cv : contextVariables) {
+            if (baseName.equals(cv.getName()) && cv.getScope() != null && !cv.getScope().isEmpty()) {
+                return cv.getScope();
+            }
+        }
+        return "current";
+    }
+
+    /**
+     * Builds a vars.inScope expression with chained .get() calls for dot-notation paths.
+     * "active user.Name" with scope "env" → vars.inScope("env").get("active user").get("Name")
+     * "text1" with scope "current" → vars.inScope("current").get("text1")
+     */
+    private static String buildScopeExpression(String scope, String variableName) {
+        StringBuilder sb = new StringBuilder("vars.inScope(\"").append(scope).append("\")");
+        if (variableName.contains(".")) {
+            String[] parts = variableName.split("\\.");
+            for (String part : parts) {
+                sb.append(".get(\"").append(part).append("\")");
+            }
+        } else {
+            sb.append(".get(\"").append(variableName).append("\")");
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Resolves a variable name to its full dot-notation path by searching context variable subfields.
+     * If the variable exists at the top level, returns it as-is.
+     * If not found at top level, searches through MultiField/Entity subfields to find the full path.
+     * This handles the case where the LLM returns just the leaf name (e.g., "customer_order")
+     * instead of the full path (e.g., "Customer details.customer_order").
+     *
+     * @param variableName     The variable name from LLM (may be leaf-only)
+     * @param contextVariables The list of context variables
+     * @return The full dot-notation path, or the original name if not found
+     */
+    public static String resolveFullVariablePath(String variableName, List<AIContextVariable> contextVariables) {
+        if (variableName == null || contextVariables == null || variableName.contains(".")) {
+            return variableName; // Already has a dot path or can't resolve
+        }
+
+        // Pass 1: Check if it exists at root level (exact case match)
+        for (AIContextVariable cv : contextVariables) {
+            if (variableName.equals(cv.getName())) {
+                return variableName; // Found at root level
+            }
+        }
+
+        // Pass 2: Search subfields (exact case match)
+        for (AIContextVariable cv : contextVariables) {
+            if (cv.getSubAIContextVariables() != null && !cv.getSubAIContextVariables().isEmpty()) {
+                String fullPath = findInSubfields(variableName, cv.getName(), cv.getSubAIContextVariables(), false);
+                if (fullPath != null) {
+                    LOGGER.info("Resolved subfield variable '{}' to full path: '{}'", variableName, fullPath);
+                    return fullPath;
+                }
+            }
+        }
+
+        // Pass 3: Case-insensitive fallback - check root level
+        for (AIContextVariable cv : contextVariables) {
+            if (variableName.equalsIgnoreCase(cv.getName())) {
+                LOGGER.info("Resolved variable '{}' to '{}' (case-insensitive match at root)", variableName, cv.getName());
+                return cv.getName();
+            }
+        }
+
+        // Pass 4: Case-insensitive fallback - search subfields
+        for (AIContextVariable cv : contextVariables) {
+            if (cv.getSubAIContextVariables() != null && !cv.getSubAIContextVariables().isEmpty()) {
+                String fullPath = findInSubfields(variableName, cv.getName(), cv.getSubAIContextVariables(), true);
+                if (fullPath != null) {
+                    LOGGER.info("Resolved subfield variable '{}' to full path: '{}' (case-insensitive)", variableName, fullPath);
+                    return fullPath;
+                }
+            }
+        }
+
+        LOGGER.warn("Variable '{}' not found in context variables (neither top-level nor subfield)", variableName);
+        return variableName; // Not found anywhere, return as-is
+    }
+
+    /**
+     * Checks if a variable name exists in the context variables (top-level or subfield).
+     *
+     * @param variableName     The variable name to check
+     * @param contextVariables The list of context variables
+     * @return true if the variable exists, false otherwise
+     */
+    public static boolean variableExistsInContext(String variableName, List<AIContextVariable> contextVariables) {
+        if (variableName == null || contextVariables == null) {
+            return false;
+        }
+
+        // For dot-notation paths, check if the root exists
+        String baseName = variableName.contains(".") ? variableName.substring(0, variableName.indexOf('.')) : variableName;
+
+        // Check top-level (case-insensitive)
+        for (AIContextVariable cv : contextVariables) {
+            if (baseName.equalsIgnoreCase(cv.getName())) {
+                return true;
+            }
+        }
+
+        // If no dot path, also search subfields
+        if (!variableName.contains(".")) {
+            for (AIContextVariable cv : contextVariables) {
+                if (cv.getSubAIContextVariables() != null && !cv.getSubAIContextVariables().isEmpty()) {
+                    if (findInSubfields(variableName, cv.getName(), cv.getSubAIContextVariables(), true) != null) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Recursively searches subfields for a variable name and returns the full dot-notation path.
+     *
+     * @param target         The variable name to find
+     * @param parentPath     The current parent path being built
+     * @param subVars        The subfields to search
+     * @param ignoreCase     Whether to use case-insensitive matching
+     * @return The full dot-notation path if found, null otherwise
+     */
+    private static String findInSubfields(String target, String parentPath, List<AIContextVariable> subVars, boolean ignoreCase) {
+        for (AIContextVariable sv : subVars) {
+            String currentPath = parentPath + "." + sv.getName();
+            boolean matches = ignoreCase ? target.equalsIgnoreCase(sv.getName()) : target.equals(sv.getName());
+            if (matches) {
+                return currentPath;
+            }
+            if (sv.getSubAIContextVariables() != null && !sv.getSubAIContextVariables().isEmpty()) {
+                String found = findInSubfields(target, currentPath, sv.getSubAIContextVariables(), ignoreCase);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     /**
@@ -239,20 +418,10 @@ public final class ManageInfoUtils {
 
     /**
      * Extracts options array from infoItem for PickOne/PickList/Checkboxes fields.
-     *
-     * @param infoItem The infoItem containing field data
-     * @return List of available options, or empty list if not found
+     * Delegates to FieldAttributesBuilder.
      */
-    @SuppressWarnings("unchecked")
     public static List<String> extractOptionsFromInfoItem(Map<String, Object> infoItem) {
-        if (infoItem == null) {
-            return new ArrayList<>();
-        }
-        Object optionsObj = infoItem.get("options");
-        if (optionsObj instanceof List) {
-            return (List<String>) optionsObj;
-        }
-        return new ArrayList<>();
+        return FieldAttributesBuilder.extractOptionsFromInfoItem(infoItem);
     }
 
     /**
@@ -299,6 +468,7 @@ public final class ManageInfoUtils {
      * Normalizes position value from LLM response to expected format.
      * LLM may return "FIXED", "END", "BEGINNING" etc. but system expects "Beginning", "End", "Fixed".
      * When position is "FIXED" with index 0, converts to "Beginning" for first element.
+     * Default position is "Beginning" when not specified by user.
      *
      * @param position The position from LLM response
      * @param index    The index value (0-based from LLM)
@@ -306,7 +476,7 @@ public final class ManageInfoUtils {
      */
     public static String normalizePosition(String position, int index) {
         if (position == null) {
-            return "End";
+            return "Beginning";  // Changed default from "End" to "Beginning"
         }
 
         String normalizedPosition = position.trim().toUpperCase();
@@ -329,109 +499,28 @@ public final class ManageInfoUtils {
         }
     }
 
-
-    /**
-     * Builds standard field structure with default options.
-     * Convenience method that calls buildStandardField with null infoItem and fieldType.
-     *
-     * @param fieldNode The field JSON node to build
-     */
-    public static void buildStandardField(com.fasterxml.jackson.databind.node.ObjectNode fieldNode) {
-        buildStandardField(fieldNode, null, null);
-    }
-
     /**
      * Builds standard field structure with attributes and options.
-     * For PickOne, PickList, and Checkboxes fields, adds the options array to attributes.
-     *
-     * @param fieldNode The field JSON node to build
-     * @param infoItem  The infoItem containing field data (may contain options for PickOne/PickList)
-     * @param fieldType The field type (PickOne, PickList, Checkboxes, etc.)
+     * Delegates to FieldAttributesBuilder.
      */
-    @SuppressWarnings("unchecked")
     public static void buildStandardField(com.fasterxml.jackson.databind.node.ObjectNode fieldNode, Map<String, Object> infoItem, String fieldType) {
-        // Add field attributes for PickOne/PickList/Checkboxes with options
-        if (fieldType != null && infoItem != null &&
-                (fieldType.equalsIgnoreCase("PickOne") ||
-                        fieldType.equalsIgnoreCase("PickList") ||
-                        fieldType.equalsIgnoreCase("Checkboxes"))) {
-
-            // Extract options from infoItem
-            Object optionsObj = infoItem.get("options");
-            if (optionsObj instanceof java.util.List) {
-                java.util.List<String> optionsList = (java.util.List<String>) optionsObj;
-                if (!optionsList.isEmpty()) {
-                    com.fasterxml.jackson.databind.node.ObjectNode attributesNode = fieldNode.putObject("attributes");
-                    com.fasterxml.jackson.databind.node.ArrayNode optionsArray = attributesNode.putArray("options");
-                    for (String option : optionsList) {
-                        optionsArray.add(option);
-                    }
-                    LOGGER.debug("Added {} options to {} field attributes", optionsList.size(), fieldType);
-                }
-            }
-        }
-
-        // Add field options (required, nlpHints) - standard for all fields
-        // Extract required value from infoItem, default to true
-        boolean requiredValue = getRequiredValue(infoItem);
-        addFieldOptions(fieldNode, requiredValue);
+        FieldAttributesBuilder.buildStandardField(fieldNode, infoItem, fieldType);
     }
 
     /**
      * Adds options array to attributes node for PickOne/PickList/Checkboxes fields.
-     * Extracts options from the field definition and adds them to the attributes.options array.
-     *
-     * @param attributesNode The attributes JSON node to add options to
-     * @param fieldDef       The field definition containing the options array
+     * Delegates to FieldAttributesBuilder.
      */
-    @SuppressWarnings("unchecked")
     public static void addPickOptionsToAttributes(com.fasterxml.jackson.databind.node.ObjectNode attributesNode, Map<String, Object> fieldDef) {
-        if (fieldDef == null || attributesNode == null) {
-            return;
-        }
-        Object optionsObj = fieldDef.get("options");
-        if (optionsObj instanceof List<?> optionsList) {
-            if (!optionsList.isEmpty()) {
-                com.fasterxml.jackson.databind.node.ArrayNode optionsArray = attributesNode.putArray("options");
-                for (Object option : optionsList) {
-                    if (option instanceof String) {
-                        optionsArray.add((String) option);
-                    } else if (option instanceof Map) {
-                        // Handle options in format: {"text": "Option1"}
-                        Map<String, Object> optionMap = (Map<String, Object>) option;
-                        Object textValue = optionMap.get("text");
-                        if (textValue instanceof String) {
-                            optionsArray.add((String) textValue);
-                        }
-                    }
-                }
-                LOGGER.debug("Added {} options to field attributes", optionsList.size());
-            }
-        }
+        FieldAttributesBuilder.addPickOptionsToAttributes(attributesNode, fieldDef);
     }
 
     /**
      * Gets the required value from an info item.
-     * Defaults to true if not specified or if the value is not a valid boolean.
-     *
-     * @param infoItem The info item map
-     * @return true if required (default), false only if explicitly set to false
+     * Delegates to FieldOptionsBuilder.
      */
     public static boolean getRequiredValue(Map<String, Object> infoItem) {
-        if (infoItem == null) {
-            return true; // Default to required
-        }
-        Object requiredObj = infoItem.get("required");
-        if (requiredObj == null) {
-            return true; // Default to required if not specified
-        }
-        if (requiredObj instanceof Boolean) {
-            return (Boolean) requiredObj;
-        }
-        if (requiredObj instanceof String) {
-            return !("false".equalsIgnoreCase((String) requiredObj));
-        }
-        return true; // Default to required for any other type
+        return FieldOptionsBuilder.getRequiredValue(infoItem);
     }
 
     /**
@@ -468,93 +557,50 @@ public final class ManageInfoUtils {
 
     /**
      * Adds standard field options (required and nlpHints) to a field node.
-     * This is a common pattern used throughout the codebase for building field structures.
-     *
-     * @param fieldNode     The field node to add options to
-     * @param requiredValue The value for the required field (true/false)
+     * Delegates to FieldOptionsBuilder.
      */
     public static void addFieldOptions(com.fasterxml.jackson.databind.node.ObjectNode fieldNode, boolean requiredValue) {
-        com.fasterxml.jackson.databind.node.ObjectNode optionsNode = fieldNode.putObject("options");
-        com.fasterxml.jackson.databind.node.ObjectNode requiredNode = optionsNode.putObject("required");
-        requiredNode.put("fieldType", "Boolean");
-        requiredNode.put("value", requiredValue);
-
-        com.fasterxml.jackson.databind.node.ObjectNode nlpHintsNode = optionsNode.putObject("nlpHints");
-        nlpHintsNode.put("fieldType", "TypedValue[]");
-        nlpHintsNode.putArray("value");
+        FieldOptionsBuilder.addFieldOptions(fieldNode, requiredValue);
     }
 
     /**
      * Adds standard field options with required=true (default).
-     * Convenience overload for the common case.
-     *
-     * @param fieldNode The field node to add options to
+     * Delegates to FieldOptionsBuilder.
      */
     public static void addFieldOptions(com.fasterxml.jackson.databind.node.ObjectNode fieldNode) {
-        addFieldOptions(fieldNode, true);
+        FieldOptionsBuilder.addFieldOptions(fieldNode);
+    }
+
+    /**
+     * Adds standard field options (required, nlpHints, and optionally defaultValue) to a field node.
+     * Delegates to FieldOptionsBuilder.
+     */
+    public static void addFieldOptions(com.fasterxml.jackson.databind.node.ObjectNode fieldNode, boolean requiredValue, Map<String, Object> infoItem) {
+        FieldOptionsBuilder.addFieldOptions(fieldNode, requiredValue, infoItem);
     }
 
     /**
      * Extracts field definitions from AIContextVariable's subAIContextVariables.
-     * Converts subAIContextVariables into a list of field definition maps with name and fieldType.
-     *
-     * <p>This is a common pattern used when extracting entity fields or MultiField subfields
-     * from context variables.</p>
-     *
-     * <p>Output structure:</p>
-     * <pre>
-     * [
-     *   {"name": "fieldName1", "fieldType": "Text"},
-     *   {"name": "fieldName2", "fieldType": "Number"}
-     * ]
-     * </pre>
-     *
-     * @param contextVar The AIContextVariable containing subAIContextVariables
-     * @return List of field definition maps, or empty list if no subfields
+     * Delegates to EntityMetadataBuilder.
      */
     public static List<Map<String, Object>> extractFieldDefinitionsFromSubVariables(AIContextVariable contextVar) {
-        List<Map<String, Object>> fields = new ArrayList<>();
-
-        if (contextVar == null) {
-            return fields;
-        }
-
-        if (contextVar.getSubAIContextVariables() != null && !contextVar.getSubAIContextVariables().isEmpty()) {
-            for (AIContextVariable subVar : contextVar.getSubAIContextVariables()) {
-                Map<String, Object> fieldDef = new HashMap<>();
-                fieldDef.put("name", subVar.getName());
-                fieldDef.put("fieldType", subVar.getFieldType());
-                fields.add(fieldDef);
-            }
-        }
-
-        return fields;
+        return EntityMetadataBuilder.extractFieldDefinitionsFromSubVariables(contextVar);
     }
 
     /**
-     * Extracts workspaceEntitiesMetaData list from optionsSettings.
-     * This is a common pattern used when accessing entity metadata from optionsSettings.
-     *
-     * @param optionsSettings The optionsSettings map containing workspaceEntitiesMetaData
-     * @return List of entity metadata maps, or null if not found or empty
+     * Extracts entity metadata list from optionsSettings.
+     * Delegates to EntityMetadataBuilder.
      */
-    @SuppressWarnings("unchecked")
     public static List<Map<String, Object>> extractWorkspaceEntitiesMetaData(Map<String, Object> optionsSettings) {
-        if (optionsSettings == null) {
-            return null;
-        }
+        return EntityMetadataBuilder.extractWorkspaceEntitiesMetaData(optionsSettings);
+    }
 
-        Object metadataObj = optionsSettings.get(WORKSPACE_ENTITIES_METADATA);
-        if (metadataObj == null) {
-            return null;
-        }
-
-        List<Map<String, Object>> entities = (List<Map<String, Object>>) metadataObj;
-        if (entities == null || entities.isEmpty()) {
-            return null;
-        }
-
-        return entities;
+    /**
+     * Builds entityTypeDomain and registry structures within an attributes node.
+     * Delegates to EntityMetadataBuilder.
+     */
+    public static void buildEntityTypeDomainAndRegistry(ObjectNode attributesNode, Map<String, Object> entityMetadata, boolean includeStoreInvokerId) {
+        EntityMetadataBuilder.buildEntityTypeDomainAndRegistry(attributesNode, entityMetadata, includeStoreInvokerId);
     }
 }
 

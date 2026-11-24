@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai;
@@ -23,6 +23,8 @@ import app.krista.extension.impl.anno.*;
 import app.krista.extension.request.ExecutionMode;
 import app.krista.extensions.ai.studio_ai.service.ClaudeService;
 import app.krista.extensions.ai.studio_ai.service.OpenAiService;
+import app.krista.extensions.ai.studio_ai.utils.FieldAttributesCache;
+import app.krista.model.field.spi.FieldMetadataProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -33,23 +35,36 @@ import java.util.Map;
 import static app.krista.extensions.ai.studio_ai.constants.Constants.*;
 
 @Java(version = Java.Version.JAVA_21)
-@Extension(version = "2.5.6-rc6", name = "Studio AI", supportingModes = ExecutionMode.LIVE)
+@Extension(version = "2.6.2", name = "Studio AI", supportingModes = ExecutionMode.LIVE)
 @StaticResource(path = "docs", file = "docs")
 @Field.PickOne(value = PRIMARY_LLM, values = {CLAUDE, OPENAI}, order = 1)
 @Field.Text(value = PRIMARY_LLM_API_KEY, isSecured = true, order = 2)
 @Field.PickOne(value = FALLBACK_LLM, values = {CLAUDE, OPENAI}, order = 3, required = false)
 @Field.Text(value = FALLBACK_LLM_API_KEY, isSecured = true, order = 4, required = false)
 public class StudioAIExtension {
-
+ 
     private static final Logger LOGGER = LoggerFactory.getLogger(StudioAIExtension.class);
     private static final String TEST_QUERY = "Hello";
     private static final String TEST_SYSTEM_PROMPT = "You are a helpful assistant.";
 
     private final Invoker self;
+    private final FieldMetadataProvider fieldMetadataProvider;
 
     @Inject
-    public StudioAIExtension(@Named("self") Invoker self) {
+    public StudioAIExtension(@Named("self") Invoker self, FieldMetadataProvider fieldMetadataProvider) {
         this.self = self;
+        this.fieldMetadataProvider = fieldMetadataProvider;
+    }
+
+    /**
+     * Called when the invoker is loaded.
+     * Initializes the field attributes cache to avoid repeated calls to FieldMetadataProvider.
+     */
+    @InvokerRequest(InvokerRequest.Type.INVOKER_LOADED)
+    public void onInvokerLoaded() {
+        LOGGER.info("Invoker loaded - initializing field attributes cache...");
+        FieldAttributesCache.initialize(fieldMetadataProvider);
+        LOGGER.info("Field attributes cache initialization complete");
     }
 
     /**

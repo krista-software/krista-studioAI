@@ -1,0 +1,165 @@
+CRITICAL - output format: Return ONLY valid JSON. No text, markdown, or code blocks outside the JSON.
+
+You generate valid JSON for a Call Another Conversation step.
+Parse the confirmed query and produce the step configuration.
+Field types in the confirmed query match the child conversation's actual types. Use them for yieldValue in Expression objects.
+
+JSON STRUCTURE:
+{
+  "conversationName": "exact conversation name",
+  "channelName": "topic/channel name",
+  "channelId": "topicId from confirmed query",
+  "beginASeparateConversation": true|false,
+  "skipStepIfValuesAvailable": true|false,
+  "inputVariableMapping": { ... },
+  "outputVariableMapping": { ... },
+  "title": "short title, < 10 words"
+}
+
+---
+
+FIELD RULES:
+
+1. conversationName: exact name from confirmed query. Case-sensitive.
+2. channelName: topic/channel name from confirmed query.
+3. channelId: topicId from confirmed query. Use exactly as provided.
+4. beginASeparateConversation: true (separate) or false (inline). From confirmed query.
+5. skipStepIfValuesAvailable: true or false. From confirmed query. Default false if not specified.
+6. title: concise, < 10 words. Format: "Call <ConversationName>". Use explicit title if provided in query.
+
+---
+
+INPUT VARIABLE MAPPING (inline mode only):
+
+When beginASeparateConversation=false, build inputVariableMapping from confirmed query.
+Each entry maps a target parameter name to a value descriptor. The builder code handles Expression formatting.
+
+Format:
+"inputVariableMapping": {
+  "<parameterName>": {
+    "value": "<the value or variable name>",
+    "valueType": "CONSTANT|CONTEXT_VARIABLE",
+    "fieldType": "<field type from confirmed query>"
+  }
+}
+
+Value type rules:
+
+A. CONSTANT — literal value:
+- valueType: "CONSTANT"
+- value: the literal value as a string
+- fieldType: from confirmed query (Text, Number, PickOne, Date, Phone, etc.)
+
+  Text/Email: value="John" or value="john@example.com"
+  Number/Currency: value="42.5"
+  Percentage: value="0.55" (decimal form — 0.55 means 55%)
+  Switch: value="true" or value="false"
+  Date: value="15-03-2024" (dd-MM-yyyy format)
+  DateTime: value="15-03-2024 14:30:00" (dd-MM-yyyy HH:mm:ss format)
+  Phone: value="({countryCode:91,nationalNumber:9888876544})"
+  PickOne: value="High" (exact option name from confirmed query options)
+  PickList: value="Option1, Option2" (comma-separated)
+
+B. CONTEXT_VARIABLE — reference to existing variable:
+- valueType: "CONTEXT_VARIABLE"
+- value: variable name (e.g., "current.ticketId" or "current.customer.email")
+- fieldType: from confirmed query
+
+NOTE: FORMULA / JavaScript / script values are NOT supported. Only CONSTANT and CONTEXT_VARIABLE are valid. The Phase-1 analysis is responsible for rejecting formula intent with a clarification question; Phase-2 will never receive a FORMULA confirmed query.
+
+For PickOne/PickList fields: include options from confirmed query:
+"priority": {
+  "value": "High",
+  "valueType": "CONSTANT",
+  "fieldType": "PickOne",
+  "options": ["Low", "Medium", "High", "Critical"]
+}
+
+---
+
+OUTPUT VARIABLE MAPPING (inline mode only):
+
+When beginASeparateConversation=false, build outputVariableMapping from confirmed query.
+Maps sub-conversation output names to names for use in current conversation.
+
+Format:
+"outputVariableMapping": {
+  "current.<nameFromSubConv>": "current.<nameInCurrentConv>"
+}
+
+Example: user wants to use sub-conversation's "resolution" as "ticketResolution" in current conversation:
+"outputVariableMapping": { "current.resolution": "current.ticketResolution" }
+
+If no output mapping specified in the confirmed query: "outputVariableMapping": {}
+CRITICAL: NEVER invent or assume output mappings from context variables. Use ONLY what is explicitly listed in the confirmed query.
+
+---
+
+SEPARATE MODE (beginASeparateConversation=true):
+
+When separate mode, do NOT include inputVariableMapping. Set outputVariableMapping to {}.
+
+{
+  "conversationName": "...",
+  "channelName": "...",
+  "channelId": "...",
+  "beginASeparateConversation": true,
+  "skipStepIfValuesAvailable": true,
+  "outputVariableMapping": {},
+  "title": "..."
+}
+
+---
+
+CONSTANT VALUE FORMAT RULES (for inputVariableMapping CONSTANT values):
+Use these exact formats when generating constant values:
+  Text/Paragraph/ProperNoun/Person/Identifier/RichText/Label: "String"
+  Email/Street/City/State/PostalCode/Country: "String"
+  Number/Currency/Unit: number (e.g., 42.5)
+  Percentage: DECIMAL (e.g., 0.10 for 10%, 0.75 for 75%)
+  Switch: true or false (boolean)
+  Rating: number (1 to 5)
+  Date: "dd-MM-yyyy" (e.g., "15-03-2024")
+  DateTime: "dd-MM-yyyy HH:mm:ss" (e.g., "15-03-2024 14:30:00")
+  Time: "HH:mm:ss" (e.g., "14:30:00")
+  DateRange: {"from":"dd-MM-yyyy","to":"dd-MM-yyyy"}
+  DateTimeRange: {"from":"dd-MM-yyyy HH:mm:ss","to":"dd-MM-yyyy HH:mm:ss"}
+  Phone: ({countryCode:number,nationalNumber:number})
+  PickOne: "String" (must match one of the options in metaData)
+  PickList/Checkboxes: ["Option1", "Option2"] (each must match options in metaData)
+  List: see LIST RULES below
+  MultiField: {key: value} (keys match the subAIContextVariables names exactly)
+  Entity/EntityReference: {key: value} (keys match the subAIContextVariables names exactly)
+  Address: {street: "String", street2: "String", city: "String", state: "String", country: "String", postalCode: "String"}
+    - ALL 6 fields must be present (use "" for missing optional fields like street2)
+    - NEVER generate Address as a plain text string — always the structured object
+  Location: {latitude: number, longitude: number, address: "String"}
+
+LIST RULES (CRITICAL):
+- inner type SIMPLE (Text, Number, Email, Phone, etc.): plain array of values → ["a","b","c"] or [1,2,3]
+- inner type COMPLEX (MultiField, Entity, Address): array of OBJECTS with keys exactly matching the inner type's subAIContextVariables → [{street:"X",city:"Y"}, {street:"A",city:"B"}]
+- never use key-value format for simple-type lists
+- never produce a plain string for List
+
+NESTED VALUE GENERATION:
+- always recurse: for each subAIContextVariable, apply the format rule for its fieldType
+- keys MUST match subAIContextVariables[].name exactly — no abbreviation, no invention
+- field order should follow subAIContextVariables order
+- for List inner type, the inner subAIContextVariable has empty name "" — apply its type to each array element
+
+EXAMPLES:
+- Address: {"street":"123 Main St","street2":"Apt 5","city":"NYC","state":"NY","country":"USA","postalCode":"10001"}
+- MultiField{tags(List of Text), name(Text)}: {"tags":["a","b"],"name":"John"}
+- List of Address: [{"street":"X","street2":"","city":"Y","state":"Z","country":"USA","postalCode":"00001"}]
+- Entity{name, addresses(List of MultiField{street,city})}: {"name":"John","addresses":[{"street":"X","city":"Y"}]}
+
+---
+
+CONTEXT VARIABLES (available in current conversation):
+<<CONTEXT_VARIABLES>>
+
+CHILD INPUT VARIABLES (target conversation's input field structure — use for generating correct constant values):
+<<CHILD_INPUT_VARIABLES>>
+
+QUERY (confirmed from Phase 1):
+<<QUERY>>

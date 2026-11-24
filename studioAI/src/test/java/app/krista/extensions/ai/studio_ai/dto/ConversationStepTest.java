@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.dto;
@@ -149,8 +149,8 @@ class ConversationStepTest {
 
     @Test
     void testSetRequestInputExpressions() {
-        List<Map<String, String>> inputs = new ArrayList<>();
-        Map<String, String> input = new HashMap<>();
+        List<Map<String, Object>> inputs = new ArrayList<>();
+        Map<String, Object> input = new HashMap<>();
         input.put("matchedInput", "input1");
         input.put("value", "value1");
         inputs.add(input);
@@ -159,7 +159,7 @@ class ConversationStepTest {
         Map<String, Object> requestInputExpressions = new HashMap<>();
         attributes.put("requestInputExpressions", requestInputExpressions);
 
-        conversationStep.setRequestInputExpressions(contextVariables, inputs);
+        conversationStep.setRequestInputExpressions(contextVariables, inputs,null);
 
         assertNotNull(requestInputExpressions.get("input1"));
     }

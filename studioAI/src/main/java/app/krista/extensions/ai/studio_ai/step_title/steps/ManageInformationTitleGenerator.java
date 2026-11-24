@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_title.steps;
@@ -42,8 +42,9 @@ public class ManageInformationTitleGenerator extends BaseStepTitleGenerator {
     public ManageInformationTitleGenerator(ConversationStep conversationStep,
                                            ConversationDefinition conversationDefinition,
                                            Map<String, Object> options,
-                                           LLMService llmService) {
-        super(conversationStep, conversationDefinition, options, llmService);
+                                           LLMService llmService,
+                                           String pathFilter) {
+        super(conversationStep, conversationDefinition, options, llmService, pathFilter);
     }
 
     @Override
@@ -76,6 +77,52 @@ public class ManageInformationTitleGenerator extends BaseStepTitleGenerator {
         }
         attributesJson.add("items", Constants.GSON.toJsonTree(items));
         return attributesJson.toString();
+    }
+
+    @Override
+    public String generateStepDescription() {
+        return getResponseFromLLMForDescription();
+    }
+
+    /**
+     * Extracts structured description information for Manage Information step.
+     * Includes operations (Create/Update/Delete), field names, and field types.
+     *
+     * @return Structured data string for LLM prompt
+     */
+    @SuppressWarnings("unchecked")
+    @Override
+    protected String extractDescriptionInformation() {
+        StringBuilder info = new StringBuilder();
+        info.append("Step Type: Manage Information\n");
+
+        String title = getTitle();
+        if (!title.isEmpty()) {
+            info.append("Title: ").append(title).append("\n");
+        }
+
+        // Extract info items (operations, field names, field types)
+        List<Map<String, Object>> infoItems = getAttributeValue(Constants.INFO_ITEMS);
+        if (infoItems != null && !infoItems.isEmpty()) {
+            List<String> operations = new ArrayList<>();
+            for (Map<String, Object> infoItem : infoItems) {
+                try {
+                    InfoItemProcessor.processInfoItem(infoItem, processedField -> {
+                        String operation = processedField.getOperationType();
+                        String fieldName = processedField.getFieldName();
+                        String fieldType = processedField.getFieldType();
+                        operations.add(operation + ": " + fieldName + " (" + fieldType + ")");
+                    });
+                } catch (Exception e) {
+                    LOGGER.warn("Failed to process info item for description: {}", e.getMessage(), e);
+                }
+            }
+            if (!operations.isEmpty()) {
+                info.append("Operations: ").append(String.join(", ", operations)).append("\n");
+            }
+        }
+
+        return info.toString();
     }
 
 }

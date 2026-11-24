@@ -1,0 +1,7 @@
+[
+  {"name": "Alice",  "salary": 60000},
+  {"name": "Bob",    "salary": 30000},
+  {"name": "Carol",  "salary": 80000},
+  {"name": "Dave",   "salary": 45000},
+  {"name": "Eve",    "salary": 90000}
+]

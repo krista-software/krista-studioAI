@@ -13,14 +13,14 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.solveAProblem;
 
-import app.krista.extension.executor.Extension;
 import app.krista.extension.executor.ExtensionResponse;
 import app.krista.extension.executor.Invoker;
+import app.krista.extensions.ai.studio_ai.config.TestConfiguration;
 import app.krista.extensions.ai.studio_ai.service.LLMService;
 import app.krista.extensions.ai.studio_ai.service.OpenAiService;
 import app.krista.extensions.ai.studio_ai.solve_a_problem.SolveAProblemService;
@@ -40,13 +40,8 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
 
-import app.krista.extensions.ai.studio_ai.config.TestConfiguration;
-
-import static app.krista.extensions.ai.studio_ai.constants.Constants.KRISTA_LLM_EXTENSION_ID;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.when;
 
 /**

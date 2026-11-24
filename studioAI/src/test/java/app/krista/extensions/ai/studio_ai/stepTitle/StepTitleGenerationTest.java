@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.stepTitle;
@@ -224,7 +224,7 @@ class StepTitleGenerationTest {
         ConversationDefinition conversationDef = gson.fromJson(conversationStep, ConversationDefinition.class);
 
         BaseStepTitleGenerator titleGenerator =
-                StepTitleGeneratorFactory.getStepTitleGenerator(step, conversationDef, optionsSettings, null);
+                StepTitleGeneratorFactory.getStepTitleGenerator(step, conversationDef, optionsSettings, null, null);
         return titleGenerator.generateStepTitle();
 
     }

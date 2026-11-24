@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.utils;
@@ -22,7 +22,8 @@ import org.junit.jupiter.api.Test;
 
 import static app.krista.extensions.ai.studio_ai.constants.Constants.CLAUDE;
 import static app.krista.extensions.ai.studio_ai.constants.Constants.OPENAI;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Test class for TokenCounter utility.
@@ -35,12 +36,12 @@ class TokenCounterTest {
         // Test with a simple string
         String text = "Hello, world!";
         int tokenCount = TokenCounter.estimateTokens(text, OPENAI);
-        
+
         // JTokkit should give us an accurate count (not just length/4)
         // "Hello, world!" should be approximately 3-4 tokens with o200k_base encoding
         assertTrue(tokenCount > 0, "Token count should be greater than 0");
         assertTrue(tokenCount <= 5, "Token count should be reasonable for short text");
-        
+
         // Verify it's NOT using character-based estimation (which would be 13/4 = 3)
         int charBasedEstimate = text.length() / 4;
         // JTokkit should give a more accurate count
@@ -54,11 +55,11 @@ class TokenCounterTest {
         // Test with a longer, more complex string
         String text = "The quick brown fox jumps over the lazy dog. This is a test of the token counting system.";
         int tokenCount = TokenCounter.estimateTokens(text, OPENAI);
-        
+
         // This text should be approximately 18-22 tokens
         assertTrue(tokenCount > 10, "Token count should be greater than 10 for longer text");
         assertTrue(tokenCount < 30, "Token count should be less than 30 for this text");
-        
+
         System.out.println("Text: '" + text + "'");
         System.out.println("JTokkit token count: " + tokenCount);
         System.out.println("Character-based estimate: " + (text.length() / 4));
@@ -69,11 +70,11 @@ class TokenCounterTest {
         // Test with Claude - should use character-based estimation
         String text = "Hello, world!";
         int tokenCount = TokenCounter.estimateTokens(text, CLAUDE);
-        
+
         // Character-based estimation: 13 characters / 4 = 3 tokens
         int expectedCount = text.length() / 4;
         assertEquals(expectedCount, tokenCount, "Claude should use character-based estimation");
-        
+
         System.out.println("Text: '" + text + "'");
         System.out.println("Claude token count (char-based): " + tokenCount);
     }
@@ -83,7 +84,7 @@ class TokenCounterTest {
         // Test with null text
         int tokenCount = TokenCounter.estimateTokens(null, OPENAI);
         assertEquals(0, tokenCount, "Null text should return 0 tokens");
-        
+
         tokenCount = TokenCounter.estimateTokens(null, CLAUDE);
         assertEquals(0, tokenCount, "Null text should return 0 tokens for Claude");
     }
@@ -93,7 +94,7 @@ class TokenCounterTest {
         // Test with empty text
         int tokenCount = TokenCounter.estimateTokens("", OPENAI);
         assertEquals(0, tokenCount, "Empty text should return 0 tokens");
-        
+
         tokenCount = TokenCounter.estimateTokens("", CLAUDE);
         assertEquals(0, tokenCount, "Empty text should return 0 tokens for Claude");
     }
@@ -102,23 +103,23 @@ class TokenCounterTest {
     void testEstimateTokens_OpenAI_VsCharacterBased() {
         // Compare JTokkit vs character-based estimation for various texts
         String[] testTexts = {
-            "AI",
-            "Hello",
-            "OpenAI GPT-4",
-            "This is a test.",
-            "The quick brown fox jumps over the lazy dog."
+                "AI",
+                "Hello",
+                "OpenAI GPT-4",
+                "This is a test.",
+                "The quick brown fox jumps over the lazy dog."
         };
-        
+
         for (String text : testTexts) {
             int jtokkitCount = TokenCounter.estimateTokens(text, OPENAI);
             int charBasedCount = text.length() / 4;
-            
+
             System.out.println("Text: '" + text + "'");
             System.out.println("  JTokkit: " + jtokkitCount + " tokens");
             System.out.println("  Char-based: " + charBasedCount + " tokens");
             System.out.println("  Difference: " + Math.abs(jtokkitCount - charBasedCount));
             System.out.println();
-            
+
             // JTokkit should give a positive count
             assertTrue(jtokkitCount > 0, "JTokkit should return positive token count");
         }
@@ -150,7 +151,7 @@ class TokenCounterTest {
         // Test with special characters and emojis
         String text = "Hello 👋 World! 🌍 Testing 123 @#$%";
         int tokenCount = TokenCounter.estimateTokens(text, OPENAI);
-        
+
         assertTrue(tokenCount > 0, "Should handle special characters and emojis");
         System.out.println("Text with special chars: '" + text + "'");
         System.out.println("JTokkit token count: " + tokenCount);
@@ -161,7 +162,7 @@ class TokenCounterTest {
         // Test with a code snippet
         String code = "function hello() { return 'world'; }";
         int tokenCount = TokenCounter.estimateTokens(code, OPENAI);
-        
+
         assertTrue(tokenCount > 0, "Should handle code snippets");
         System.out.println("Code snippet: '" + code + "'");
         System.out.println("JTokkit token count: " + tokenCount);

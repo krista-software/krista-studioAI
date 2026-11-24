@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai;
@@ -53,7 +53,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Note: This test replaces both ManageInfoOpenAiTest and ManageInfoClaudeTest.
  * The old ManageInfoClaudeTest can be deleted as it's now redundant.
  */
-@Disabled
+@Disabled("Tests make actual LLM API calls - enable only when needed")
 class ManageInfoTest {
 
     // ========================================================================
@@ -151,7 +151,7 @@ class ManageInfoTest {
         List<String> fieldNames = new ArrayList<>();
         for (Map<String, Object> prediction : predictionFieldList) {
             assertOperationType("create", prediction.get("operationType"));
-            fieldNames.add((String) getFieldName(prediction));
+            fieldNames.add(getFieldName(prediction));
             assertFieldType("Number", getFieldType(prediction));
         }
 
@@ -190,7 +190,7 @@ class ManageInfoTest {
         List<String> fieldNames = new ArrayList<>();
         for (Map<String, Object> prediction : predictionFieldList) {
             assertOperationType("create", prediction.get("operationType"));
-            fieldNames.add((String) getFieldName(prediction));
+            fieldNames.add(getFieldName(prediction));
             assertFieldType("Number", getFieldType(prediction));
         }
 
@@ -401,7 +401,7 @@ class ManageInfoTest {
 
         List<String> fieldNames = new ArrayList<>();
         for (Map<String, Object> prediction : predictionFieldList) {
-            fieldNames.add((String) getFieldName(prediction));
+            fieldNames.add(getFieldName(prediction));
         }
 
         assertTrue(fieldNames.stream().anyMatch(name -> name.toLowerCase().contains("total")), "Should create total field");
@@ -772,7 +772,7 @@ class ManageInfoTest {
         List<String> fieldNames = new ArrayList<>();
         for (Map<String, Object> prediction : predictionFieldList) {
             assertOperationType("create", prediction.get("operationType"));
-            fieldNames.add((String) getFieldName(prediction));
+            fieldNames.add(getFieldName(prediction));
         }
 
         assertTrue(fieldNames.stream().anyMatch(name -> name.toLowerCase().contains("priority")), "Should create priority field");
@@ -917,7 +917,7 @@ class ManageInfoTest {
         List<String> fieldNames = new ArrayList<>();
         for (Map<String, Object> prediction : predictionFieldList) {
             assertOperationType("create", prediction.get("operationType"));
-            fieldNames.add((String) getFieldName(prediction));
+            fieldNames.add(getFieldName(prediction));
         }
 
         assertTrue(fieldNames.stream().anyMatch(name -> name.toLowerCase().contains("discount")), "Should create discount field");
@@ -1573,6 +1573,7 @@ class ManageInfoTest {
      * 1. Flat: prediction.fieldName
      * 2. Nested: prediction.field.name
      */
+    @SuppressWarnings("unchecked")
     private String getFieldName(Map<String, Object> prediction) {
         // Try flat structure first
         Object fieldName = prediction.get("fieldName");
@@ -1597,6 +1598,7 @@ class ManageInfoTest {
      * 1. Flat: prediction.fieldType
      * 2. Nested: prediction.field.fieldType
      */
+    @SuppressWarnings("unchecked")
     private String getFieldType(Map<String, Object> prediction) {
         // Try flat structure first
         Object fieldType = prediction.get("fieldType");
@@ -1616,6 +1618,7 @@ class ManageInfoTest {
         throw new AssertionError("Could not find fieldType in prediction: " + GSON.toJson(prediction));
     }
 
+    @SuppressWarnings("unchecked")
     private List<Map<String, Object>> getPredictionFieldList(List<Map<String, Object>> infoItems) {
         assertNotNull(infoItems, "InfoItems should not be null");
         assertFalse(infoItems.isEmpty(), "InfoItems should not be empty");
@@ -1729,6 +1732,7 @@ class ManageInfoTest {
      * }
      * }
      */
+    @SuppressWarnings("unchecked")
     private void validateAIAssistInfoItem(Map<String, Object> infoItem) {
         System.out.println("Validating AI_ASSIST InfoItem: " + GSON.toJson(infoItem));
 
@@ -1803,6 +1807,7 @@ class ManageInfoTest {
      * Validates built prediction field structure (after ManageInfoAIAssistBuilder processing)
      * Structure: {operationType, field: {name, fieldType, attributes, options}, variable, parentMap, instruction}
      */
+    @SuppressWarnings("unchecked")
     private void validateBuiltPredictionField(Map<String, Object> prediction) {
         // Required fields
         assertNotNull(prediction.get("operationType"), "Built prediction must have operationType");
@@ -1886,6 +1891,7 @@ class ManageInfoTest {
      * Expected: Entity infoType with DELETE operation, proper parentMap, NO allowSystemDelete
      */
     @Test
+    @SuppressWarnings("unchecked")
     void testDeleteEntityReferenceSubfieldInMultiField() {
         System.out.println("\n" + "=".repeat(100));
         System.out.println("TEST: DELETE EntityReference subfield within MultiField");
@@ -1994,6 +2000,7 @@ class ManageInfoTest {
      * Expected: AI_Assist infoType with proper entity metadata from context variable
      */
     @Test
+    @SuppressWarnings("unchecked")
     void testUpdateMultiFieldWithEntityReferenceUsingAIAssist() {
         System.out.println("\n" + "=".repeat(100));
         System.out.println("TEST: UPDATE MultiField with EntityReference using AI_Assist");

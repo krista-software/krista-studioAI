@@ -1,6 +1,3 @@
-Today's Date and Time
-<date> <<DATE>> </date>
-
 Problem Statement:
 <query>
 <<QUERY>>
@@ -13,3 +10,6 @@ Problem Statement:
 <expected_output_variable>
 <<EXPECTED_OUTPUTS>>
 </expected_output_variable>
+
+Today's Date and Time
+<date> <<DATE>> </date>

@@ -1,1287 +1,142 @@
 Here are some examples to guide you:
 
 Context Variables:
-[{"name": "First Date ", "type": "Date"}]
+[{"name": "First Date", "type": "Date"}]
 Query:
 Confirm if second date is after first date or not
 Solution:
-{
-	"functionName": "IsPrecedingDate",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "First Date",
-			"type": "Variable",
-			"arguments": []
-		},
-		{
-			"functionName": ""
-			"type": "Constant",
-			"arguments": []
-		}
- 	]
-}
+{"functionName":"IsPrecedingDate","type":"Function","arguments":[{"functionName":"First Date","type":"Variable","arguments":[]},{"functionName":"","type":"Constant","arguments":[]}]}
 
 Context Variables:
 []
 Query:
 Check if current date is earlier than 15th Jan 2024
 Solution:
-{
-
-	"functionName": "IsPrecedingDate",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "CreateDate",
-			"type": "Function",
-			"arguments": []
-		},
-		{
-			"functionName": "15-01-2024"
-			"type": "Constant",
-			"arguments": []
-		}
- 	]
-}
+{"functionName":"IsPrecedingDate","type":"Function","arguments":[{"functionName":"CurrentDate","type":"Function","arguments":[]},{"functionName":"15-01-2024","type":"Constant","arguments":[]}]}
 
 Context Variables:
-[{"name": "Packing days ", "type": "Number"},
-{"name": "Shipping days", "type": "Number"},]
+[{"name": "Packing days", "type": "Number"},{"name": "Shipping days", "type": "Number"}]
 Query:
 Add sum of Packing days and Shipping days in current date
 Solution:
-{
-	"functionName": "AddToDate",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "CurrentDate",
-			"type": "Function",
-			"arguments": []
-		},
-		{
-			"functionName": "days"
-			"type": "Constant",
-			"arguments": []
-		},
-		{
-			"functionName": "Sum",
-			"type": "Function",
-			"arguments": [
-				{
-					"functionName": "Packing days",
-					"type": "Variable",
-					"arguments": []
-				},
-				{
-					"functionName": "Shipping days",
-					"type": "Variable",
-					"arguments": []
-				}]
-		},
- 	]
-}
-
-Context Variables:
-[{"name": "Total weeks", "type": "Number"},
-{"name": "Finished weeks", "type": "Number"}]
-Query:
-Add remaining weeks(Total weeks - Finished weeks) from current date
-Solution:
-{
-	"functionName": "AddWeeks",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "CurrentDate",
-			"type": "Function",
-			"arguments": []
-		},
-		{
-			"functionName": "Subtract"
-			"type": "Function",
-			"arguments": [
-				{
-					"functionName": "Total weeks",
-					"type": "Variable",
-					"arguments": []
-				},
-				{
-					"functionName": "Finished weeks",
-					"type": "Variable",
-					"arguments": []
-				}
-			]
-		}
- 	]
-}
+{"functionName":"AddToDate","type":"Function","arguments":[{"functionName":"CurrentDate","type":"Function","arguments":[]},{"functionName":"days","type":"Constant","arguments":[]},{"functionName":"Sum","type":"Function","arguments":[{"functionName":"Packing days","type":"Variable","arguments":[]},{"functionName":"Shipping days","type":"Variable","arguments":[]}]}]}
 
 Context Variables:
 [{"name": "Birthdate", "type": "Date"}]
 Query:
 Compare Birthdate date and current date
 Solution:
-{
-	"functionName": "Compare Date",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "CurrentDate",
-			"type": "Function",
-			"arguments": []
-		},
-		{
-			"functionName": "Birthdate"
-			"type": "Variable",
-			"arguments": []
-		}
- 	]
-}
+{"functionName":"CompareDates","type":"Function","arguments":[{"functionName":"CurrentDate","type":"Function","arguments":[]},{"functionName":"Birthdate","type":"Variable","arguments":[]}]}
 
 Context Variables:
-[{"name": "Joining date", "type": "string"},
-{"name": "App date format", "type": "string"},]
-Query:
-Convert current date in to date field with App date format
-Solution:
-{
-	"functionName": "StringToDate",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "CurrentDate",
-			"type": "Function",
-			"arguments": []
-		},
-		{
-			"functionName": "App date format"
-			"type": "Variable",
-			"arguments": []
-		}
- 	]
-}
-
-Context Variables:
-[{"name": "Joining date", "type": "string"},
-{"name": "App date format", "type": "string"},]
-Query:
-Remove one day in current time
-Solution:
-{
-	"functionName": "SubtractDays",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "CurrentTime",
-			"type": "Function",
-			"arguments": []
-		},
-		{
-			"functionName": "1"
-			"type": "Constant",
-			"arguments": []
-		}
- 	]
-}
-
-Context Variables:
-[{"name": "Birthdate", "type": "Number"}]
-Query:
-Give me Date to month of current date
-Solution:
-{
-	"functionName": "DateToMonth",
-	"type": "Function",
-	"arguments": []
-}
-
-Context Variables:
-[{"name": "Allowed date range", "type": "DateRange"}]
-Query:
-Is birthdate is in between Allowed date range?
-Solution:
-{
-	"functionName": "DateInRange",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "",
-			"type": "Constant",
-			"arguments": []
-		},
-		{
-			"functionName": "Allowed date range"
-			"type": "Variable",
-			"arguments": []
-		}
- 	]
-}
-
-Context Variables:
-[{"name": "PersonX birthdate", "type": "Date"},
-{"name": "PersonY birthdate", "type": "Date"},]
+[{"name": "PersonX birthdate", "type": "Date"},{"name": "PersonY birthdate", "type": "Date"}]
 Query:
 What is the age difference between PersonX and PersonY?
 Solution:
-{
-	"functionName": "Subtract",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "DateToAge",
-			"type": "Function",
-			"arguments": [
-				{
-					"functionName": "PersonX birthdate",
-					"type": "Variable",
-					"arguments": []
-				}
-			]
-		},
-		{
-			"functionName": "DateToAge",
-			"type": "Function",
-			"arguments": [
-				{
-					"functionName": "PersonY birthdate",
-					"type": "Variable",
-					"arguments": []
-				}
-			]
-		}
- 	]
-}
+{"functionName":"Subtract","type":"Function","arguments":[{"functionName":"DateToAge","type":"Function","arguments":[{"functionName":"PersonX birthdate","type":"Variable","arguments":[]}]},{"functionName":"DateToAge","type":"Function","arguments":[{"functionName":"PersonY birthdate","type":"Variable","arguments":[]}]}]}
 
 Context Variables:
-[{"name": "Vimal birthdate", "type": "Date"},
-{"name": "Ajay joining date", "type": "Date"},]
+[{"name": "Ajay joining date", "type": "Date"}]
 Query:
 How many Days Between Ajay joining date and 15th June 2022?
 Solution:
-{
-	"functionName": "DaysBetween",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Ajay joining date",
-			"type": "Variable",
-			"arguments": []
-		},
-		{
-			"functionName": "15-06-2022",
-			"type": "Constant",
-			"arguments": []
-		}
- 	]
-}
-
+{"functionName":"DaysBetween","type":"Function","arguments":[{"functionName":"Ajay joining date","type":"Variable","arguments":[]},{"functionName":"15-06-2022","type":"Constant","arguments":[]}]}
 
 Context Variables:
-[{"name": "Vimal birthdate", "type": "Date"},
-{"name": "Ajay joining date", "type": "Date"},]
+[{"name": "Vimal birthdate", "type": "Date"}]
 Query:
 How many days are present between Vimal birthday and today?
 Solution:
-{
-	"functionName": "DaysBetween",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Vimal birthdate",
-			"type": "Variable",
-			"arguments": []
-		},
-		{
-        	"functionName": "CurrentDate",
-        	"type": "Function",
-        	"arguments": []
-        }
- 	]
-}
+{"functionName":"DaysBetween","type":"Function","arguments":[{"functionName":"Vimal birthdate","type":"Variable","arguments":[]},{"functionName":"CurrentDate","type":"Function","arguments":[]}]}
 
 Context Variables:
-[{"name": "Vimal birthdate", "type": "Date"},
-{"name": "Ajay joining date", "type": "Date"},]
-Query:
-Subtract Ajay's joining date from todays date to get the number of days difference.
-Solution:
-{
-	"functionName": "DaysBetween",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Ajay joining date",
-			"type": "Variable",
-			"arguments": []
-		},
-		{
-        	"functionName": "CurrentDate",
-        	"type": "Function",
-        	"arguments": []
-        }
- 	]
-}
-
-Context Variables:
-[{"name": "Date of purchase", "type": "Date"}]
-Query:
-Subtract date of purchase from today's date to get the days difference.
-Solution:
-{
-	"functionName": "DaysBetween",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Date of purchase",
-			"type": "Variable",
-			"arguments": []
-		},
-		{
-        	"functionName": "CurrentDate",
-        	"type": "Function",
-        	"arguments": []
-        }
- 	]
-}
-
-
-Context Variables:
-[{"name": "Vimal birthdate", "type": "Date"},
-{"name": "Ajay joining date", "type": "Date"},]
+[]
 Query:
 I need first day of current month.
 Solution:
-{
-	"functionName": "FirstDayOfMonth",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "CurrentDate",
-			"type": "Function",
-			"arguments": []
-		}
- 	]
-}
+{"functionName":"FirstDayOfMonth","type":"Function","arguments":[{"functionName":"CurrentDate","type":"Function","arguments":[]}]}
 
 Context Variables:
-[{"name": "Vimal birthdate", "type": "Date"},
-{"name": "Ajay joining date", "type": "Date"},]
-Query:
-I want first day of week of current week.
-Solution:
-{
-	"functionName": "FirstDayOfWeek",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "CurrentDate",
-			"type": "Function",
-			"arguments": []
-		}
- 	]
-}
-
-Context Variables:
-[{"name": "Vimal birthdate", "type": "Date"},
-{"name": "Ajay joining date", "type": "Date"},]
+[]
 Query:
 I need the hours of current time
 Solution:
-{
-	"functionName": "Hours",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "CurrentTime",
-			"type": "Function",
-			"arguments": []
-		}
- 	]
-}
+{"functionName":"Hours","type":"Function","arguments":[{"functionName":"CurrentTime","type":"Function","arguments":[]}]}
 
 Context Variables:
-[
-{"name": "Checkin checkout date range", "type": "DateRange"}
-]
-Query:
-Is checkin checkout date range is with in Vacation date range?
-Solution:
-{
-	"functionName": "IsSubDateRange",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Checkin checkout date range",
-			"type": "Variable",
-			"arguments": []
-		},
-		{
-			"functionName": "",
-			"type": "Constant",
-			"arguments": []
-		}
- 	]
-}
-
-Context Variables:
-[
-{"name": "Checkin checkout date range", "type": "DateRange"}
-]
+[{"name": "Checkin checkout date range", "type": "DateRange"}]
 Query:
 Is today's date within the checkin checkout date range?
 Solution:
-{
-	"functionName": "DateInRange",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "CurrentDate",
-			"type": "Function",
-			"arguments": []
-		},
-		{
-			"functionName": "Checkin checkout date range",
-			"type": "Variable",
-			"arguments": []
-		}
- 	]
-}
+{"functionName":"DateInRange","type":"Function","arguments":[{"functionName":"CurrentDate","type":"Function","arguments":[]},{"functionName":"Checkin checkout date range","type":"Variable","arguments":[]}]}
 
 Context Variables:
-[
-{"name": "Value 1", "type": "Number"},
-{"name": "Value 2", "type": "Number"}
-]
+[{"name": "Value 1", "type": "Number"},{"name": "Value 2", "type": "Number"}]
 Query:
 If absolute value of value 1 and value 2 is equal or not?
 Solution:
-{
-	"functionName": "EqualTo",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "AbsoluteValue",
-			"type": "Function",
-			"arguments": [
-				{
-					"functionName": "Value 1",
-					"type": "Variable",
-					"arguments": []
-				}
-			]
-		},
-		{
-			"functionName": "AbsoluteValue",
-			"type": "Function",
-			"arguments": [
-				{
-					"functionName": "Value 2",
-					"type": "Variable",
-					"arguments": []
-				}
-			]
-		}
- 	]
-}
+{"functionName":"EqualTo","type":"Function","arguments":[{"functionName":"AbsoluteValue","type":"Function","arguments":[{"functionName":"Value 1","type":"Variable","arguments":[]}]},{"functionName":"AbsoluteValue","type":"Function","arguments":[{"functionName":"Value 2","type":"Variable","arguments":[]}]}]}
 
 Context Variables:
-[
-{"name": "MRP", "type": "Number"}
-]
-Query:
-RoundOff value MRP is more than offer price or not?
-Solution:
-{
-	"functionName": "GreaterThan",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "RoundOff",
-			"type": "Function",
-			"arguments": [
-				{
-					"functionName": "MRP",
-					"type": "Variable",
-					"arguments": []
-				}
-			]
-		}
- 	]
-}
-
-Context Variables:
-[
-{"name": "Name", "type": "Number"},
-{"name": "Description", "type": "Number"}
-]
-Query:
-name length is Less or equal to description length
-Solution:
-{
-	"functionName": "LessThanOrEqualTo",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Length",
-			"type": "Function",
-			"arguments": [
-				{
-					"functionName": "Name",
-					"type": "Variable",
-					"arguments": []
-				}
-			]
-		},
-		{
-			"functionName": "Length",
-			"type": "Function",
-			"arguments": [
-				{
-					"functionName": "Description",
-					"type": "Variable",
-					"arguments": []
-				}
-			]
-		}
- 	]
-}
-
-
-Context Variables:
-[
-{"name": "Name", "type": "Number"},
-{"name": "Description", "type": "Number"}
-]
-Query:
-Length of name is equal to the number 9
-Solution:
-{
-	"functionName": "IsEqualTo",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Length",
-			"type": "Function",
-			"arguments": [
-				{
-					"functionName": "Name",
-					"type": "Variable",
-					"arguments": []
-				}
-			]
-		},
-		{
-        	"functionName": "9",
-        	"type": "Constant",
-        	"arguments": []
-        },
- 	]
-}
-
-Context Variables:
-[
-{"name": "Name", "type": "Number"},
-{"name": "Description", "type": "Number"}
-]
-Query:
-Name length reaches a set value of the number 27
-Solution:
-{
-	"functionName": "IsEqualTo",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Length",
-			"type": "Function",
-			"arguments": [
-				{
-					"functionName": "Name",
-					"type": "Variable",
-					"arguments": []
-				}
-			]
-		},
-		{
-        	"functionName": "27",
-        	"type": "Constant",
-        	"arguments": []
-        },
- 	]
-}
-
-Context Variables:
-[
-{"name": "Name", "type": "Number"},
-{"name": "Description", "type": "Number"}
-]
-Query:
-Check for if Name length and description length are the same.
-Solution:
-{
-	"functionName": "IsEqualTo",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Length",
-			"type": "Function",
-			"arguments": [
-				{
-					"functionName": "Name",
-					"type": "Variable",
-					"arguments": []
-				}
-			]
-		},
-		{
-        	"functionName": "Length",
-        	"type": "Function",
-        	"arguments": [
-        		{
-        			"functionName": "Description",
-        			"type": "Variable",
-        			"arguments": []
-        		}
-        	]
-        },
- 	]
-}
-
-Context Variables:
-[
-{"name": "Name", "type": "Number"},
-{"name": "Description", "type": "Number"}
-]
-Query:
-What is the average of hour, minute and seconds of current time.
-Solution:
-{
-	"functionName": "average",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Hours",
-			"type": "Function",
-			"arguments": [
-				{
-					"functionName": "CurrentTime",
-					"type": "Function",
-					"arguments": []
-				}
-			]
-		},
-		{
-			"functionName": "Minutes",
-			"type": "Function",
-			"arguments": [
-				{
-					"functionName": "CurrentTime",
-					"type": "Function",
-					"arguments": []
-				}
-			]
-		},
-		{
-			"functionName": "Seconds",
-			"type": "Function",
-			"arguments": [
-				{
-					"functionName": "CurrentTime",
-					"type": "Function",
-					"arguments": []
-				}
-			]
-		},
- 	]
-}
-
-Context Variables:
-[
-{"name": "Cart value", "type": "Number"}
-]
-Query:
-Divide card value with Quantity and round then value.
-Solution:
-{
-	"functionName": "Round",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Divide",
-			"type": "Function",
-			"arguments": [
-				{
-					"functionName": "Cart value",
-					"type": "Variable",
-					"arguments": []
-				},
-				{
-					"functionName": "",
-					"type": "Constants",
-					"arguments": []
-				}
-			]
-		}
- 	]
-}
-
-Context Variables:
-[
-{"name": "Cart value", "type": "Number"}
-{"name": "Quantity", "type": "Number"}
-]
+[{"name": "Cart value", "type": "Number"},{"name": "Quantity", "type": "Number"}]
 Query:
 Is min value of "12, 23 and Quantity" is LessThan 20?
 Solution:
-{
-	"functionName": "LessThan",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Minimum",
-			"type": "Function",
-			"arguments": [
-				{
-					"functionName": "12",
-					"type": "Constant",
-					"arguments": []
-				},
-				{
-					"functionName": "23",
-					"type": "Constant",
-					"arguments": []
-				} ,
-				{
-					"functionName": "Quantity",
-					"type": "Variable",
-					"arguments": []
-				}
-			]
-		},
-		{
-			"functionName": "20",
-			"type": "Constant",
-			"arguments": []
-		}
- 	]
-}
+{"functionName":"LessThan","type":"Function","arguments":[{"functionName":"Minimum","type":"Function","arguments":[{"functionName":"12","type":"Constant","arguments":[]},{"functionName":"23","type":"Constant","arguments":[]},{"functionName":"Quantity","type":"Variable","arguments":[]}]},{"functionName":"20","type":"Constant","arguments":[]}]}
 
 Context Variables:
-[{"name": "Temperature Monday", "type": "Number"},
-{"name": "Number of Decimal Places", "type": "Number"},
-{"name": "Monthly Expenses February", "type": "Number"},
-{"name": "Sold Quantity", "type": "Number"},
-{"name": "Sales Q2", "type": "Number"}]
-Query:
-Calculate the total expenses for the first three months of the year, January month expense is Rs. 20
-Answer:
-Solution:
-{
-	"functionName": "Sum",
-	"type": "Function",
-	"arguments": [
-				{
-					"functionName": "20",
-					"type": "Constant",
-					"arguments": []
-				},
-				{
-					"functionName": "Monthly Expenses February",
-					"type": "Variable",
-					"arguments": []
-				} ,
-				{
-					"functionName": "",
-					"type": "Constant",
-					"arguments": []
-				}
-			]
-}
- Context Variables:
-[{"name": "Exam Scores", "type": "Number"},
-{"name": "Quiz Scores", "type": "Number"},
-{"name": "Total Items", "type": "Number"},
- {"name": "Items Per Box", "type": "Number"},
-{"name": "Formatted Price", "type": "String"}]
-Query:
-Calculate the remainder when total items are divided by items per box
-Answer:
-Solution:
-{
-	"functionName": "Remainder",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Total Items",
-			"type": "Variable",
-			"arguments": []
-		},
-		{
-			"functionName": "Items Per Box",
-			"type": "Variable",
-			"arguments": []
-		}
- 	]
-}
-  Context Variables:
-[
-{"name": "Total stock value", "type": "Number"},
-{"name": "Total order", "type": "Number"}]
-Query:
-Divide Total stock value with Current stock and minus with Total order then round and check is Even
-Solution:
-{
-	"functionName": "IsEven",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Round",
-			"type": "Function",
-			"arguments": [
-				{
-					"functionName": "Subtract",
-					"type": "Function",
-					"arguments": [
-						{
-							"functionName": "Divide",
-							"type": "Function",
-							"arguments": [
-								{
-									"functionName": "total participants",
-									"type": "Variable",
-									"arguments": []
-								},
-								{
-									"functionName": "",
-									"type": "Constant",
-									"arguments": []
-								}
-							]
-						},
-						{
-							"functionName": "Total order",
-							"type": "Variable",
-							"arguments": []
-						}
-					]
-				}
-			]
-		}
- 	]
-}
-
-Context Variables:
-[{"name": "user Name", "type": "Text"},
-{"name": "password", "type": "Number"},
-{"name": "Age", "type": "Number"}]
-Query:
-Iterate until the difference in days between two dates start date and end date is even
-{
-	"functionName": "IsEven",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "DaysBetween",
-			"type": "Function",
-			"arguments": [
-			    {
-					"functionName": "",
-					"type": "Constant",
-					"arguments": [
-			    },
-			    {
-					"functionName": "",
-					"type": "Constant",
-					"arguments": [
-			    }
-			]
-		}
- 	]
-}
-
-Context Variables:
-[{"name": "Total Items", "type": "Number"},
-{"name": "Average Temperature", "type": "Number"},
-{"name": "Desired Decimal Places", "type": "Number"}]
+[{"name": "Total Items", "type": "Number"},{"name": "Items Per Box", "type": "Number"}]
 Query:
 Calculate the remainder when total items are divided by items per box
 Solution:
-{
-	"functionName": "Remainder",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Total Items",
-			"type": "Variable",
-			"arguments": []
-		},
-		{
-			"functionName": "",
-			"type": "Constant",
-			"arguments": []
-		}
- 	]
-}
+{"functionName":"Remainder","type":"Function","arguments":[{"functionName":"Total Items","type":"Variable","arguments":[]},{"functionName":"Items Per Box","type":"Variable","arguments":[]}]}
 
 Context Variables:
-[{"name": "Total Items", "type": "Number"},
-{"name": "Average Temperature", "type": "Number"},
-{"name": "Desired Decimal Places", "type": "Number"}]
+[{"name": "Average Temperature", "type": "Number"},{"name": "Desired Decimal Places", "type": "Number"}]
 Query:
 Round off the average temperature to the desired decimal places
 Solution:
-{
-	"functionName": "RoundOff",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Average Temperature",
-			"type": "Variable",
-			"arguments": []
-		},
-		{
-			"functionName": "Desired Decimal Places",
-			"type": "Variable",
-			"arguments": []
-		}
- 	]
-}
+{"functionName":"RoundOff","type":"Function","arguments":[{"functionName":"Average Temperature","type":"Variable","arguments":[]},{"functionName":"Desired Decimal Places","type":"Variable","arguments":[]}]}
 
 Context Variables:
-[{"name": "Total Items", "type": "Number"},
-[{"name": "Employee details", "type": "Multifield"},
-{"name": "Desired Decimal Places", "type": "Number"}]
+[{"name": "Employee details", "type": "Multifield"}]
 Query:
 Count how many entries has name available in Employee details
 Solution:
-{
-	"functionName": "CountPresentValuesInListOfMultiField",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Employee details",
-			"type": "Variable",
-			"arguments": []
-		},
-		{
-			"functionName": "Name",
-			"type": "Constant",
-			"arguments": []
-		}
- 	]
-}
-//
+{"functionName":"CountPresentValuesInListOfMultiField","type":"Function","arguments":[{"functionName":"Employee details","type":"Variable","arguments":[]},{"functionName":"Name","type":"Constant","arguments":[]}]}
+
 Context Variables:
-[{"name": "Sales Event Daterange","type": "Date Range"},
-{"name": "Employee details", "type": "Multifield"},
-{"name": "Date of attendance", "type": "Date"}]
+[{"name": "Date of attendance", "type": "Date"},{"name": "Sales Event Daterange", "type": "Date Range"}]
 Query:
 Check if the date of attendance was during the sales event
 Solution:
-{
-	"functionName": "DateInRange",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Date of attendance",
-			"type": "Variable",
-			"arguments": []
-		},
-		{
-			"functionName": "Sales Event Daterange",
-			"type": "Variable",
-			"arguments": []
-		}
- 	]
-}
+{"functionName":"DateInRange","type":"Function","arguments":[{"functionName":"Date of attendance","type":"Variable","arguments":[]},{"functionName":"Sales Event Daterange","type":"Variable","arguments":[]}]}
 
 Context Variables:
-[{"name": "Sales Event Daterange","type": "Date Range"}
-{"name": "Series A Funding dates","type": "Date Range"},
-{"name": "Date of attendance", "type": "Date"}]
+[{"name": "Series A Funding dates", "type": "Date Range"}]
 Query:
 Check if the Series A funding dates clashes with Series B Funding dates.
 Solution:
-{
-	"functionName": "DateTimeRangesOverlaps",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Series A Funding dates",
-			"type": "Variable",
-			"arguments": []
-		},
-		{
-			"functionName": "",
-			"type": "Constant",
-			"arguments": []
-		}
- 	]
-}
-
+{"functionName":"DateTimeRangesOverlaps","type":"Function","arguments":[{"functionName":"Series A Funding dates","type":"Variable","arguments":[]},{"functionName":"","type":"Constant","arguments":[]}]}
 
 Context Variables:
-[{"name": "Sales Event Daterange","type": "Date Range"}
-{"name": "Series A Funding dates","type": "Date Range"},
-{"name": "Project Deadline", "type": "Date"},]
-Query:
-Check if we have already passed the Project Deadline.
-Solution:
-{
-	"functionName": "IsPastDate",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Project Deadline",
-			"type": "Variable",
-			"arguments": []
-		}
- 	]
-}
-//
-Context Variables:
-[{"name": "Sales Event Daterange","type": "Date Range"}
-{"name": "Products", "type": "List"},
-{"name": "Tax Field Name", "type": "String"}]
+[{"name": "Products", "type": "List"}]
 Query:
 For each product, add the "Bonus" and "Salary" fields and store the result in the "Result" field.
 Solution:
-{
-	"functionName": "AddNumberFieldsInListOfMultifield",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Products",
-			"type": "Variable",
-			"arguments": []
-		},
-		{
-			"functionName": "Bonus",
-			"type": "Constant",
-			"arguments": []
-		},
-		{
-			"functionName": "Salary",
-			"type": "Constant",
-			"arguments": []
-		}
- 	]
-}
+{"functionName":"AddListNumberFields","type":"Function","arguments":[{"functionName":"Products","type":"Variable","arguments":[]},{"functionName":"Bonus","type":"Constant","arguments":[]},{"functionName":"Salary","type":"Constant","arguments":[]}]}
 
 Context Variables:
-[{"name": "Sales Event Daterange","type": "Date Range"}
-{"name": "Employee Names", "type": "List"},
-{"name": "Tax Field Name", "type": "String"},
-{"name": "Employee Name", "type": "String"}]
+[{"name": "Employee Names", "type": "List"},{"name": "Employee Name", "type": "String"}]
 Query:
 Find the match for Employee Name in the list of employee names.
 Solution:
-{
-	"functionName": "FirstMatch",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Employee Names",
-			"type": "Variable",
-			"arguments": []
-		},
-		{
-			"functionName": "Employee Name",
-			"type": "Variable",
-			"arguments": []
-		}
- 	]
-}
+{"functionName":"FirstMatch","type":"Function","arguments":[{"functionName":"Employee Names","type":"Variable","arguments":[]},{"functionName":"Employee Name","type":"Variable","arguments":[]}]}
 
 Context Variables:
-{"name": "Sales Event Daterange","type": "Date Range"}
-{"name": "Employee Names", "type": "List"},
-{"name": "Top Songs", "type": "List"}, ,
-{"name": "Number of songs required", "type": "Number"}]
-Query:
-Return the Number of songs required items from the top songs list
-Solution:
-{
-	"functionName": "LeadingItems",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Top Songs",
-			"type": "Variable",
-			"arguments": []
-		},
-		{
-			"functionName": "Number of songs required",
-			"type": "Variable",
-			"arguments": []
-		}
- 	]
-}
-//
-Context Variables:
-{"name": "Sales Event Daterange","type": "Date Range"}
-{"name": "Employee Names", "type": "List"},
-{"name": "OrderAmount", "type": "Number"}, ,
-{"name": "Number of songs required", "type": "Number"}]
-Query:
-Check if OrderAmount is greater/more than 3
-Solution:
-{
-	"functionName": "GreaterThan",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "OrderAmount",
-			"type": "Variable",
-			"arguments": []
-		},
-		{
-			"functionName": "3",
-			"type": "Constant",
-			"arguments": []
-		}
- 	]
-}
-
-Context Variables:
-[{"name": "Sales Event Daterange","type": "Date Range"}
-{"name": "Employee Names", "type": "List"},
-{"name": "marks", "type": "Number"}, ,
-{"name": "Number of songs required", "type": "Number"}]
-Query:
-Are the marks different from 90?
-Solution:
-{
-	"functionName": "NotEqualTo",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "marks",
-			"type": "Variable",
-			"arguments": []
-		},
-		{
-			"functionName": "90",
-			"type": "Constant",
-			"arguments": []
-		}
- 	]
-}
-
-Context Variables:
-[{"name": "Sales Event Daterange","type": "Date Range"}
-{"name": "Employee Names", "type": "List"},
-{"name": "Min Age", "type": "Number"}, ,
-{"name": "Age", "type": "Number"}]
-Query:
-Does the age meet or fall below the minimum age requirement?
-Solution:
-{
-	"functionName": "LessThanOrEqualTo",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "marks",
-			"type": "Variable",
-			"arguments": []
-		},
-		{
-			"functionName": "Min Age",
-			"type": "Variable",
-			"arguments": []
-		}
- 	]
-}
-//
-Context Variables:
-[{"name": "Sales Event Daterange","type": "Date Range"}
-{"name": "Cover letter", "type": "Text"},
-{"name": "Min Age", "type": "Number"}, ,
-{"name": "Age", "type": "Number"}]
+[{"name": "Cover letter", "type": "Text"}]
 Query:
 Fetch a list of strings between the word "Hello" and "Thank you" in Cover letter
 Solution:
-{
-	"functionName": "SubStringListBetweenStrings",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "Cover letter",
-			"type": "Variable",
-			"arguments": []
-		},
-		{
-			"functionName": "Hello",
-			"type": "Constant",
-			"arguments": []
-		},
-		{
-			"functionName": "Thank you",
-			"type": "Constant",
-			"arguments": []
-		}
- 	]
-}
+{"functionName":"SubStringListBetweenStrings","type":"Function","arguments":[{"functionName":"Cover letter","type":"Variable","arguments":[]},{"functionName":"Hello","type":"Constant","arguments":[]},{"functionName":"Thank you","type":"Constant","arguments":[]}]}
 
-Context Variables:
-[{"name": "user id", "type": "Text"},
-{"name": "password", "type": "Number"},
-{"name": "Min Age", "type": "Number"}, ,
-{"name": "Age", "type": "Number"}]
-Query:
-Do a case sensitive search for user id in password.
-Solution:
-{
-	"functionName": "CaseSensitiveSearch",
-	"type": "Function",
-	"arguments": [
-		{
-			"functionName": "password",
-			"type": "Variable",
-			"arguments": []
-		},
-		{
-			"functionName": "user id",
-			"type": "Variable",
-			"arguments": []
-		}
- 	]
-}
-
-Context Variables:
-[{"name": "user Name", "type": "Text"},
-{"name": "password", "type": "Number"},
-{"name": "Min Age", "type": "Number"}, ,
-{"name": "Age", "type": "Number"}]
-Query:
-Generate a random ID for user
-Solution:
-{
-	"functionName": "Guid",
-	"type": "Function",
-	"arguments": []
-}
-
-Context Variables:
-[{"name": "Series B funding dates", "type": "Date Range"}]
-Query:
-Check if the Series B funding dates clashes with the following date range : 1st August 2024 9 AM to 15th August 2024 4 PM including time.
-Solution:
-{
-  "functionName": "DateTimeRangesOverlaps",
-  "type": "Function",
-  "arguments": [
-    {
-      "functionName": "Series B funding",
-      "type": "Variable",
-      "arguments": [
-      ]
-    },
-    {
-      "functionName": "01/08/2024 09:00 to 15/08/2024 16:00",
-      "type": "Constant",
-      "arguments": [
-      ]
-    }
-  ]
-}

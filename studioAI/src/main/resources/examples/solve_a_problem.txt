@@ -2,317 +2,42 @@ To help you, here are some examples of what I expect
 
 ### Example 1 - SMALL Dataset → Direct Data:
 Query: Return list of users with name and age
-Input Variables: {
-  "users": [
-    { "fullName": "John Doe", "age": 30 },
-    { "fullName": "Jane Smith", "age": 25 },
-    { "fullName": "Bob Wilson", "age": 35 }
-  ]
-}
-Expected Output: {
-  "name": "userList",
-  "type": "List",
-  "subContextVariables": {
-    "name": "",
-    "type": "MultiField",
-    "subContextVariables": [
-      { "name": "name", "type": "Text" },
-      { "name": "age", "type": "Number" }
-    ]
-  }
-}
-Actual output: {
-  "outputVariables": [{
-    "name": "userList",
-    "type": "List",
-    "value": [
-      { "name": "John Doe", "age": 30 },
-      { "name": "Jane Smith", "age": 25 },
-      { "name": "Bob Wilson", "age": 35 }
-    ]
-  }],
-  "confidenceScore": 100,
-  "explanation": "Extracted name and age for all users from the provided data."
-}
+Input Variables: {"users":[{"fullName":"John Doe","age":30},{"fullName":"Jane Smith","age":25},{"fullName":"Bob Wilson","age":35}]}
+Expected Output: {"name":"userList","type":"List","subContextVariables":{"name":"","type":"MultiField","subContextVariables":[{"name":"name","type":"Text"},{"name":"age","type":"Number"}]}}
+Actual output: {"outputVariables":[{"name":"userList","type":"List","value":[{"name":"John Doe","age":30},{"name":"Jane Smith","age":25},{"name":"Bob Wilson","age":35}]}],"confidenceScore":100,"explanation":"Extracted name and age for all users from the provided data."}
 
 ### Example 2 - LARGE Dataset → Script (Clean HTML Tags):
 Query: Clean HTML tags from email addresses and return name and email
-Input Variables: {
-  "users": [
-    { "fullName": "John Doe", "Email": "<span>john@example.com</span>" },
-    { "fullName": "Jane Smith", "Email": "<div>jane@test.com</div>" },
-    { "fullName": "Bob Wilson", "Email": "bob@company.com" },
-    ... (47 more users - total 50)
-  ]
-}
-Expected Output: {
-  "name": "cleanedUsers",
-  "type": "List",
-  "subContextVariables": {
-    "name": "",
-    "type": "MultiField",
-    "subContextVariables": [
-      { "name": "name", "type": "Text" },
-      { "name": "email", "type": "Text" }
-    ]
-  }
-}
-Actual output: {
-  "outputVariables": [{
-    "name": "cleanedUsers",
-    "type": "List",
-    "responseType": "script",
-    "scriptLanguage": "javascript",
-    "script": "function transform(inputJson) { const input = JSON.parse(inputJson); return input.users.map(u => { let cleanEmail = u.Email || ''; while (cleanEmail.indexOf('<') !== -1) { const start = cleanEmail.indexOf('<'); const end = cleanEmail.indexOf('>', start); if (end !== -1) { cleanEmail = cleanEmail.substring(0, start) + cleanEmail.substring(end + 1); } else { break; } } return { name: u.fullName, email: cleanEmail.trim() }; }); }"
-  }],
-  "confidenceScore": 95,
-  "explanation": "Cleaned HTML tags from email addresses and extracted user names for all users."
-}
+Input Variables: {"users":[{"fullName":"John Doe","Email":"<span>john@example.com</span>"},{"fullName":"Jane Smith","Email":"<div>jane@test.com</div>"},... (50 total)]}
+Expected Output: {"name":"cleanedUsers","type":"List","subContextVariables":{"name":"","type":"MultiField","subContextVariables":[{"name":"name","type":"Text"},{"name":"email","type":"Text"}]}}
+Actual output: {"outputVariables":[{"name":"cleanedUsers","type":"List","responseType":"script","scriptLanguage":"javascript","script":"function transform(inputJson) { const input = JSON.parse(inputJson); return input.users.map(u => { let cleanEmail = u.Email || ''; while (cleanEmail.indexOf('<') !== -1) { const start = cleanEmail.indexOf('<'); const end = cleanEmail.indexOf('>', start); if (end !== -1) { cleanEmail = cleanEmail.substring(0, start) + cleanEmail.substring(end + 1); } else { break; } } return { name: u.fullName, email: cleanEmail.trim() }; }); }"}],"confidenceScore":95,"explanation":"Cleaned HTML tags from email addresses and extracted user names for all users."}
 
 ### Example 3 - LARGE Dataset → Script (Currency Normalization):
 Query: Normalize prices by removing currency symbols and convert to numbers
-Input Variables: {
-  "products": [
-    { "productName": "Laptop", "price": "$1,200.00" },
-    { "productName": "Mouse", "price": "£25.99" },
-    { "productName": "Keyboard", "price": "50 USD" },
-    { "productName": "Monitor", "price": "300 GBP" },
-    ... (46 more products - total 50)
-  ]
-}
-Expected Output: {
-  "name": "normalizedProducts",
-  "type": "List",
-  "subContextVariables": {
-    "name": "",
-    "type": "MultiField",
-    "subContextVariables": [
-      { "name": "name", "type": "Text" },
-      { "name": "price", "type": "Number" }
-    ]
-  }
-}
-Actual output: {
-  "outputVariables": [{
-    "name": "normalizedProducts",
-    "type": "List",
-    "responseType": "script",
-    "scriptLanguage": "javascript",
-    "script": "function transform(inputJson) { const input = JSON.parse(inputJson); return input.products.map(p => { let priceStr = p.price || ''; priceStr = priceStr.split('£').join('').split('$').join('').split('USD').join('').split('GBP').join('').split(',').join('.').trim(); const priceNum = parseFloat(priceStr); return { name: p.productName, price: isNaN(priceNum) ? priceStr : priceNum }; }); }"
-  }],
-  "confidenceScore": 95,
-  "explanation": "Normalized all product prices by removing currency symbols (£, $, USD, GBP) and converting to numeric values."
-}
+Input Variables: {"products":[{"productName":"Laptop","price":"$1,200.00"},{"productName":"Mouse","price":"£25.99"},... (50 total)]}
+Expected Output: {"name":"normalizedProducts","type":"List","subContextVariables":{"name":"","type":"MultiField","subContextVariables":[{"name":"name","type":"Text"},{"name":"price","type":"Number"}]}}
+Actual output: {"outputVariables":[{"name":"normalizedProducts","type":"List","responseType":"script","scriptLanguage":"javascript","script":"function transform(inputJson) { const input = JSON.parse(inputJson); return input.products.map(p => { let priceStr = p.price || ''; priceStr = priceStr.split('£').join('').split('$').join('').split('USD').join('').split('GBP').join('').split(',').join('.').trim(); const priceNum = parseFloat(priceStr); return { name: p.productName, price: isNaN(priceNum) ? priceStr : priceNum }; }); }"}],"confidenceScore":95,"explanation":"Normalized all product prices by removing currency symbols and converting to numeric values."}
 
-### Example 4 - LARGE Dataset → Script (Missing Data & Whitespace):
-Query: Extract user info with clean names and email domains
-Input Variables: {
-  "users": [
-    { "fullName": "John  Doe", "email": "john@example.com" },
-    { "fullName": "Jane   Smith", "email": "" },
-    { "fullName": "Bob Wilson  ", "email": "bob@company.com" },
-    ... (47 more users - total 50, some with missing email or extra spaces)
-  ]
-}
-Expected Output: {
-  "name": "cleanedUsers",
-  "type": "List",
-  "subContextVariables": {
-    "name": "",
-    "type": "MultiField",
-    "subContextVariables": [
-      { "name": "name", "type": "Text" },
-      { "name": "email", "type": "Text" },
-      { "name": "domain", "type": "Text" }
-    ]
-  }
-}
-Actual output: {
-  "outputVariables": [{
-    "name": "cleanedUsers",
-    "type": "List",
-    "responseType": "script",
-    "scriptLanguage": "javascript",
-    "script": "function transform(inputJson) { const input = JSON.parse(inputJson); return input.users.map(u => { let name = (u.fullName || '').trim(); while (name.indexOf('  ') !== -1) { name = name.split('  ').join(' '); } const emailParts = (u.email || '').split('@'); const domain = emailParts.length > 1 ? emailParts[1] : null; return { name: name, email: u.email || null, domain: domain }; }); }"
-  }],
-  "confidenceScore": 85,
-  "explanation": "Extracted user information, cleaned extra whitespace from names, and extracted email domains. Handled missing email addresses by setting them to null.",
-  "suggestion": "Some users have missing email addresses. Consider validating input data."
-}
-
-### Example 5 - AI Judgment Task → Direct Data (Even with Large Input):
+### Example 4 - AI Judgment Task → Direct Data (Even with Large Input):
 Query: Categorize products by sentiment based on reviews
-Input Variables: {
-  "products": [
-    { "name": "Laptop Pro", "review": "Amazing performance, highly recommend!" },
-    { "name": "Wireless Mouse", "review": "Terrible quality, stopped working after a week." },
-    { "name": "Keyboard", "review": "It's okay, nothing special." },
-    ... (47 more products - total 50)
-  ]
-}
-Expected Output: {
-  "name": "categorizedProducts",
-  "type": "List",
-  "subContextVariables": {
-    "name": "",
-    "type": "MultiField",
-    "subContextVariables": [
-      { "name": "name", "type": "Text" },
-      { "name": "sentiment", "type": "Text" }
-    ]
-  }
-}
-Actual output: {
-  "outputVariables": [{
-    "name": "categorizedProducts",
-    "type": "List",
-    "value": [
-      { "name": "Laptop Pro", "sentiment": "Positive" },
-      { "name": "Wireless Mouse", "sentiment": "Negative" },
-      { "name": "Keyboard", "sentiment": "Neutral" },
-      ... (47 more items)
-    ]
-  }],
-  "confidenceScore": 90,
-  "explanation": "Analyzed sentiment for all 50 products based on their reviews and categorized them as Positive, Negative, or Neutral."
-}
+Input Variables: {"products":[{"name":"Laptop Pro","review":"Amazing performance, highly recommend!"},{"name":"Wireless Mouse","review":"Terrible quality, stopped working after a week."},... (50 total)]}
+Expected Output: {"name":"categorizedProducts","type":"List","subContextVariables":{"name":"","type":"MultiField","subContextVariables":[{"name":"name","type":"Text"},{"name":"sentiment","type":"Text"}]}}
+Actual output: {"outputVariables":[{"name":"categorizedProducts","type":"List","value":[{"name":"Laptop Pro","sentiment":"Positive"},{"name":"Wireless Mouse","sentiment":"Negative"},... (all 50 items)]}],"confidenceScore":90,"explanation":"Analyzed sentiment for all 50 products based on their reviews and categorized them as Positive, Negative, or Neutral."}
 
-### Example 6 - Large Input → Small Output (Count) → Direct Data:
+### Example 5 - Large Input → Small Output (Count) → Direct Data:
 Query: Count users by role
-Input Variables: {
-  "users": [
-    { "name": "John", "role": "admin" },
-    { "name": "Jane", "role": "user" },
-    { "name": "Bob", "role": "user" },
-    ... (97 more users - total 100)
-  ]
-}
-Expected Output: {
-  "name": "roleCounts",
-  "type": "MultiField",
-  "subContextVariables": [
-    { "name": "admin", "type": "Number" },
-    { "name": "user", "type": "Number" },
-    { "name": "guest", "type": "Number" }
-  ]
-}
-Actual output: {
-  "outputVariables": [{
-    "name": "roleCounts",
-    "type": "MultiField",
-    "value": { "admin": 5, "user": 90, "guest": 5 }
-  }],
-  "confidenceScore": 100,
-  "explanation": "Counted all users and grouped them by role: 5 admins, 90 regular users, and 5 guests."
-}
+Input Variables: {"users":[{"name":"John","role":"admin"},{"name":"Jane","role":"user"},... (100 total)]}
+Expected Output: {"name":"roleCounts","type":"MultiField","subContextVariables":[{"name":"admin","type":"Number"},{"name":"user","type":"Number"},{"name":"guest","type":"Number"}]}
+Actual output: {"outputVariables":[{"name":"roleCounts","type":"MultiField","value":{"admin":5,"user":90,"guest":5}}],"confidenceScore":100,"explanation":"Counted all users and grouped them by role: 5 admins, 90 regular users, and 5 guests."}
 
-### Example 7 - Large Input → Small Output (Top N) → Direct Data:
+### Example 6 - Large Input → Small Output (Top N) → Direct Data:
 Query: Get top 10 users by age
-Input Variables: {
-  "users": [
-    { "name": "John", "age": 30 },
-    { "name": "Jane", "age": 65 },
-    { "name": "Bob", "age": 45 },
-    ... (197 more users - total 200)
-  ]
-}
-Expected Output: {
-  "name": "topUsers",
-  "type": "List",
-  "subContextVariables": {
-    "name": "",
-    "type": "MultiField",
-    "subContextVariables": [
-      { "name": "name", "type": "Text" },
-      { "name": "age", "type": "Number" }
-    ]
-  }
-}
-Actual output: {
-  "outputVariables": [{
-    "name": "topUsers",
-    "type": "List",
-    "value": [
-      { "name": "Jane", "age": 65 },
-      { "name": "Mike", "age": 62 },
-      { "name": "Sarah", "age": 60 },
-      ... (7 more - total 10)
-    ]
-  }],
-  "confidenceScore": 100,
-  "explanation": "Identified and returned the top 10 users sorted by age in descending order."
-}
+Input Variables: {"users":[{"name":"John","age":30},{"name":"Jane","age":65},... (200 total)]}
+Expected Output: {"name":"topUsers","type":"List","subContextVariables":{"name":"","type":"MultiField","subContextVariables":[{"name":"name","type":"Text"},{"name":"age","type":"Number"}]}}
+Actual output: {"outputVariables":[{"name":"topUsers","type":"List","value":[{"name":"Jane","age":65},{"name":"Mike","age":62},... (10 total)]}],"confidenceScore":100,"explanation":"Identified and returned the top 10 users sorted by age in descending order."}
 
-### Example 8 - Large Input → Small Output (Filter) → Direct Data:
-Query: Find users where age > 65
-Input Variables: {
-  "users": [
-    { "name": "John", "age": 30 },
-    { "name": "Jane", "age": 70 },
-    { "name": "Bob", "age": 45 },
-    ... (97 more users - total 100)
-  ]
-}
-Expected Output: {
-  "name": "seniorUsers",
-  "type": "List",
-  "subContextVariables": {
-    "name": "",
-    "type": "MultiField",
-    "subContextVariables": [
-      { "name": "name", "type": "Text" },
-      { "name": "age", "type": "Number" }
-    ]
-  }
-}
-Actual output: {
-  "outputVariables": [{
-    "name": "seniorUsers",
-    "type": "List",
-    "value": [
-      { "name": "Jane", "age": 70 },
-      { "name": "Mike", "age": 68 },
-      { "name": "Sarah", "age": 67 },
-      ... (12 more - total 15)
-    ]
-  }],
-  "confidenceScore": 100,
-  "explanation": "Filtered users to find those older than 65 years. Found 15 users matching this criteria."
-}
-
-
-
-
-### Example 9 - Large Input → Large Output (Transform) → Script:
+### Example 7 - Large Input → Large Output (Transform) → Script:
 Query: Extract name and email from all users
-Input Variables: {
-  "users": [
-    { "fullName": "John Doe", "email": "john@example.com", "phone": "123-456-7890", "address": "123 Main St" },
-    { "fullName": "Jane Smith", "email": "jane@test.com", "phone": "234-567-8901", "address": "456 Oak Ave" },
-    { "fullName": "Bob Wilson", "email": "bob@company.com", "phone": "345-678-9012", "address": "789 Pine Rd" },
-    ... (197 more users - total 200)
-  ]
-}
-Expected Output: {
-  "name": "userList",
-  "type": "List",
-  "subContextVariables": {
-    "name": "",
-    "type": "MultiField",
-    "subContextVariables": [
-      { "name": "name", "type": "Text" },
-      { "name": "email", "type": "Text" }
-    ]
-  }
-}
-Actual output: {
-  "outputVariables": [{
-    "name": "userList",
-    "type": "List",
-    "responseType": "script",
-    "scriptLanguage": "javascript",
-    "script": "function transform(inputJson) { const input = JSON.parse(inputJson); return input.users.map(u => ({ name: u.fullName, email: u.email })); }"
-  }],
-  "confidenceScore": 100,
-  "explanation": "Extracted name and email fields from all users in the dataset."
-}
+Input Variables: {"users":[{"fullName":"John Doe","email":"john@example.com","phone":"123-456-7890","address":"123 Main St"},... (200 total)]}
+Expected Output: {"name":"userList","type":"List","subContextVariables":{"name":"","type":"MultiField","subContextVariables":[{"name":"name","type":"Text"},{"name":"email","type":"Text"}]}}
+Actual output: {"outputVariables":[{"name":"userList","type":"List","responseType":"script","scriptLanguage":"javascript","script":"function transform(inputJson) { const input = JSON.parse(inputJson); return input.users.map(u => ({ name: u.fullName, email: u.email })); }"}],"confidenceScore":100,"explanation":"Extracted name and email fields from all users in the dataset."}

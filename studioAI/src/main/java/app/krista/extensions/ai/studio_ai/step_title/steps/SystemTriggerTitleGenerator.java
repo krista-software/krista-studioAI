@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.step_title.steps;
@@ -33,8 +33,9 @@ public class SystemTriggerTitleGenerator extends BaseStepTitleGenerator {
     public SystemTriggerTitleGenerator(ConversationStep conversationStep,
                                        ConversationDefinition conversationDefinition,
                                        Map<String, Object> options,
-                                       LLMService llmService) {
-        super(conversationStep, conversationDefinition, options, llmService);
+                                       LLMService llmService,
+                                       String pathFilter) {
+        super(conversationStep, conversationDefinition, options, llmService, pathFilter);
     }
 
     @Override
@@ -45,7 +46,7 @@ public class SystemTriggerTitleGenerator extends BaseStepTitleGenerator {
     @SuppressWarnings("unchecked")
     @Override
     public String extractAttributes() {
-        String scheduleType = getAttributeValue(Constants.SCHEDULE_TYPE);
+        String scheduleType = getStringAttribute(Constants.SCHEDULE_TYPE);
 
         if (scheduleType == null) {
             return "";
@@ -86,10 +87,13 @@ public class SystemTriggerTitleGenerator extends BaseStepTitleGenerator {
 
         Map<String, Object> request = getAttributeValue("request");
         if (request != null) {
-            attributesJson.addProperty("requestName", request.get("name").toString() + " (a request which executes the step)");
+            Object name = request.get("name");
+            if (name != null) {
+                attributesJson.addProperty("requestName", String.valueOf(name) + " (a request which executes the step)");
+            }
         }
 
-        String invokerId = getAttributeValue("extensionInvoker");
+        String invokerId = getStringAttribute("extensionInvoker");
         if (invokerId != null && options.containsKey("invoker")) {
             addInvokerName(attributesJson, invokerId);
         }
@@ -116,8 +120,10 @@ public class SystemTriggerTitleGenerator extends BaseStepTitleGenerator {
     private JsonArray getScheduleArray() {
         JsonArray scheduleArray = new JsonArray();
         List<Map<String, Object>> schedules = getAttributeValue("schedules");
-        for (Map<String, Object> schedule : schedules) {
-            scheduleArray.add(Constants.GSON.toJsonTree(schedule));
+        if (schedules != null) {
+            for (Map<String, Object> schedule : schedules) {
+                scheduleArray.add(Constants.GSON.toJsonTree(schedule));
+            }
         }
         return scheduleArray;
     }
@@ -130,11 +136,104 @@ public class SystemTriggerTitleGenerator extends BaseStepTitleGenerator {
      */
     @SuppressWarnings("unchecked")
     private void addInvokerName(JsonObject attributesJson, String invokerId) {
-        Map<String, String> invoker = (Map<String, String>) options.get("invoker");
+        Map<String, Object> invoker = (Map<String, Object>) options.get("invoker");
         invoker.forEach((key, value) -> {
-            if (value.equals(invokerId)) {
+            if (invokerId.equals(extractStringFromObject(value))) {
                 attributesJson.addProperty("invokerName", key + " (an extension invoker whose requests are being used)");
             }
         });
+    }
+
+    @Override
+    public String generateStepDescription() {
+        return getResponseFromLLMForDescription();
+    }
+
+    /**
+     * Extracts structured description information for System Trigger step.
+     * Includes trigger type (time/event) and schedule details.
+     *
+     * @return Structured data string for LLM prompt
+     */
+    @SuppressWarnings("unchecked")
+    @Override
+    protected String extractDescriptionInformation() {
+        StringBuilder info = new StringBuilder();
+        info.append("Step Type: System Trigger\n");
+
+        String title = getTitle();
+        if (!title.isEmpty()) {
+            info.append("Title: ").append(title).append("\n");
+        }
+
+        // Extract trigger type and details
+        String scheduleType = getStringAttribute(Constants.SCHEDULE_TYPE);
+        if (scheduleType != null) {
+            info.append("Trigger Type: ").append(scheduleType).append("\n");
+
+            if ("Time".equals(scheduleType)) {
+                extractTimeBasedTriggerDetails(info);
+            } else if ("SystemEvent".equals(scheduleType)) {
+                extractSystemEventTriggerDetails(info);
+            }
+        }
+
+        return info.toString();
+    }
+
+    /**
+     * Extracts details for time-based triggers.
+     *
+     * @param info StringBuilder to append details to
+     */
+    @SuppressWarnings("unchecked")
+    private void extractTimeBasedTriggerDetails(StringBuilder info) {
+        List<Map<String, Object>> schedules = getAttributeValue("schedules");
+        if (schedules != null && !schedules.isEmpty()) {
+            info.append("Schedules:\n");
+            for (Map<String, Object> schedule : schedules) {
+                String scheduleName = getStringFromMap(schedule, "name");
+                String cronExpression = getStringFromMap(schedule, "cronExpression");
+                String timezone = getStringFromMap(schedule, "timezone");
+
+                if (scheduleName != null && !scheduleName.isEmpty()) {
+                    info.append("- ").append(scheduleName);
+                }
+                if (cronExpression != null) {
+                    info.append(" (").append(cronExpression).append(")");
+                }
+                if (timezone != null) {
+                    info.append(" in ").append(timezone);
+                }
+                info.append("\n");
+            }
+        }
+    }
+
+    /**
+     * Extracts details for system event-based triggers.
+     *
+     * @param info StringBuilder to append details to
+     */
+    @SuppressWarnings("unchecked")
+    private void extractSystemEventTriggerDetails(StringBuilder info) {
+        Map<String, Object> request = getAttributeValue("request");
+        if (request != null) {
+            String requestName = getStringFromMap(request, "name");
+            if (requestName != null) {
+                info.append("Request: ").append(requestName).append("\n");
+            }
+        }
+
+        String invokerId = getStringAttribute("extensionInvoker");
+        if (invokerId != null && options.containsKey("invoker")) {
+            Map<String, Object> invoker = (Map<String, Object>) options.get("invoker");
+            for (Map.Entry<String, Object> entry : invoker.entrySet()) {
+                if (invokerId.equals(extractStringFromObject(entry.getValue()))) {
+                    info.append("Extension: ").append(entry.getKey()).append("\n");
+                    break;
+                }
+            }
+        }
     }
 }

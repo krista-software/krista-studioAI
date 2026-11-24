@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.prompts;
@@ -40,12 +40,17 @@ public class LoopPrompt {
 
     @SuppressWarnings("unchecked")
     public static String get(List<AIContextVariable> contextVariables, Map<String, Object> options, String query) {
+        String prompt;
         if (INSTANCE != null) {
-            return INSTANCE.base.replace(CONTEXT_VARIABLES, contextVariables.toString()).replace(QUERY, query) + INSTANCE.examples;
+            prompt = INSTANCE.base.replace(CONTEXT_VARIABLES, contextVariables.toString()).replace(QUERY, query);
+        } else {
+            String base = ResourceLoader.getResourceFileAsString("prompts/loop.txt");
+            String examples = ResourceLoader.getResourceFileAsString("examples/loop.txt");
+            INSTANCE = new LoopPrompt(base, examples);
+            prompt = INSTANCE.base.replace(CONTEXT_VARIABLES, contextVariables.toString()).replace(QUERY, query);
         }
-        String base = ResourceLoader.getResourceFileAsString("prompts/loop.txt");
-        String examples = ResourceLoader.getResourceFileAsString("examples/loop.txt");
-        INSTANCE = new LoopPrompt(base, examples);
-        return INSTANCE.base.replace(CONTEXT_VARIABLES, contextVariables.toString()).replace(QUERY, query) + INSTANCE.examples;
+
+
+        return prompt + INSTANCE.examples;
     }
 }

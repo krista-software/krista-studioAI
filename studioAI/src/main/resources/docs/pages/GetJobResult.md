@@ -4,7 +4,7 @@
 
 The **Get Job Result** catalog request retrieves the status and result of an asynchronous job created by [Generate Step JSON Job](pages/GenerateStepJSONJob.md). This request allows you to poll for job completion and retrieve the generated step JSON when ready.
 
-Jobs can have three statuses: **PENDING** (still processing), **COMPLETE** (successfully finished), or **FAILED** (encountered an error). Completed and failed jobs are automatically deleted after retrieval.
+Jobs can have four statuses: **PENDING** (still processing), **AWAITING_INPUT** (AI needs your response), **COMPLETE** (successfully finished), or **FAILED** (encountered an error). Completed and failed jobs are automatically deleted after retrieval. Jobs expire after 7 days.
 
 ## Request Details
 
@@ -25,8 +25,10 @@ Jobs can have three statuses: **PENDING** (still processing), **COMPLETE** (succ
 
 | Parameter | Type | Description | Example |
 |-----------|------|-------------|---------|
-| **Status** | Text | Current status of the job | "PENDING", "COMPLETE", or "FAILED" |
-| **Generated result** | Text (JSON) | Generated step JSON (or original if PENDING/FAILED) | `{"stepId": "...", "title": "...", ...}` |
+| **Status** | Text | Current status of the job | "PENDING", "AWAITING_INPUT", "COMPLETE", or "FAILED" |
+| **Generated result** | Text (JSON) | Generated step JSON (only returned for COMPLETE status) | `{"stepId": "...", "title": "...", ...}` |
+| **Question** | Text | Question or confirmation message from the AI (only returned for AWAITING_INPUT status) | "Which entity should I use for the student data?" |
+| **Error** | Text | Error message describing what went wrong (only returned for FAILED status) | "LLM service connection timeout" |
 
 ## Validation Rules
 
@@ -132,7 +134,29 @@ Jobs can have three statuses: **PENDING** (still processing), **COMPLETE** (succ
 
 **Note**: Job is automatically deleted after this retrieval. Subsequent requests with the same Job Id will return FAILED status.
 
-### Example 3: Retrieve Failed Job
+### Example 3: Job Awaiting Input
+
+**Input**:
+```json
+{
+  "Job Id": "step_gen_a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+}
+```
+
+**Output (AI Needs Your Response)**:
+```json
+{
+  "result": "SUCCESS",
+  "outputs": {
+    "Status": "AWAITING_INPUT",
+    "Question": "Which entity should I use for the student data - 'Student' or 'StudentRecord'?"
+  }
+}
+```
+
+**Action**: Use [Submit Answer to LLM Question](pages/SubmitAnswerToLLMQuestion.md) to provide your response, then continue polling.
+
+### Example 4: Retrieve Failed Job
 
 **Input**:
 ```json
@@ -147,14 +171,34 @@ Jobs can have three statuses: **PENDING** (still processing), **COMPLETE** (succ
   "result": "SUCCESS",
   "outputs": {
     "Status": "FAILED",
-    "Generated result": "{\"stepId\": \"step_002\", \"stepType\": \"CallAPI\"}"
+    "Error": "LLM service connection timeout"
   }
 }
 ```
 
-**Note**: Original Step JSON is returned. Job is automatically deleted after this retrieval.
+**Note**: Job is automatically deleted after this retrieval.
 
-### Example 4: Complete Polling Workflow
+### Example 5: Expired Job
+
+**Input**:
+```json
+{
+  "Job Id": "step_gen_c3d4e5f6-a7b8-9012-cdef-234567890123"
+}
+```
+
+**Output (Job Expired)**:
+```json
+{
+  "result": "SUCCESS",
+  "outputs": {
+    "Status": "FAILED",
+    "Error": "Job has expired. Please retry the step generation request."
+  }
+}
+```
+
+### Example 6: Complete Polling Workflow with Bi-Directional Flow
 
 ```javascript
 // Step 1: Create job
@@ -175,21 +219,30 @@ let result = null;
 let attempts = 0;
 const maxAttempts = 20; // 20 attempts * 3 seconds = 60 seconds max
 
-while (status === "PENDING" && attempts < maxAttempts) {
+while ((status === "PENDING" || status === "AWAITING_INPUT") && attempts < maxAttempts) {
   await sleep(3000); // Wait 3 seconds
-  
+
   const pollResponse = await getJobResult({ "Job Id": jobId });
   status = pollResponse.outputs.Status;
-  result = pollResponse.outputs["Generated result"];
-  
+
+  if (status === "AWAITING_INPUT") {
+    // AI is asking a question — submit an answer
+    const question = pollResponse.outputs.Question;
+    console.log("AI asks:", question);
+    const userAnswer = await getUserInput(question); // Get user's response
+    await submitAnswerToLLMQuestion({ "Job Id": jobId, "Answer": userAnswer });
+    status = "PENDING"; // Will continue polling
+  }
+
   attempts++;
 }
 
 // Step 3: Handle result
-if (status === "COMPLETE") {
-  console.log("Step generated successfully:", result);
-} else if (status === "FAILED") {
-  console.error("Step generation failed, using original:", result);
+const finalResponse = await getJobResult({ "Job Id": jobId });
+if (finalResponse.outputs.Status === "COMPLETE") {
+  console.log("Step generated successfully:", finalResponse.outputs["Generated result"]);
+} else if (finalResponse.outputs.Status === "FAILED") {
+  console.error("Step generation failed:", finalResponse.outputs.Error);
 } else {
   console.error("Job timed out after 60 seconds");
 }
@@ -198,25 +251,27 @@ if (status === "COMPLETE") {
 ## Business Rules
 
 1. **Single Retrieval**: Completed and failed jobs are deleted after first retrieval
-2. **Pending Jobs Persist**: Jobs with PENDING status remain in storage for subsequent polls
+2. **Pending Jobs Persist**: Jobs with PENDING or AWAITING_INPUT status remain in storage for subsequent polls
 3. **Automatic Cleanup**: No manual cleanup needed for completed/failed jobs
 4. **Null Safety**: If job not found, returns FAILED status with null result
-5. **No Expiration**: Jobs do not expire automatically (pending jobs persist indefinitely)
+5. **Job Expiration**: Jobs expire after 7 days and are automatically removed — returns FAILED with expiration message
 6. **Thread-Safe**: Job retrieval is thread-safe and can be called concurrently
+7. **AWAITING_INPUT**: When the AI needs clarification or confirmation, the job enters AWAITING_INPUT status with the question in the Question output field
 
 ## Limitations
 
 - **Single Retrieval Only**: Cannot retrieve the same completed/failed job twice
 - **No Job History**: No record of jobs after they are deleted
-- **No Progress Indication**: Status is binary (PENDING/COMPLETE/FAILED) with no percentage
+- **No Progress Indication**: No percentage-based progress tracking
 - **No Job Metadata**: Cannot retrieve job creation time, parameters, or other metadata
 - **No Job Listing**: Cannot list all jobs or query jobs by criteria
+- **7-Day Expiration**: Jobs older than 7 days are automatically expired
 
 ## Best Practices
 
 1. **Polling Interval**: Wait 2-5 seconds between polls to avoid excessive requests
 2. **Timeout Logic**: Implement maximum polling attempts (e.g., 20 attempts = 60 seconds)
-3. **Handle All Statuses**: Implement logic for PENDING, COMPLETE, and FAILED statuses
+3. **Handle All Statuses**: Implement logic for PENDING, AWAITING_INPUT, COMPLETE, and FAILED statuses
 4. **Store Results**: Save generated step JSON immediately upon COMPLETE status
 5. **Retry on Failure**: Consider creating a new job if status is FAILED
 6. **Exponential Backoff**: Optionally increase polling interval over time (e.g., 2s, 3s, 5s, 8s)
@@ -233,6 +288,7 @@ if (status === "COMPLETE") {
 ## Related Catalog Requests
 
 - [Generate Step JSON Job](pages/GenerateStepJSONJob.md) - Create asynchronous step generation job
+- [Submit Answer to LLM Question](pages/SubmitAnswerToLLMQuestion.md) - Respond to AI questions during generation
 - [Generate Step JSON](pages/GenerateStepJSON.md) - Synchronous step generation alternative
 
 ## Technical Implementation
@@ -245,28 +301,32 @@ if (status === "COMPLETE") {
 ### Key Components
 1. **AsyncDbService**: Manages job storage and retrieval using KeyValueStore
 2. **AIAsyncJob**: Data structure containing job status and result
-3. **AsyncJobStatus**: Enum with values PENDING, COMPLETE, FAILED
+3. **AsyncJobStatus**: Enum with values PENDING, AWAITING_INPUT, COMPLETE, FAILED
 
 ### Processing Flow
-1. Validate Text-Centric LLM is configured
+1. Validate Primary LLM is configured
 2. Get AsyncDbService instance
 3. Check if job exists in storage
-4. If job exists:
+4. Check if job has expired (older than 7 days) — if expired, remove and return FAILED with expiration message
+5. If job exists:
    - Retrieve AIAsyncJob object
    - Get job status
-   - **If COMPLETE**: Delete job from storage, return COMPLETE status with result
-   - **If PENDING**: Keep job in storage, return PENDING status with current result
-   - **If FAILED**: Delete job from storage, return FAILED status with result
-5. If job doesn't exist: Return FAILED status with null result
-6. On exception: Return FAILED status with null result
+   - **If COMPLETE**: Delete job from storage, return COMPLETE status with Generated result
+   - **If PENDING**: Keep job in storage, return PENDING status
+   - **If AWAITING_INPUT**: Keep job in storage, return AWAITING_INPUT status with Question
+   - **If FAILED**: Delete job from storage, return FAILED status with Error message
+6. If job doesn't exist: Return FAILED status with null result
+7. On exception: Return FAILED status with null result
 
 ### Job Status Handling
 
 ```
-PENDING  → Keep in storage, return current result
-COMPLETE → Delete from storage, return generated result
-FAILED   → Delete from storage, return original result
-NOT_FOUND → Return FAILED with null
+PENDING        → Keep in storage, return PENDING status
+AWAITING_INPUT → Keep in storage, return Question field
+COMPLETE       → Delete from storage, return Generated result
+FAILED         → Delete from storage, return Error message
+EXPIRED        → Delete from storage, return FAILED with expiration message
+NOT_FOUND      → Return FAILED with null
 ```
 
 ## Troubleshooting
@@ -311,9 +371,27 @@ NOT_FOUND → Return FAILED with null
 - This is expected behavior (not a bug)
 - Create a new job if you need to regenerate the step
 
+### Issue: Job returns AWAITING_INPUT but no question is shown
+
+**Cause**: The Question output field may be empty or the client is not reading it
+
+**Resolution**:
+- Check the `Question` field in the output (not `Generated result`)
+- Use [Submit Answer to LLM Question](pages/SubmitAnswerToLLMQuestion.md) to respond
+- If Question is empty, check extension logs for issues
+
+### Issue: Job expired
+
+**Cause**: Job is older than 7 days
+
+**Resolution**:
+- Create a new job using [Generate Step JSON Job](pages/GenerateStepJSONJob.md) with the same parameters
+- Respond to AWAITING_INPUT prompts promptly to avoid expiration
+
 ## See Also
 
 - [Generate Step JSON Job](pages/GenerateStepJSONJob.md) - Create asynchronous jobs
+- [Submit Answer to LLM Question](pages/SubmitAnswerToLLMQuestion.md) - Respond to AI questions
 - [Generate Step JSON](pages/GenerateStepJSON.md) - Synchronous alternative
 - [Extension Configuration](pages/ExtensionConfiguration.md) - Configure dependencies
 - [Home](../README.md) - Extension overview and documentation index

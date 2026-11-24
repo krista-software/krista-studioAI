@@ -13,14 +13,17 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.utils;
 
 import app.krista.extensions.ai.studio_ai.constants.Constants;
 import app.krista.extensions.ai.studio_ai.dto.AIContextVariable;
+import app.krista.ksdk.entities.Entities;
 import com.fasterxml.jackson.core.type.TypeReference;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 import java.util.regex.Matcher;
@@ -29,6 +32,7 @@ import java.util.regex.Pattern;
 import static app.krista.extensions.ai.studio_ai.constants.KristaFieldTypeMap.KRISTA_FIELD_MAP;
 
 public class StepUtils {
+    private static final Logger LOGGER = LoggerFactory.getLogger(StepUtils.class);
 
     private StepUtils() {
     }
@@ -310,6 +314,33 @@ public class StepUtils {
     }
 
     /**
+     * Searches for a variable by name in nested subAIContextVariables (depth-first).
+     * Used as a fallback when a variable is not found at the top level
+     * (e.g., entity inside MultiField where LLM returns just "mail" instead of "multiField1.mail").
+     */
+    public static AIContextVariable findVariableInNestedContext(String variableName, List<AIContextVariable> contextVariables) {
+        if (variableName == null || contextVariables == null) {
+            return null;
+        }
+        for (AIContextVariable var : contextVariables) {
+            List<AIContextVariable> subVars = var.getSubAIContextVariables();
+            if (subVars != null) {
+                for (AIContextVariable subVar : subVars) {
+                    if (variableName.equals(subVar.getName())) {
+                        return subVar;
+                    }
+                }
+                // Recurse deeper
+                AIContextVariable found = findVariableInNestedContext(variableName, subVars);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
      * Helper method to safely get boolean value from map with default.
      *
      * @param map          The map to get value from
@@ -330,5 +361,145 @@ public class StepUtils {
         return "true".equals(strValue) || "1".equals(strValue);
     }
 
-}
+    /**
+     * Formats a map of requests into a JSON string for LLM prompts.
+     * Made public so it can be reused by AnalysisPromptProviderFactory.
+     *
+     * @param requests Map of requests with their metadata
+     * @param registry Entities registry for fetching entity definitions (optional, can be null)
+     * @return JSON-formatted string of requests
+     */
+    @SuppressWarnings("unchecked")
+    public static String getRequests(Map<String, Map<String, Object>> requests, Entities registry) {
+        if (requests == null) {
+            return "[]";
+        }
+        StringBuilder requestsString = new StringBuilder("[");
+        requests.values().forEach(request -> {
+            Object extensionNameObj = request.get("extensionName");
+            String extensionName = extensionNameObj == null ? "" : extensionNameObj.toString();
+            String requestJson = "{" + "\"" + "name" + "\": \"" + request.get("requestName") + "\", \"inputParams\": " +
+                    RequestInputParamsFormatter.formatInputParams((Map<String, Map<String, String>>) request.get("inputs"), (Map<String, Object>) request.get("request"), registry) + ", \"extensionName\": " +
+                    "\"" + extensionName + "\"},\n";
+            requestsString.append(requestJson);
+        });
+        requestsString.append("]");
+        return requestsString.toString();
+    }
 
+    /**
+     * Lean JSON projection of the requests map: one row per request id, with each
+     * implementing extension listed under {@code extensions}. Input parameter schemas
+     * are omitted.
+     *
+     * @param requests map keyed by {@code <requestId>_<invokerId>}
+     * @return {@code [{id, name, extensions:[{name, invokerId}, ...]}, ...]}
+     */
+    public static String getLeanRequests(Map<String, Map<String, Object>> requests) {
+        if (requests == null || requests.isEmpty()) {
+            return "[]";
+        }
+
+        Map<String, Map<String, Object>> grouped = new LinkedHashMap<>();
+        for (Map.Entry<String, Map<String, Object>> entry : requests.entrySet()) {
+            Map<String, Object> details = entry.getValue();
+            if (details == null) {
+                continue;
+            }
+            String invokerId = (String) details.get("invokerId");
+            String name = (String) details.get("requestName");
+            String extensionName = (String) details.get("extensionName");
+            // For requests with an invoker the key is "<requestId>_<invokerId>" (strip suffix);
+            // for domain-level requests with no invoker the key IS the requestId.
+            String requestId = invokerId == null ? entry.getKey() : extractRequestId(entry.getKey(), invokerId);
+            if (requestId == null || name == null) {
+                continue;
+            }
+
+            Map<String, Object> group = grouped.computeIfAbsent(requestId, id -> {
+                Map<String, Object> g = new LinkedHashMap<>();
+                g.put("id", id);
+                g.put("name", name);
+                g.put("extensions", new ArrayList<Map<String, String>>());
+                return g;
+            });
+            if (invokerId != null) {
+                @SuppressWarnings("unchecked")
+                List<Map<String, String>> extensions = (List<Map<String, String>>) group.get("extensions");
+                Map<String, String> ext = new LinkedHashMap<>();
+                ext.put("name", extensionName == null ? "" : extensionName);
+                ext.put("invokerId", invokerId);
+                extensions.add(ext);
+            }
+        }
+
+        try {
+            return Constants.OBJECT_MAPPER.writeValueAsString(grouped.values());
+        } catch (Exception e) {
+            LOGGER.warn("Failed to serialize lean requests: {}", e.getMessage());
+            return "[]";
+        }
+    }
+
+    /**
+     * Extract requestId from a {@code <requestId>_<invokerId>} composite key by stripping
+     * the trailing invokerId suffix. Splitting on {@code '_'} is unsafe because the same
+     * char appears inside each id.
+     */
+    private static String extractRequestId(String key, String invokerId) {
+        if (key == null || invokerId == null) {
+            return null;
+        }
+        String suffix = "_" + invokerId;
+        if (!key.endsWith(suffix)) {
+            return null;
+        }
+        return key.substring(0, key.length() - suffix.length());
+    }
+
+    /**
+     * Filter the requests map down to the entry chosen in the given query, parsing the
+     * {@code (<requestId>)} and {@code (<invokerId>)} annotations. Tries an exact id-pair
+     * lookup, then a requestId-only match, then falls back to the full map when the
+     * annotations don't resolve. Always fails open — never returns null/empty.
+     *
+     * @param requests       map keyed by {@code <requestId>_<invokerId>}
+     * @param confirmedQuery query text containing {@code (id)} annotations
+     * @return singleton map on hit; {@code requests} unchanged on miss
+     */
+    public static Map<String, Map<String, Object>> filterToChosenRequest(
+            Map<String, Map<String, Object>> requests, String confirmedQuery) {
+        if (requests == null || requests.isEmpty() || confirmedQuery == null) {
+            return requests;
+        }
+        Matcher m = Pattern.compile("\\(([^)]+)\\)").matcher(confirmedQuery);
+        String requestId = m.find() ? m.group(1).trim() : null;
+        String invokerId = m.find() ? m.group(1).trim() : null;
+        if (requestId == null) {
+            return requests;
+        }
+        if (invokerId != null) {
+            Map<String, Object> exact = requests.get(requestId + "_" + invokerId);
+            if (exact != null) {
+                Map<String, Map<String, Object>> single = new LinkedHashMap<>();
+                single.put(requestId + "_" + invokerId, exact);
+                return single;
+            }
+        }
+        // Match either "<requestId>_<invokerId>" or the bare "<requestId>" key
+        // (domain-level requests without an invoker binding).
+        String prefix = requestId + "_";
+        for (Map.Entry<String, Map<String, Object>> entry : requests.entrySet()) {
+            String key = entry.getKey();
+            if (key != null && (key.equals(requestId) || key.startsWith(prefix))) {
+                Map<String, Map<String, Object>> single = new LinkedHashMap<>();
+                single.put(key, entry.getValue());
+                return single;
+            }
+        }
+        LOGGER.warn("filterToChosenRequest: requestId '{}' not in requests map ({} entries); returning unfiltered map",
+                requestId, requests.size());
+        return requests;
+    }
+
+}

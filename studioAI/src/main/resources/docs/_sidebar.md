@@ -9,7 +9,8 @@
 * [Generate Step JSON](pages/GenerateStepJSON.md)
 * [Generate Step JSON Job](pages/GenerateStepJSONJob.md)
 * [Get Job Result](pages/GetJobResult.md)
-* [Generate Step Title](pages/GenerateStepTitle.md)
+* [Submit Answer to LLM Question](pages/SubmitAnswerToLLMQuestion.md)
+* [Generate Step Info](pages/GenerateStepInfo.md)
 
 **Steps**
 * [Manage Information Step](pages/steps/ManageInfoStep.md)

@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.prompts;
@@ -21,13 +21,25 @@ package app.krista.extensions.ai.studio_ai.prompts;
 public class PromptBuilderImpl implements PromptBuilder {
 
     private final StringBuilder prompt;
+    private final String dynamicContext;
+
     public PromptBuilderImpl(String basePrompt) {
         prompt = new StringBuilder(basePrompt);
+        this.dynamicContext = null;
     }
 
+    public PromptBuilderImpl(String basePrompt, String dynamicContext) {
+        prompt = new StringBuilder(basePrompt);
+        this.dynamicContext = dynamicContext;
+    }
 
     @Override
     public String build() {
         return prompt.toString();
+    }
+
+    @Override
+    public String getDynamicContext() {
+        return dynamicContext;
     }
 }

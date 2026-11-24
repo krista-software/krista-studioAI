@@ -1,4 +1,26 @@
+plugins {
+    id "jacoco"
+    id 'java'
+    id "com.github.node-gradle.node" version "3.1.0"
+    id 'maven-publish'
+    id("org.sonarqube") version "6.3.1.5724"
+}
+
 apply plugin: 'java-library'
+
+sonar {
+    properties {
+        property('sonar.projectName', 'SonarScanner for Krista Global Catalog (StudioAI with Jacoco code coverage)')
+        property("sonar.projectKey", "sonar-scanner-studioAI")
+        property("sonar.sources", "src/main/java")
+        property("sonar.tests", "src/test/java")
+        property("sonar.java.binaries", "build/classes/java/main")
+        property("sonar.java.test.binaries", "build/classes/java/test")
+        property("sonar.coverage.jacoco.xmlReportPaths", "build/reports/jacoco/test/jacocoTestReport.xml")
+        property("sonar.junit.reportPaths", "build/test-results/test")
+    }
+}
+
 group 'app.krista.extensions.essentials.ai.stepBuilder'
 
 /*
@@ -69,16 +91,18 @@ dependencies {
     testImplementation 'com.kristasoft.common:common-test:1.0.37'
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.9.0'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.9.0'
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.0.1'
+    testImplementation 'org.junit.platform:junit-platform-launcher:1.9.0'
     implementation 'com.twelvemonkeys.imageio:imageio-webp:3.10.1'
     testImplementation 'org.mockito:mockito-core:5.7.0'
     testImplementation 'org.mockito:mockito-inline:5.2.0'
-    testImplementation 'app.krista:krista-apis:1.0.110'
+    testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.16'
+    testImplementation 'app.krista:krista-apis:1.0.127-rc1'
 
-    annotationProcessor 'app.krista:extension-impl-anno-processors:1.0.115'
-    compileOnly 'app.krista:krista-apis:1.0.115'
+    annotationProcessor 'app.krista:extension-impl-anno-processors:1.0.127-rc1'
+    compileOnly 'app.krista:krista-apis:1.0.127-rc1'
     compileOnly 'org.glassfish.hk2:hk2-api:3.0.3'
 
+    compileOnly 'com.kristasoft.common:common-core:1.0.54-rc2'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'com.google.code.gson:gson:2.11.0'
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.2'
@@ -135,19 +159,6 @@ tasks.register('release', Exec) {
     ext.output = {
         return standardOutput.toString()
     }
-}
-
-jar {
-    // Set the base name of the jar (without the version and .jar extension)
-    archiveBaseName.set(computedBaseName)
-    manifest {}
-    from {
-        configurations.implementation.collect {
-            it.isDirectory() ? it : zipTree(it)
-        }
-    }
-    exclude 'META-INF/*.RSA', 'META-INF/*.SF', 'META-INF/*.DSA'
-    duplicatesStrategy = "exclude"
 }
 import java.util.regex.Pattern
 
@@ -242,9 +253,7 @@ tasks.register('generateReleaseProperties', GenerateReleasePropertiesTask) {
     group = 'build'
     description = 'Generates release.properties file with extension version and domain information'
 }
-tasks.named("jar") {
-    dependsOn tasks.named("generateReleaseProperties")
-}
+
 jar {
     // Without this dependency, the jar task may use the fallback "local" value if the file is not available during configuration.
     dependsOn tasks.named("generateReleaseProperties")
@@ -260,5 +269,481 @@ jar {
 }
 
 test {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        excludeTags 'evaluation', 'regression', 'solve-a-problem', 'solve-a-problem-flake',
+                'step-info', 'agent-content', 'conversation-content', 'step-generation'
+    }
+    jvmArgs '--add-opens', 'java.base/java.lang=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.lang.reflect=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.util=ALL-UNNAMED',
+            '-Dnet.bytebuddy.experimental=true'
 }
+
+// Run only evaluation tests: ./gradlew evaluationTest -Deval.provider=both
+tasks.register('evaluationTest', Test) {
+
+    useJUnitPlatform {
+        includeTags 'evaluation'
+    }
+    systemProperty 'eval.provider', System.getProperty('eval.provider', 'claude')
+}
+
+// Run only regression tests: ./gradlew regressionTest
+tasks.register('regressionTest', Test) {
+
+    useJUnitPlatform {
+        includeTags 'regression'
+    }
+}
+
+jacoco {
+    toolVersion = "0.8.11"
+}
+
+jacocoTestReport {
+    dependsOn test // Tests are required to run before generating the report
+    reports {
+        xml.required = true // Required for SonarQube
+        html.required = true // Nice to have for local viewing
+        csv.required = false
+    }
+}
+
+// Make sonar task depend on jacocoTestReport
+tasks.named('sonar') {
+    dependsOn jacocoTestReport
+}
+
+
+// Run Solve a Problem test suite (fast, no timeouts): ./gradlew solveAProblemTest
+tasks.register('solveAProblemTest', Test) {
+
+    useJUnitPlatform {
+        includeTags 'solve-a-problem'
+        excludeTags 'slow'
+    }
+    jvmArgs '--add-opens', 'java.base/java.lang=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.lang.reflect=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.util=ALL-UNNAMED',
+            '-Dnet.bytebuddy.experimental=true'
+
+    // Print a pretty per-class summary after the run — visible in the terminal
+    def classStats = [:]
+    afterTest { desc, result ->
+        def cls = desc.className
+        if (!classStats.containsKey(cls)) {
+            classStats[cls] = [total: 0, pass: 0, fail: 0, skip: 0, time: 0.0]
+        }
+        classStats[cls].total += 1
+        if (result.resultType.toString() == 'SUCCESS') classStats[cls].pass += 1
+        else if (result.resultType.toString() == 'FAILURE') classStats[cls].fail += 1
+        else classStats[cls].skip += 1
+        classStats[cls].time += (result.endTime - result.startTime) / 1000.0
+    }
+    afterSuite { desc, result ->
+        if (desc.parent == null) {
+            println ""
+            println "=" * 88
+            println "SOLVE A PROBLEM TEST SUITE RESULTS"
+            println "=" * 88
+            printf "%-50s %6s %6s %6s %8s%n", "Class", "Tests", "Pass", "Fail", "Time(s)"
+            println "-" * 88
+            def totals = [total: 0, pass: 0, fail: 0, skip: 0, time: 0.0]
+            classStats.keySet().sort().each { cls ->
+                def s = classStats[cls]
+                def shortName = cls.replace('app.krista.extensions.ai.studio_ai.solveAProblem.suite.', '')
+                printf "%-50s %6d %6d %6d %8.2f%n", shortName, s.total, s.pass, s.fail, s.time
+                totals.total += s.total; totals.pass += s.pass; totals.fail += s.fail; totals.time += s.time
+            }
+            println "-" * 88
+            printf "%-50s %6d %6d %6d %8.2f%n", "TOTAL", totals.total, totals.pass, totals.fail, totals.time
+            println "=" * 88
+            if (totals.fail == 0) {
+                println "✓ ALL TESTS PASSED (${totals.total}/${totals.total})"
+            } else {
+                println "✗ ${totals.fail} TEST(S) FAILED — see build/reports/tests/solveAProblemTest/index.html"
+            }
+            println ""
+        }
+    }
+}
+
+// Run Solve a Problem test suite (full, including slow tests): ./gradlew solveAProblemTestFull
+tasks.register('solveAProblemTestFull', Test) {
+
+    useJUnitPlatform {
+        includeTags 'solve-a-problem'
+    }
+    jvmArgs '--add-opens', 'java.base/java.lang=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.lang.reflect=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.util=ALL-UNNAMED',
+            '-Dnet.bytebuddy.experimental=true'
+}
+
+// Run Solve a Problem flake check (runs each flaky real-mode test multiple times via @RepeatedTest):
+// ./gradlew solveAProblemFlakeCheck (set test.llm.mode=real first in test.properties)
+tasks.register('solveAProblemFlakeCheck', Test) {
+
+    useJUnitPlatform {
+        includeTags 'solve-a-problem-flake'
+    }
+    jvmArgs '--add-opens', 'java.base/java.lang=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.lang.reflect=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.util=ALL-UNNAMED',
+            '-Dnet.bytebuddy.experimental=true'
+}
+
+// Run all Generate Step Info tests:  gradle stepInfoTest
+tasks.register('stepInfoTest', Test) {
+
+    useJUnitPlatform {
+        includeTags 'step-info'
+    }
+    jvmArgs '--add-opens', 'java.base/java.lang=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.lang.reflect=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.util=ALL-UNNAMED',
+            '-Dnet.bytebuddy.experimental=true'
+
+    // Print a pretty per-class summary after the run — visible in the terminal
+    def classStats = [:]
+    afterTest { desc, result ->
+        def cls = desc.className
+        if (!classStats.containsKey(cls)) {
+            classStats[cls] = [total: 0, pass: 0, fail: 0, skip: 0, time: 0.0]
+        }
+        classStats[cls].total += 1
+        if (result.resultType.toString() == 'SUCCESS') classStats[cls].pass += 1
+        else if (result.resultType.toString() == 'FAILURE') classStats[cls].fail += 1
+        else classStats[cls].skip += 1
+        classStats[cls].time += (result.endTime - result.startTime) / 1000.0
+    }
+    afterSuite { desc, result ->
+        if (desc.parent == null) {
+            println ""
+            println "=" * 88
+            println "GENERATE STEP INFO TEST SUITE RESULTS"
+            println "=" * 88
+            printf "%-50s %6s %6s %6s %8s%n", "Class", "Tests", "Pass", "Fail", "Time(s)"
+            println "-" * 88
+            def totals = [total: 0, pass: 0, fail: 0, skip: 0, time: 0.0]
+            classStats.keySet().sort().each { cls ->
+                def s = classStats[cls]
+                def shortName = cls.replace('app.krista.extensions.ai.studio_ai.stepInfo.suite.', '')
+                printf "%-50s %6d %6d %6d %8.2f%n", shortName, s.total, s.pass, s.fail, s.time
+                totals.total += s.total; totals.pass += s.pass; totals.fail += s.fail; totals.time += s.time
+            }
+            println "-" * 88
+            printf "%-50s %6d %6d %6d %8.2f%n", "TOTAL", totals.total, totals.pass, totals.fail, totals.time
+            println "=" * 88
+            if (totals.fail == 0) {
+                println "ALL TESTS PASSED (${totals.total}/${totals.total})"
+            } else {
+                println "${totals.fail} TEST(S) FAILED — see build/reports/tests/stepInfoTest/index.html"
+            }
+            println ""
+        }
+    }
+}
+
+// Run all Generate Content for Agent tests:  gradle agentContentTest
+tasks.register('agentContentTest', Test) {
+
+    useJUnitPlatform {
+        includeTags 'agent-content'
+    }
+    jvmArgs '--add-opens', 'java.base/java.lang=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.lang.reflect=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.util=ALL-UNNAMED',
+            '-Dnet.bytebuddy.experimental=true'
+
+    def classStats = [:]
+    afterTest { desc, result ->
+        def cls = desc.className
+        if (!classStats.containsKey(cls)) {
+            classStats[cls] = [total: 0, pass: 0, fail: 0, skip: 0, time: 0.0]
+        }
+        classStats[cls].total += 1
+        if (result.resultType.toString() == 'SUCCESS') classStats[cls].pass += 1
+        else if (result.resultType.toString() == 'FAILURE') classStats[cls].fail += 1
+        else classStats[cls].skip += 1
+        classStats[cls].time += (result.endTime - result.startTime) / 1000.0
+    }
+    afterSuite { desc, result ->
+        if (desc.parent == null) {
+            println ""
+            println "=" * 88
+            println "GENERATE CONTENT FOR AGENT TEST SUITE RESULTS"
+            println "=" * 88
+            printf "%-50s %6s %6s %6s %8s%n", "Class", "Tests", "Pass", "Fail", "Time(s)"
+            println "-" * 88
+            def totals = [total: 0, pass: 0, fail: 0, skip: 0, time: 0.0]
+            classStats.keySet().sort().each { cls ->
+                def s = classStats[cls]
+                def shortName = cls.replace('app.krista.extensions.ai.studio_ai.agentContent.suite.', '')
+                printf "%-50s %6d %6d %6d %8.2f%n", shortName, s.total, s.pass, s.fail, s.time
+                totals.total += s.total; totals.pass += s.pass; totals.fail += s.fail; totals.time += s.time
+            }
+            println "-" * 88
+            printf "%-50s %6d %6d %6d %8.2f%n", "TOTAL", totals.total, totals.pass, totals.fail, totals.time
+            println "=" * 88
+            if (totals.fail == 0) {
+                println "ALL TESTS PASSED (${totals.total}/${totals.total})"
+            } else {
+                println "${totals.fail} TEST(S) FAILED — see build/reports/tests/agentContentTest/index.html"
+            }
+            println ""
+        }
+    }
+}
+
+// Run all Generate Content for Conversation tests:  gradle conversationContentTest
+tasks.register('conversationContentTest', Test) {
+
+    useJUnitPlatform {
+        includeTags 'conversation-content'
+    }
+    jvmArgs '--add-opens', 'java.base/java.lang=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.lang.reflect=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.util=ALL-UNNAMED',
+            '-Dnet.bytebuddy.experimental=true'
+
+    def classStats = [:]
+    afterTest { desc, result ->
+        def cls = desc.className
+        if (!classStats.containsKey(cls)) {
+            classStats[cls] = [total: 0, pass: 0, fail: 0, skip: 0, time: 0.0]
+        }
+        classStats[cls].total += 1
+        if (result.resultType.toString() == 'SUCCESS') classStats[cls].pass += 1
+        else if (result.resultType.toString() == 'FAILURE') classStats[cls].fail += 1
+        else classStats[cls].skip += 1
+        classStats[cls].time += (result.endTime - result.startTime) / 1000.0
+    }
+    afterSuite { desc, result ->
+        if (desc.parent == null) {
+            println ""
+            println "=" * 88
+            println "GENERATE CONTENT FOR CONVERSATION TEST SUITE RESULTS"
+            println "=" * 88
+            printf "%-50s %6s %6s %6s %8s%n", "Class", "Tests", "Pass", "Fail", "Time(s)"
+            println "-" * 88
+            def totals = [total: 0, pass: 0, fail: 0, skip: 0, time: 0.0]
+            classStats.keySet().sort().each { cls ->
+                def s = classStats[cls]
+                def shortName = cls.replace('app.krista.extensions.ai.studio_ai.conversationContent.suite.', '')
+                printf "%-50s %6d %6d %6d %8.2f%n", shortName, s.total, s.pass, s.fail, s.time
+                totals.total += s.total; totals.pass += s.pass; totals.fail += s.fail; totals.time += s.time
+            }
+            println "-" * 88
+            printf "%-50s %6d %6d %6d %8.2f%n", "TOTAL", totals.total, totals.pass, totals.fail, totals.time
+            println "=" * 88
+            if (totals.fail == 0) {
+                println "ALL TESTS PASSED (${totals.total}/${totals.total})"
+            } else {
+                println "${totals.fail} TEST(S) FAILED — see build/reports/tests/conversationContentTest/index.html"
+            }
+            println ""
+        }
+    }
+}
+
+// Run the Step Generation suite (mock mode, default):  gradle stepGenerationTest
+tasks.register('stepGenerationTest', Test) {
+
+    useJUnitPlatform {
+        includeTags 'step-generation'
+    }
+    jvmArgs '--add-opens', 'java.base/java.lang=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.lang.reflect=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.util=ALL-UNNAMED',
+            '-Dnet.bytebuddy.experimental=true'
+
+    // Print a pretty per-class summary after the run — visible in the terminal
+    def classStats = [:]
+    afterTest { desc, result ->
+        def cls = desc.className
+        if (!classStats.containsKey(cls)) {
+            classStats[cls] = [total: 0, pass: 0, fail: 0, skip: 0, time: 0.0]
+        }
+        classStats[cls].total += 1
+        if (result.resultType.toString() == 'SUCCESS') classStats[cls].pass += 1
+        else if (result.resultType.toString() == 'FAILURE') classStats[cls].fail += 1
+        else classStats[cls].skip += 1
+        classStats[cls].time += (result.endTime - result.startTime) / 1000.0
+    }
+    afterSuite { desc, result ->
+        if (desc.parent == null) {
+            println ""
+            println "=" * 88
+            println "STEP GENERATION TEST SUITE RESULTS"
+            println "=" * 88
+            printf "%-50s %6s %6s %6s %8s%n", "Class", "Tests", "Pass", "Fail", "Time(s)"
+            println "-" * 88
+            def totals = [total: 0, pass: 0, fail: 0, skip: 0, time: 0.0]
+            classStats.keySet().sort().each { cls ->
+                def s = classStats[cls]
+                def shortName = cls.replace('app.krista.extensions.ai.studio_ai.stepGeneration.suite.', '')
+                printf "%-50s %6d %6d %6d %8.2f%n", shortName, s.total, s.pass, s.fail, s.time
+                totals.total += s.total; totals.pass += s.pass; totals.fail += s.fail; totals.time += s.time
+            }
+            println "-" * 88
+            printf "%-50s %6d %6d %6d %8.2f%n", "TOTAL", totals.total, totals.pass, totals.fail, totals.time
+            println "=" * 88
+            if (totals.fail == 0) {
+                println "ALL TESTS PASSED (${totals.total}/${totals.total})"
+            } else {
+                println "${totals.fail} TEST(S) FAILED — see build/reports/tests/stepGenerationTest/index.html"
+            }
+            println ""
+        }
+    }
+}
+
+// Run the Step Generation suite end-to-end including real-LLM tagged tests: gradle stepGenerationTestFull
+// Set test.llm.mode=real in studioAI/src/test/resources/test.properties before invoking.
+tasks.register('stepGenerationTestFull', Test) {
+
+    useJUnitPlatform {
+        includeTags 'step-generation'
+    }
+    jvmArgs '--add-opens', 'java.base/java.lang=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.lang.reflect=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.util=ALL-UNNAMED',
+            '-Dnet.bytebuddy.experimental=true'
+    systemProperty 'test.stepGeneration.full', 'true'
+}
+
+// Run only the LLM-driven dual-mode + real-mode-tagged tests against the real LLM.
+// Skips the 138 mock-only orchestration / state-machine / validation tests that would
+// produce noisy failures without scripted LLM responses.
+//
+// Usage:
+//   1. Edit studioAI/src/test/resources/test.properties:
+//        test.llm.mode=real
+//        test.llm.provider=Claude       (or OpenAI)
+//      Ensure the matching api.key is set.
+//   2. gradle stepGenerationTestReal
+//   3. Flip test.llm.mode back to mock when done.
+//
+// Scope: ~90 LLM-driven tests tagged @Tag("real-mode") — selected perStep methods (~70),
+// all phase2 structural tests (~12), MultiTurnCrossCuttingTest, ProviderParityTest, FlakeCheckTest.
+// Wall-clock ~8-12 min. Cost ~$1 per provider.
+tasks.register('stepGenerationTestReal', Test) {
+
+    useJUnitPlatform {
+        includeTags 'step-generation & real-mode'
+    }
+    filter {
+        includeTestsMatching 'app.krista.extensions.ai.studio_ai.stepGeneration.suite.perStep.*'
+        includeTestsMatching 'app.krista.extensions.ai.studio_ai.stepGeneration.suite.phase2.*'
+        includeTestsMatching 'app.krista.extensions.ai.studio_ai.stepGeneration.suite.MultiTurnCrossCuttingTest'
+        includeTestsMatching 'app.krista.extensions.ai.studio_ai.stepGeneration.suite.ProviderParityTest'
+        includeTestsMatching 'app.krista.extensions.ai.studio_ai.stepGeneration.suite.FlakeCheckTest'
+        includeTestsMatching 'app.krista.extensions.ai.studio_ai.stepGeneration.suite.unit.ConversationContextTest'
+        includeTestsMatching 'app.krista.extensions.ai.studio_ai.stepGeneration.suite.unit.CrossStepReferenceTest'
+    }
+    jvmArgs '--add-opens', 'java.base/java.lang=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.lang.reflect=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.util=ALL-UNNAMED',
+            '-Dnet.bytebuddy.experimental=true'
+    systemProperty 'test.stepGeneration.full', 'true'
+
+    // Single clean per-test line: status, time, tokens, cost, running total. Cost data is
+    // sourced from build/cost-stream.tsv written by BaseStepGenerationTest @AfterEach. We
+    // deliberately do NOT enable showStandardStreams (that would forward all LOGGER noise).
+    def costStreamFile = file('build/cost-stream.tsv')
+    doFirst {
+        if (costStreamFile.exists()) costStreamFile.delete()
+        println ""
+        println "=" * 110
+        println "STEP GENERATION REAL-MODE RUN — live per-test cost (TIME = wall, IN/OUT = LLM tokens, COST = this test, RUN = cumulative \$)"
+        println "=" * 110
+        printf "%-6s %-6s %-55s %7s %9s %9s %12s %12s%n",
+                "#", "STATUS", "TEST", "TIME", "IN-TOK", "OUT-TOK", "COST", "RUNNING"
+        println "-" * 110
+    }
+    def classStats = [:]
+    def liveCounter = [n: 0, pass: 0, fail: 0, skip: 0]
+    def runTotals = [inTok: 0L, outTok: 0L, cost: 0.0d]
+    def methodCounters = [:]  // methodName → nth-iteration matched so far
+    afterTest { desc, result ->
+        def cls = desc.className
+        if (!classStats.containsKey(cls)) {
+            classStats[cls] = [total: 0, pass: 0, fail: 0, skip: 0, time: 0.0]
+        }
+        classStats[cls].total += 1
+        def status = result.resultType.toString()
+        if (status == 'SUCCESS') { classStats[cls].pass += 1; liveCounter.pass += 1 }
+        else if (status == 'FAILURE') { classStats[cls].fail += 1; liveCounter.fail += 1 }
+        else { classStats[cls].skip += 1; liveCounter.skip += 1 }
+        classStats[cls].time += (result.endTime - result.startTime) / 1000.0
+        liveCounter.n += 1
+
+        // Pull this test's cost row from the TSV stream. Strip Gradle's "()" and "[N]" suffix
+        // from desc.name to get the bare method name (which is what @AfterEach wrote). For a
+        // @RepeatedTest with multiple iterations, take the Nth matching row in order.
+        def methodName = desc.name.replaceAll(/\(\).*$/, '')
+        methodCounters[methodName] = (methodCounters[methodName] ?: 0) + 1
+        def needed = methodCounters[methodName]
+        long inTok = 0L, outTok = 0L
+        double cost = 0.0d
+        if (costStreamFile.exists()) {
+            def matches = []
+            for (def line : costStreamFile.readLines()) {
+                def parts = line.split('\t')
+                if (parts.length >= 4 && parts[0] == methodName) {
+                    matches << parts
+                }
+            }
+            if (needed <= matches.size()) {
+                def parts = matches[needed - 1]
+                inTok = parts[1] as long
+                outTok = parts[2] as long
+                cost = parts[3] as double
+            }
+        }
+        runTotals.inTok += inTok
+        runTotals.outTok += outTok
+        runTotals.cost += cost
+
+        def shortName = cls.replace('app.krista.extensions.ai.studio_ai.stepGeneration.suite.', '')
+        def secs = ((result.endTime - result.startTime) / 1000.0)
+        def label = status == 'SUCCESS' ? 'PASS' : (status == 'FAILURE' ? 'FAIL' : 'SKIP')
+        printf "%-6d %-6s %-55s %6.1fs %9d %9d %12s %12s%n",
+                liveCounter.n,
+                label,
+                (shortName + '.' + desc.name).take(55),
+                secs,
+                inTok,
+                outTok,
+                sprintf('\$%.6f', cost),
+                sprintf('\$%.4f', runTotals.cost)
+    }
+    afterSuite { desc, result ->
+        if (desc.parent == null) {
+            println ""
+            println "=" * 88
+            println "STEP GENERATION REAL-MODE RESULTS (LLM-driven tests only)"
+            println "=" * 88
+            printf "%-50s %6s %6s %6s %8s%n", "Class", "Tests", "Pass", "Fail", "Time(s)"
+            println "-" * 88
+            def totals = [total: 0, pass: 0, fail: 0, skip: 0, time: 0.0]
+            classStats.keySet().sort().each { cls ->
+                def s = classStats[cls]
+                def shortName = cls.replace('app.krista.extensions.ai.studio_ai.stepGeneration.suite.', '')
+                printf "%-50s %6d %6d %6d %8.2f%n", shortName, s.total, s.pass, s.fail, s.time
+                totals.total += s.total; totals.pass += s.pass; totals.fail += s.fail; totals.time += s.time
+            }
+            println "-" * 88
+            printf "%-50s %6d %6d %6d %8.2f%n", "TOTAL", totals.total, totals.pass, totals.fail, totals.time
+            println "=" * 88
+            if (totals.fail == 0) {
+                println "ALL REAL-MODE TESTS PASSED (${totals.total}/${totals.total})"
+            } else {
+                println "${totals.fail} TEST(S) FAILED — see build/reports/tests/stepGenerationTestReal/index.html"
+            }
+            println ""
+        }
+    }
+}
+

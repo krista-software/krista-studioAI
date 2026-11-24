@@ -1,199 +1,30 @@
 Here are some examples to guide you:
 
-Context requests:
-[
-{"name": "Get Session for active user", "inputParams": [], "extensionName": "SessionManager"},
-{"name": "Get Session inbox id", "inputParams": [{"name": "AccountId", "type": "Text"}], "extensionName": "SessionManager"},
-{"name": "Get Session inbox id for active user", "inputParams": [{"name": "SessionId", "type": "Text"}], "extensionName": "SessionManager"}
-]
-Query:
-Schedule at 10:40am
+Context requests: [{"name":"Get Session for active user","inputParams":[],"extensionName":"SessionManager"}]
+Query: Schedule at 10:40am
 Output:
-{
-	"time": 00-10-40,
-	"timeBasedRepetition": false,
-	"months": [],
-	"days" [],
-	"title":"Trigger at 10:40 AM daily"
-}
+{"time":00-10-40,"timeBasedRepetition":false,"months":[],"days":[],"title":"Trigger at 10:40 AM daily"}
 
 
-Context requests:
-[
-{"name": "Get Session for active user", "inputParams": [], "extensionName": "Active SessionManager"},
-{"name": "Get Session inbox id", "inputParams": [{"name": "AccountId", "type": "Text"}], "extensionName": "Active SessionManager"},
-{"name": "Get Session inbox id for active user", "inputParams": [{"name": "SessionId", "type": "Text"}], "extensionName": "Active SessionManager"}
-]
-Query: "I need session for active user"
+Context requests: [{"name":"Generate Spreadsheet","inputParams":[{"name":"Data","type":"File"},{"name":"File type","type":"Text"}],"extensionName":"Microsoft 365"},{"name":"Parse Spreadsheet","inputParams":[{"name":"File","type":"File"},{"name":"Sheet Name","type":"Text"},{"name":"Has Header","type":"Boolean"}],"extensionName":"Microsoft 365"}]
+Query: Schedule at 11:53am on every Wednesdays and Fridays
 Output:
-{
-	"matchedRequest": "Get Session for active user",
-	"inputParams": [],
-	"matchedExtension": "Active SessionManager",
-}
+{"time":00-11-53,"timeBasedRepetition":false,"months":[],"days":[Wed,Fri],"title":"Trigger at 53 minutes past every 11th hour on Wednesday and Friday"}
 
 
-Context requests:
-[
-{"name": "Get Session for active user", "inputParams": [], "extensionName": "Outlook Extension"},
-{"name": "Get Session inbox id", "inputParams": [{"name": "AccountId", "type": "Text"}], "extensionName": "Excel Extension"},
-{"name": "Get Session inbox id for active user", "inputParams": [{"name": "SessionId", "type": "Text"}], "extensionName": "Microsoft Extension"}
-]
-Query: "I need session inbox id for for active user whose session is "SESSION_ID_23fwhb23f23f3""
+Context requests: [{"name":"Get Session for active user","inputParams":[],"extensionName":"WhatsApp"}]
+Query: Schedule at 5:34 on every Tue, sun of every march and July
 Output:
-{
-	"matchedRequest": "Get Session inbox id for active user",
-	"inputParams": [{"value": "SESSION_ID_23fwhb23f23f3", "matchedInput": "SessionId"}],
-	"matchedExtension": "Microsoft Extension"
-}
+{"time":00-5-34,"timeBasedRepetition":false,"months":[Mar,Jul],"days":[Tue,Sun],"title":"Trigger at 5:34 AM on Tuesdays and Sundays in March and July"}
 
 
-Context requests:
-[
-{"name": "Get Session for active user", "inputParams": [], "extensionName": "BYOE"},
-{"name": "Get Session inbox id", "inputParams": [{"name": "AccountId", "type": "Text"}], "extensionName": "Random Text Generator"},
-{"name": "Get Session inbox id for active user", "inputParams": [{"name": "SessionId", "type": "Text"}], "extensionName": "Web Automation"}
-]
-Query:
-Schedule at 21:43
+Context requests: [{"name":"Generate Spreadsheeet","inputParams":[{"name":"Data","type":"File"},{"name":"File type","type":"Text"}],"extensionName":"Guest Authentication"}]
+Query: add a schedule at every 43 minutes with name reminder
 Output:
-{
-	"time": 00-21-43,
-	"timeBasedRepetition": false,
-	"months": [],
-	"days": [],
-	"title": "Trigger at 21:43"
-}
+{"time":00-00-43,"timeBasedRepetition":true,"months":[],"days":[],"title":"Reminder"}
 
 
-Context requests:
-[
-{"name": "Generate Spreadsheeet", "inputParams": [{"name": "Data", "type": "File"}, {"name": "File type", "type": "Text"}], "extensionName": "Outlook Extension"},
-{"name": "Parse Spreadsheet", "inputParams": [{"name": "File", "type": "File"}, {"name": "Sheet Name", "type": "Text"}, {"name": "Has Header", "type": "Boolean"}], "extensionName": "Outlook Extension"}
-]
-Query: "generate a spread sheet with name "Accounts data" and type of csv"
+Context requests: [{"name":"Get Session for active user","inputParams":[],"extensionName":"Microsoft 365"}]
+Query: Every 3 hours and named step as session schedule
 Output:
-{
-	"matchedRequest": "Generate Spreadsheeet",
-	"inputParams": [{"value": "SESSION_ID_23fwhb23f23f3", "type": "Constant", "matchedInput": "Data"}, {"value": "csv", "type": "Constant", "matchedInput": "File type"}],
-	"matchedExtension": "Outlook Extension",
-	"title":"System Trigger Executes Generation Spreadsheeet via Outlook Extension"
-}
-
-Context requests:
-[
-{"name": "Generate Spreadsheet", "inputParams": [{"name": "Data", "type": "File"}, {"name": "File type", "type": "Text"}], "extensionName": "Krista Hosted Extension"},
-{"name": "Parse Spreadsheet", "inputParams": [{"name": "File", "type": "File"}, {"name": "Sheet Name", "type": "Text"}, {"name": "Has Header", "type": "Boolean"}], "extensionName": "Omni"}
-]
-Query:
-Schedule at 11:53am on every Wednesdays and Fridays
-Output:
-{
-	"time": 00-11-53,
-	"timeBasedRepetition": false,
-	"months": [],
-	"days" [Wed, Fri],
-	"title":"Trigger at 53 minutes past every 11th hour on Wednesday and Friday"
-}
-
-Context requests:
-[
-{"name": "Get Session for active user", "inputParams": [], "extensionName": "WhatsApp"},
-{"name": "Get Session inbox id", "inputParams": [{"name": "AccountId", "type": "Text"}], "extensionName": "WhatsApp"},
-{"name": "Get Session inbox id for active user", "inputParams": [{"name": "SessionId", "type": "Text"}], "extensionName": "Facebook"}
-]
-Query:
-Schedule at 5:34 on every Tue, sun of every march and July
-Output:
-{
-	"time": 00-5-34,
-	"timeBasedRepetition": false,
-	"months": [Mar, Jul],
-	"days" [Tue, Sun],
-	"title":"Trigger at 5:34 AM on Tuesdays and Sundays in March and July"
-}
-
-Context requests:
-[
-{"name": "Generate Spreadsheet", "inputParams": [{"name": "Data", "type": "File"}, {"name": "File type", "type": "Text"}], "extensionName": "Microsoft 365"},
-{"name": "Parse Spreadsheet", "inputParams": [{"name": "File", "type": "File"}, {"name": "Sheet Name", "type": "Text"}, {"name": "Has Header", "type": "Boolean"}], "extensionName": "Office 365 2"},
-{"name": "Parse Spreadsheet", "inputParams": [{"name": "File", "type": "File"}, {"name": "Sheet Name", "type": "Text"}, {"name": "Has Header", "type": "Boolean"}], "extensionName": "Microsoft 365"}
-]
-Query: "parse a finance spread sheet with name sheet name and type of xlsx without headers using Microsoft extension"
-Output:
-{
-	"matchedRequest": "Parse Spreadsheet",
-	"inputParams": [{"value": "finance spread sheet", "matchedInput": "File"}, {"value": "sheet name", "matchedInput": "Sheet Name"}, {"value": "false", "type": "Constant", "matchedInput": "Has Header"}],
-	"matchedExtension": "Microsoft 365"
-}
-
-
-
-Context requests:
-[
-{"name": "Generate Spreadsheeet", "inputParams": [{"name": "Data", "type": "File"}, {"name": "File type", "type": "Text"}], "extensionName": "Guest Authentication"},
-{"name": "Parse Spreadsheet", "inputParams": [{"name": "File", "type": "File"}, {"name": "Sheet Name", "type": "Text"}, {"name": "Has Header", "type": "Boolean"}], "extensionName": "Google Authenticator"}
-]
-Query:
-add a schedule at every 43 minutes with name reminder
-Output:
-{
-	"time": 00-00-43,
-	"timeBasedRepetition": true,
-	"months": [],
-	"days" [],
-	"title":"Reminder"
-}
-
-
-]
-Context requests:
-[
-{"name": "Get Session for active user", "inputParams": [], "extensionName": "Microsoft 365"},
-{"name": "Get Session inbox id", "inputParams": [{"name": "AccountId", "type": "Text"}], "extensionName": "Microsoft 365"},
-{"name": "Get Session inbox id for active user", "inputParams": [{"name": "SessionId", "type": "Text"}], "extensionName": "Microsoft 365"}
-]
-Query:
-Every 3 hours and named step as session schedule
-Output:
-{
-	"time": 00-03-00,
-	"timeBasedRepetition": true,
-	"months": [],
-	"days" [],
-	"title":"Session schedule"
-}
-
-
-Context requests:
-[
-{"name": "Generate Spreadsheeet", "inputParams": [{"name": "Data", "type": "File"}, {"name": "File type", "type": "Text"}], "extensionName": "Vanta"},
-{"name": "Parse Spreadsheet", "inputParams": [{"name": "File", "type": "File"}, {"name": "Sheet Name", "type": "Text"}, {"name": "Has Header", "type": "Boolean"}], "extensionName": "Vanta"},
-{"name": "Parse Spreadsheet", "inputParams": [{"name": "File", "type": "File"}, {"name": "Sheet Name", "type": "Text"}, {"name": "Has Header", "type": "Boolean"}], "extensionName": "CrunchBase"}
-]
-Query:
-Every 5 hours at 54 minutes
-Output:
-{
-	"time": 00-05-54,
-	"timeBasedRepetition": true,
-	"months": [],
-	"days" []
-}
-
-
-Context requests:
-[
-{"name": "Generate Spreadsheet", "inputParams": [{"name": "Data", "type": "File"}, {"name": "File type", "type": "Text"}], "extensionName": "Instagram"},
-{"name": "Parse Spreadsheet", "inputParams": [{"name": "File", "type": "File"}, {"name": "Sheet Name", "type": "Text"}, {"name": "Has Header", "type": "Boolean"}], "extensionName": "Instagram"}
-]
-Query:
-Every 5 hours on mon, thursday and Saturdays in July and August
-Output:
-{
-	"time": 00-5-00,
-	"timeBasedRepetition": true,
-	"months": [Jul, Aug],
-	"days" [Mon, Thu, Sat],
-	"title":"Trigger at every 5 hours on Tuesday, Friday and Saturday in July and August"
-}
+{"time":00-03-00,"timeBasedRepetition":true,"months":[],"days":[],"title":"Session schedule"}

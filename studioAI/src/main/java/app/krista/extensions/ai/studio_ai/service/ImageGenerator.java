@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.service;
@@ -42,7 +42,8 @@ import java.util.UUID;
 import static javax.ws.rs.core.MediaType.APPLICATION_JSON;
 
 /**
- * Service class for generating images using OpenAI's DALL-E API.
+ * Service class for generating images using OpenAI's image-generation API
+ * (currently {@code gpt-image-2}; DALL-E models have been deprecated by OpenAI).
  * Provides functionality to generate images from text prompts and save them to the file repository.
  * This class uses a singleton pattern with static configuration.
  *
@@ -61,7 +62,7 @@ public class ImageGenerator {
     private final String apiKey;
 
     /**
-     * The DALL-E model to use for image generation
+     * The OpenAI image-generation model identifier used for requests.
      */
     private final String model;
 
@@ -73,21 +74,65 @@ public class ImageGenerator {
     private static final String IMAGE_COMPLETIONS = "https://api.openai.com/v1/images/generations";
 
     /**
+     * Per-request HTTP timeout for OpenAI image generation. {@code gpt-image-2} is a reasoning
+     * image model — even at {@code quality=low} the API regularly takes 30–90 seconds and can
+     * exceed two minutes under load. The previous 30s ceiling was inherited from the DALL-E
+     * era and is far too tight for the reasoning family.
+     */
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(180);
+
+    /**
+     * TCP connect timeout — kept short since OpenAI's edge accepts connections quickly; the
+     * long tail is on the response, not the handshake.
+     */
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(15);
+
+    /**
      * Shared HTTP client for connection pooling and resource efficiency
      */
     private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(10))
+            .connectTimeout(CONNECT_TIMEOUT)
             .build();
 
     /**
-     * DALL-E 3 model identifier
+     * Current OpenAI image-generation model. Replaces DALL-E (deprecated).
      */
-    private static final String DALL_E_3 = "dall-e-3";
+    private static final String GPT_IMAGE_2 = "gpt-image-2";
 
     /**
-     * DALL-E 2 model identifier
+     * Per-image cost (USD) for {@link #GPT_IMAGE_2} at the configured size/quality
+     * (1024x1024, low). Kept next to the model so that changing the model here also
+     * updates the cost reported by telemetry — no duplicated constant elsewhere.
      */
-    private static final String DALL_E_2 = "dall-e-2";
+    private static final double IMAGE_COST_USD = 0.04;
+
+    /**
+     * Quality level requested for generated images. {@code "low"} keeps cost-per-image
+     * minimal; OpenAI also supports {@code "medium"}, {@code "high"}, and {@code "auto"}.
+     */
+    private static final String QUALITY_LOW = "low";
+
+    /**
+     * The image-generation model identifier currently configured. Exposed so telemetry can
+     * label image events with the real model instead of a duplicated hard-coded string —
+     * changing {@link #GPT_IMAGE_2} is automatically reflected wherever this is read.
+     *
+     * @return the configured image model name
+     */
+    public static String modelName() {
+
+        return GPT_IMAGE_2;
+    }
+
+    /**
+     * Per-image cost in USD for the configured image model, for cost telemetry.
+     *
+     * @return the per-image cost in USD
+     */
+    public static double imageCostUsd() {
+
+        return IMAGE_COST_USD;
+    }
 
     /**
      * Creates a new instance of ImageGenerator with the specified API key.
@@ -112,24 +157,29 @@ public class ImageGenerator {
         }
         this.endpointUrl = IMAGE_COMPLETIONS;
         this.apiKey = openAIKey;
-        this.model = DALL_E_3; // we are using dall-e-3 model for image generation
+        this.model = GPT_IMAGE_2;
     }
 
     /**
-     * Generates an image from a text prompt using DALL-E 3.
-     * Returns the URL of the generated image.
+     * Generates an image from a text prompt using the configured OpenAI image model
+     * ({@code gpt-image-2}) at {@code quality=low} to keep per-call cost low.
+     *
+     * <p>Returns the first item from the response so the caller can decide how to consume it
+     * ({@code url} or {@code b64_json}) — gpt-image-* models emit base64 by default while
+     * DALL-E models emit a URL.</p>
      *
      * @param text The text prompt describing the desired image
-     * @return The URL of the generated image, or null if generation fails
+     * @return The first {@link ImageMetaData} from the response, or {@code null} if generation
+     *         fails or the response is empty
      */
-    public String generate(String text) {
-        ImageDtoIn request = new ImageDtoIn(model, text, 1, "standard", "1024x1024");
+    public ImageMetaData generate(String text) {
+        ImageDtoIn request = new ImageDtoIn(model, text, 1, QUALITY_LOW, "1024x1024");
         try {
             List<ImageMetaData> response = executeRequest(request);
             if (response == null || response.isEmpty()) {
                 return null;
             }
-            return response.get(0).getUrl();
+            return response.get(0);
         } catch (ImageGenerationException e) {
             LOGGER.error("Failed to generate image: {}", e.getMessage(), e);
             return null;
@@ -146,23 +196,24 @@ public class ImageGenerator {
     private List<ImageMetaData> executeRequest(ImageDtoIn requestBody) throws ImageGenerationException {
         try {
             validateImageDto(requestBody);
-
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(java.net.URI.create(endpointUrl))
+                    .uri(URI.create(endpointUrl))
                     .header("Content-Type", APPLICATION_JSON)
                     .header("Authorization", "Bearer " + apiKey)
                     .POST(HttpRequest.BodyPublishers.ofString(Constants.GSON.toJson(requestBody)))
-                    .timeout(Duration.ofSeconds(30))
+                    .timeout(REQUEST_TIMEOUT)
                     .build();
 
+            long startMs = System.currentTimeMillis();
             HttpResponse<String> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+            long elapsedMs = System.currentTimeMillis() - startMs;
             if (response.statusCode() == 200) {
+                LOGGER.info("OpenAI image API responded in {}ms (status 200)", elapsedMs);
                 return getImageGenerationResponse(response.body());
-            } else {
-                LOGGER.error("Error in OpenAI API call, status code: {}, response body: {}",
-                        response.statusCode(), response.body());
-                throw new ImageGenerationException("OpenAI API returned status code: " + response.statusCode());
             }
+            LOGGER.error("Error in OpenAI API call, status code: {}, response body: {}",
+                    response.statusCode(), response.body());
+            throw new ImageGenerationException("OpenAI API returned status code: " + response.statusCode());
         } catch (IOException cause) {
             LOGGER.error("IO error during image generation: {}", cause.getMessage(), cause);
             throw new ImageGenerationException("Failed to generate image due to IO error", cause);
@@ -183,15 +234,17 @@ public class ImageGenerator {
         if (imageCount != null && (imageCount < 1 || imageCount > 10)) {
             throw new IllegalArgumentException("imageCount must be between 1 and 10");
         }
-        if (!model.equals(DALL_E_2) && !model.equals(DALL_E_3)) {
-            throw new IllegalArgumentException("model must be dall-e-2 or dall-e-3");
+        if (!model.equals(GPT_IMAGE_2)) {
+            throw new IllegalArgumentException("model must be " + GPT_IMAGE_2);
         }
-        if (!imageDtoIn.getQuality().equals("standard") && !imageDtoIn.getQuality().equals("hd")) {
-            throw new IllegalArgumentException("quality must be standard or hd");
+        String quality = imageDtoIn.getQuality();
+        if (!"low".equals(quality) && !"medium".equals(quality)
+                && !"high".equals(quality) && !"auto".equals(quality)) {
+            throw new IllegalArgumentException("quality must be low, medium, high, or auto");
         }
         String size = imageDtoIn.getSize();
-        if (!size.equals("256x256") && !size.equals("512x512") && !size.equals("1024x1024")) {
-            throw new IllegalArgumentException("size must be 256x256, 512x512, or 1024x1024");
+        if (!size.equals("1024x1024") && !size.equals("1024x1536") && !size.equals("1536x1024")) {
+            throw new IllegalArgumentException("size must be 1024x1024, 1024x1536, or 1536x1024");
         }
     }
 
@@ -204,17 +257,15 @@ public class ImageGenerator {
      */
     private List<ImageMetaData> getImageGenerationResponse(String responseBody) throws IOException {
         if (responseBody == null) {
-            LOGGER.error("Empty response body from ChatGPT");
+            LOGGER.error("Empty response body from OpenAI image API");
             return Collections.emptyList();
-        } else {
-            if (LOGGER.isDebugEnabled()) {
-                LOGGER.debug("response body: {}", responseBody);
-            }
         }
         ImageGenerationResponse image = Constants.GSON.fromJson(responseBody, ImageGenerationResponse.class);
+        if (image == null) {
+            throw new IOException("Could not parse OpenAI image response");
+        }
         if (image.getData() == null || image.getData().isEmpty()) {
-            LOGGER.info("Got no response choice from ChatGPT!");
-            throw new IOException("Got no response choice from ChatGPT!");
+            throw new IOException("Got no response choice from OpenAI image API");
         }
         if (image.getData().size() > 1) {
             LOGGER.info("We received > 1 choice but only replying with the first");
@@ -224,54 +275,68 @@ public class ImageGenerator {
 
     /**
      * Generates an icon image and saves it to the file repository.
-     * Creates an image from the prompt, downloads it, resizes it to 256x256, and stores it.
+     * Creates an image from the prompt, resizes it to 256x256, and stores it.
+     *
+     * <p>Handles both response shapes the OpenAI image API can emit: an inline base64 payload
+     * ({@code b64_json}, used by gpt-image-* models) or a CDN URL ({@code url}, used by
+     * DALL-E models and gpt-image-* when {@code response_format=url}).</p>
      *
      * @param prompt         The prompt to use for generating the image
      * @param fileRepository The file repository to store the generated image
-     * @return The media ID of the generated image, or the image URL if file storage fails
-     * @throws ImageStorageException If there is an error during image generation or storage
+     * @return The media ID of the generated image, or {@code null} if generation fails
+     * @throws ImageStorageException If there is an error during image storage
      */
     public String generateIcon(String prompt, FileRepository fileRepository) throws ImageStorageException {
-        String imageUrl = generate(prompt);
-        if (imageUrl != null && !imageUrl.isEmpty()) {
-            try {
-                File file = extractImageFromURL(URI.create(imageUrl));
-                try (final FileHandle fileHandle = fileRepository.createNewFileByName(file.getName())) {
-                    fileHandle.setContent(new FileInputStream(file));
-                    return fileHandle.getFile().getMediaId();
-                }
-            } catch (IOException cause) {
-                LOGGER.error("Failed to store generated image: {}", cause.getMessage(), cause);
-                throw new ImageStorageException("Failed to store generated image", cause);
-            }
+        ImageMetaData imageData = generate(prompt);
+        if (imageData == null) {
+            return null;
         }
-        return imageUrl;
+        try {
+            File file = extractImage(imageData);
+            if (file == null) {
+                LOGGER.error("Image response item contained neither b64_json nor url");
+                return null;
+            }
+            try (final FileHandle fileHandle = fileRepository.createNewFileByName(file.getName())) {
+                fileHandle.setContent(new FileInputStream(file));
+                return fileHandle.getFile().getMediaId();
+            }
+        } catch (IOException cause) {
+            LOGGER.error("Failed to store generated image: {}", cause.getMessage(), cause);
+            throw new ImageStorageException("Failed to store generated image", cause);
+        }
     }
 
     /**
-     * Extracts and resizes an image from a URI.
-     * Downloads the image, resizes it to 256x256 pixels, and saves it to a temporary file.
+     * Materialises the image payload — base64 inline data or a CDN URL — into a resized
+     * 256x256 PNG on disk. Returns {@code null} if the payload carries neither field.
      *
-     * @param imageUri The URI of the image to download and resize
-     * @return A File object pointing to the resized image in the temp directory
-     * @throws IOException If there is an error downloading or processing the image
+     * @param imageData a single image item from the API response
+     * @return a temporary PNG file with the resized image, or {@code null} if the item is empty
+     * @throws IOException if decoding, downloading, or writing fails
      */
-    private File extractImageFromURL(URI imageUri) throws IOException {
-        // Save the image to a temporary file
-        File targetFile = new File(String.format("%s/%s.png", System.getProperty("java.io.tmpdir"), UUID.randomUUID()));
-
-        // Compressing the image to 256x256 size before uploading to media server
-        BufferedImage originalImage = ImageIO.read(imageUri.toURL());
-
-        // Create a new BufferedImage with the desired dimensions
+    private File extractImage(ImageMetaData imageData) throws IOException {
+        BufferedImage originalImage;
+        String b64 = imageData.getB64Json();
+        String urlString = imageData.getUrl();
+        if (b64 != null && !b64.isEmpty()) {
+            byte[] bytes = java.util.Base64.getDecoder().decode(b64);
+            originalImage = ImageIO.read(new java.io.ByteArrayInputStream(bytes));
+        } else if (urlString != null && !urlString.isEmpty()) {
+            originalImage = ImageIO.read(URI.create(urlString).toURL());
+        } else {
+            return null;
+        }
+        if (originalImage == null) {
+            throw new IOException("Decoded/downloaded image bytes were not a valid image");
+        }
+        File targetFile = new File(String.format("%s/%s.png",
+                System.getProperty("java.io.tmpdir"), UUID.randomUUID()));
         BufferedImage resizedImage = new BufferedImage(256, 256, BufferedImage.TYPE_INT_RGB);
-
-        // Use Graphics2D to draw the original image onto the resized image
         Graphics2D g2d = resizedImage.createGraphics();
-        g2d.drawImage(originalImage.getScaledInstance(256, 256, Image.SCALE_SMOOTH), 0, 0, 256, 256, null);
+        g2d.drawImage(originalImage.getScaledInstance(256, 256, Image.SCALE_SMOOTH),
+                0, 0, 256, 256, null);
         g2d.dispose();
-
-        // Write the resized image to the temporary file
         ImageIO.write(resizedImage, "png", targetFile);
         return targetFile;
     }

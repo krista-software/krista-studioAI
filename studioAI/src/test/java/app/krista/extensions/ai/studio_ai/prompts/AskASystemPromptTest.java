@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>. 
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package app.krista.extensions.ai.studio_ai.prompts;
@@ -291,7 +291,7 @@ class AskASystemPromptTest {
         if (USE_OPENAI) {
             response = openAiService.getAnswerFromOpenAi(prompt, null);
         } else {
-            response = claudeService.getAnswerFromClaude(prompt,  null, null, null, null);
+            response = claudeService.getAnswerFromClaude(prompt, null, null, null, null);
         }
 
         LOGGER.info("LLM raw response: {}", response);
