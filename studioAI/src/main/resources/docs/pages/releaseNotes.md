@@ -2,7 +2,23 @@
 
 ## Krista StudioAI Extension
 
-## Version 2.6.2 - Current Release
+## Version 2.6.3 - Current Release
+
+**Release Date**: Dec 2026
+
+### Version Information
+
+| Component                  | Version      |
+|----------------------------|--------------|
+| Extension Version          | 2.6.3        |
+| Krista Service APIs (Java) | 1.0.127      |
+| Global Catalog Version     | GC.2026.12.1 |
+
+### What's New
+
+- Studio AI's Claude calls now use the current Claude Sonnet 5 model (`claude-sonnet-5`), replacing the retired `claude-sonnet-4-6`, so Solve a Problem and every other Claude-backed request keep working ahead of Anthropic's deprecation.
+
+## Version 2.6.2 - Previous Release
 
 **Release Date**: Aug 2026
 
