@@ -35,7 +35,7 @@ import java.util.Map;
 import static app.krista.extensions.ai.studio_ai.constants.Constants.*;
 
 @Java(version = Java.Version.JAVA_21)
-@Extension(version = "2.6.2", name = "Studio AI", supportingModes = ExecutionMode.LIVE)
+@Extension(version = "2.7.0", name = "Studio AI", supportingModes = ExecutionMode.LIVE)
 @StaticResource(path = "docs", file = "docs")
 @Field.PickOne(value = PRIMARY_LLM, values = {CLAUDE, OPENAI}, order = 1)
 @Field.Text(value = PRIMARY_LLM_API_KEY, isSecured = true, order = 2)

@@ -2,7 +2,23 @@
 
 ## Krista StudioAI Extension
 
-## Version 2.6.2 - Current Release
+## Version 2.7.0 - Current Release
+
+**Release Date**: Dec 2026
+
+### Version Information
+
+| Component                  | Version     |
+|----------------------------|-------------|
+| Extension Version          | 2.7.0       |
+| Krista Service APIs (Java) | 1.0.127     |
+| Global Catalog Version     | GC.2026.12.1 |
+
+### What's New
+
+- Updated the default Claude model from Sonnet 4.6 to Sonnet 5.5 ahead of Anthropic's retirement of Sonnet 4.6.
+
+## Version 2.6.2 - Previous Release
 
 **Release Date**: Aug 2026
 
@@ -18,7 +34,7 @@
 
 - Improve solve a problem caching for OpenAI.
 
-## Version 2.6.1 - Previous Release
+## Version 2.6.1
 
 **Release Date**: July 2026
 
